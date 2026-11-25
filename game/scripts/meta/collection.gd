@@ -1,0 +1,269 @@
+class_name Collection
+extends RefCounted
+## 보유 캐릭터·장비·경험치팩 다루기 (기획서 2장). 데이터는 GameState.profile 안에 있음.
+##
+## 캐릭터: {uid, id, grade, level, exp, fusion}   id = fighter… 또는 하위 캐릭터 squire…
+## 장비:   {uid, kind, grade, enh, enh_exp, fusion, element, owner}   kind = longsword… / plate_armor… / ring
+## 경험치팩: profile.packs = {char_S, char_M, char_L, equip_S, equip_M, equip_L}
+
+const SLOTS: Array[String] = ["weapon", "armor", "ring"]
+
+
+static func profile() -> Dictionary:
+	return GameState.profile
+
+
+static func tuning() -> Dictionary:
+	return DataDB.get_tuning()
+
+
+# ---------------------------------------------------------------- 캐릭터 종류
+
+static func is_sub(id: String) -> bool:
+	return tuning()["sub_characters"].has(id)
+
+
+static func class_of(id: String) -> String:
+	return tuning()["sub_characters"].get(id, id)
+
+
+static func sub_of(class_id: String) -> String:
+	for sub: String in tuning()["sub_characters"]:
+		if sub.begins_with("_"):
+			continue
+		if tuning()["sub_characters"][sub] == class_id:
+			return sub
+	return ""
+
+
+static func class_ids() -> Array[String]:
+	var out: Array[String] = []
+	for row: Dictionary in DataDB.get_table("class_base_stats"):
+		out.append(row["class"])
+	return out
+
+
+## 하위 캐릭터 스탯·스킬 계수 비율 (data/character_types.csv '기본 스탯'·'스킬' 행의 % 숫자, 기본 70%)
+static func sub_ratio(item: String) -> float:
+	var text: String = DataDB.get_row("character_types", "item", item).get("sub_char", "")
+	var re: RegEx = RegEx.create_from_string("([0-9]+)%")
+	var m: RegExMatch = re.search(text)
+	return float(m.get_string(1)) / 100.0 if m != null else 0.7
+
+
+# ---------------------------------------------------------------- 장비 종류
+
+static func item_slot(kind: String) -> String:
+	if kind == "ring":
+		return "ring"
+	if tuning()["weapons"].has(kind):
+		return "weapon"
+	return "armor"
+
+
+## 이 장비를 쓸 수 있는 직업 ("" = 모두)
+static func item_class(kind: String) -> String:
+	for key: String in ["class_weapon", "class_armor"]:
+		for c: String in tuning()[key]:
+			if tuning()[key][c] == kind:
+				return c
+	return ""
+
+
+static func item_kinds() -> Array[String]:
+	var out: Array[String] = []
+	for c: String in class_ids():
+		out.append(tuning()["class_weapon"][c])
+		out.append(tuning()["class_armor"][c])
+	out.append("ring")
+	return out
+
+
+static func item_icon(item: Dictionary) -> String:
+	var kind: String = item["kind"]
+	if kind == "ring":
+		return "res://assets/items/icon_ring_%s.png" % item.get("element", "fire")
+	var file_kind: String = kind
+	return "res://assets/items/icon_%s_%s.png" % [file_kind, item["grade"]]
+
+
+# ---------------------------------------------------------------- 만들기·찾기
+
+static func _uid() -> int:
+	var p: Dictionary = profile()
+	p["uid_next"] = int(p.get("uid_next", 1)) + 1
+	return int(p["uid_next"]) - 1
+
+
+static func add_char(id: String, grade: String) -> Dictionary:
+	var c: Dictionary = {"uid": _uid(), "id": id, "grade": grade, "level": 1, "exp": 0, "fusion": 0.0}
+	profile()["chars"].append(c)
+	return c
+
+
+static func add_item(kind: String, grade: String, element: String = "") -> Dictionary:
+	if kind == "ring" and element == "":
+		element = tuning()["ring"]["elements"].pick_random()
+	var it: Dictionary = {"uid": _uid(), "kind": kind, "grade": grade, "enh": 0, "enh_exp": 0, "fusion": 0.0,
+			"element": element, "owner": 0}
+	profile()["items"].append(it)
+	return it
+
+
+static func char_by_uid(uid: int) -> Dictionary:
+	for c: Dictionary in profile()["chars"]:
+		if int(c["uid"]) == uid:
+			return c
+	return {}
+
+
+static func item_by_uid(uid: int) -> Dictionary:
+	for it: Dictionary in profile()["items"]:
+		if int(it["uid"]) == uid:
+			return it
+	return {}
+
+
+static func inventory_count() -> int:
+	return profile()["chars"].size() + profile()["items"].size()
+
+
+static func inventory_full() -> bool:
+	return inventory_count() >= int(tuning()["progression"]["inventory_cap"])
+
+
+static func remove_char(uid: int) -> void:
+	for it: Dictionary in profile()["items"]:
+		if int(it.get("owner", 0)) == uid:
+			it["owner"] = 0
+	profile()["roster"].erase(uid)
+	var chars: Array = profile()["chars"]
+	for i: int in chars.size():
+		if int(chars[i]["uid"]) == uid:
+			chars.remove_at(i)
+			return
+
+
+static func remove_item(uid: int) -> void:
+	var items: Array = profile()["items"]
+	for i: int in items.size():
+		if int(items[i]["uid"]) == uid:
+			items.remove_at(i)
+			return
+
+
+# ---------------------------------------------------------------- 장착
+
+static func equipped(char_uid: int, slot: String) -> Dictionary:
+	for it: Dictionary in profile()["items"]:
+		if int(it.get("owner", 0)) == char_uid and item_slot(it["kind"]) == slot:
+			return it
+	return {}
+
+
+static func can_equip(c: Dictionary, it: Dictionary) -> bool:
+	var need: String = item_class(it["kind"])
+	return need == "" or need == class_of(c["id"])
+
+
+static func equip(char_uid: int, item_uid: int) -> bool:
+	var c: Dictionary = char_by_uid(char_uid)
+	var it: Dictionary = item_by_uid(item_uid)
+	if c.is_empty() or it.is_empty() or not can_equip(c, it):
+		return false
+	var old: Dictionary = equipped(char_uid, item_slot(it["kind"]))
+	if not old.is_empty():
+		old["owner"] = 0
+	it["owner"] = char_uid
+	return true
+
+
+static func unequip(item_uid: int) -> void:
+	var it: Dictionary = item_by_uid(item_uid)
+	if not it.is_empty():
+		it["owner"] = 0
+
+
+# ---------------------------------------------------------------- 레벨·강화
+
+## 레벨업 필요 경험치 = 100 × 레벨^1.5 (기획서 2-4)
+static func level_need(level: int) -> int:
+	return roundi(100.0 * pow(float(level), 1.5))
+
+
+## 경험치를 더하고 오른 레벨 수를 돌려줌 (등급별 레벨 상한까지)
+static func add_char_exp(c: Dictionary, amount: int) -> int:
+	var cap: int = Grades.level_cap(c["grade"])
+	var gained: int = 0
+	c["exp"] = int(c["exp"]) + amount
+	while int(c["level"]) < cap and int(c["exp"]) >= level_need(int(c["level"])):
+		c["exp"] = int(c["exp"]) - level_need(int(c["level"]))
+		c["level"] = int(c["level"]) + 1
+		gained += 1
+	if int(c["level"]) >= cap:
+		c["exp"] = mini(int(c["exp"]), level_need(int(c["level"])))
+	return gained
+
+
+static func enhance_need(item: Dictionary) -> int:
+	return int(tuning()["progression"]["enhance_need"]) * (int(item["enh"]) + 1)
+
+
+## 강화 경험치를 더하고 오른 단계 수를 돌려줌 (등급별 강화 상한까지, 실패 없음)
+static func add_item_exp(item: Dictionary, amount: int) -> int:
+	var cap: int = Grades.enhance_cap(item["grade"])
+	var gained: int = 0
+	item["enh_exp"] = int(item["enh_exp"]) + amount
+	while int(item["enh"]) < cap and int(item["enh_exp"]) >= enhance_need(item):
+		item["enh_exp"] = int(item["enh_exp"]) - enhance_need(item)
+		item["enh"] = int(item["enh"]) + 1
+		gained += 1
+	if int(item["enh"]) >= cap:
+		item["enh_exp"] = 0
+	return gained
+
+
+# ---------------------------------------------------------------- 파티
+
+## 파티 평균 등급: 보유한 직업 캐릭터 중 등급이 높은 5명의 평균(내림) (기획서 3-2)
+static func party_avg_grade() -> String:
+	var steps: Array[int] = []
+	for c: Dictionary in profile()["chars"]:
+		if not is_sub(c["id"]):
+			steps.append(Grades.step(c["grade"]))
+	if steps.is_empty():
+		return "C"
+	steps.sort()
+	steps.reverse()
+	var top: Array[int] = steps.slice(0, 5)
+	var total: int = 0
+	for s: int in top:
+		total += s
+	return Grades.from_step(int(floor(float(total) / float(top.size()))))
+
+
+## Player.setup에 넘길 출진 정보
+static func member_build(c: Dictionary) -> Dictionary:
+	var b: Dictionary = {"uid": c["uid"], "id": c["id"], "class": class_of(c["id"]), "sub": is_sub(c["id"]),
+			"level": int(c["level"]), "grade": c["grade"]}
+	for slot: String in SLOTS:
+		var it: Dictionary = equipped(int(c["uid"]), slot)
+		if not it.is_empty():
+			b[slot] = {"kind": it["kind"], "grade": it["grade"], "enh": int(it["enh"]), "element": it.get("element", "")}
+	return b
+
+
+## 장비 수치 = 기본 × 등급 배율 × (1 + 강화 × 4%) (기획서 2-1)
+static func item_value(base: float, grade: String, enh: int) -> float:
+	return base * Grades.stat_mult(grade) * (1.0 + float(enh) * 0.04)
+
+
+static func char_name(id: String) -> String:
+	return TranslationServer.translate("CHAR_" + id.to_upper())
+
+
+static func item_name(it: Dictionary) -> String:
+	var name: String = TranslationServer.translate("ITEM_" + String(it["kind"]).to_upper())
+	if it["kind"] == "ring":
+		name = TranslationServer.translate("ITEM_RING_" + String(it.get("element", "fire")).to_upper())
+	return name

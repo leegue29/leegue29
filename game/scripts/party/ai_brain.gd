@@ -93,7 +93,13 @@ func _lane_offset() -> float:
 
 func _follow_leader(out: Dictionary, stage: FloorStage) -> void:
 	var leader: Player = stage.leader
-	if leader == null or leader == me:
+	if leader == me:
+		# 자동 전투 리더: 구역을 다 잡았으면 다음 구역으로 걸어감
+		if stage.phase == FloorStage.Phase.GO:
+			out["move"] = Vector2(1, 0)
+			out["run"] = true
+		return
+	if leader == null:
 		return
 	var offsets: Array = _cfg["follow_offsets"]
 	var slot: int = stage.follower_slot(me)

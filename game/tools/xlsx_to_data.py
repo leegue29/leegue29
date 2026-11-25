@@ -143,6 +143,8 @@ BOSS_SCHEMA = {
     "optional": True,
 }
 
+GRADE_IDS = {"C · 일반": "C", "B · 고급": "B", "A · 희귀": "A", "S · 영웅": "S", "SS · 전설": "SS", "SSS · 신화": "SSS"}
+
 TABLE_SCHEMAS: dict[str, dict] = {
     "skills": {
         "columns": {"직업": "class", "스킬": "id", "해금 Lv": "unlock_level", "속성": "element",
@@ -151,6 +153,52 @@ TABLE_SCHEMAS: dict[str, dict] = {
                    "element": {**ELEMENT_IDS, "전격/냉기 전환": "lightning|ice", "무속성": "none", "-": ""}},
         "keep_ko": ["id"],
         "derive": {"slot": ("unlock_level", SKILL_SLOTS)},
+    },
+    "grades": {
+        "columns": {"단계": "step", "캐릭터": "char_grade", "장비": "equip_grade", "능력치 배율": "stat_mult",
+                    "캐릭터 레벨 상한": "level_cap", "캐릭터 보너스": "char_bonus", "장비 추가 옵션": "equip_options",
+                    "장비 강화 상한": "enhance_cap"},
+    },
+    "grade_visuals": {
+        "columns": {"단계": "step", "등급": "grade", "대표 색": "color", "카드·아이콘 테두리": "border", "등급 문양": "mark",
+                    "획득 연출": "obtain_fx", "캐릭터 필드 효과": "field_fx", "무기 타격 효과": "weapon_fx"},
+    },
+    "character_types": {
+        "columns": {"항목": "item", "직업 캐릭터": "class_char", "하위 캐릭터": "sub_char"},
+        "values": {"item": {"얻는 법": "obtain", "카드 1장으로 받는 수": "per_card", "기본 스탯": "base_stats", "스킬": "skills",
+                            "등급·레벨 상한": "grade_cap", "장비": "equipment", "상점 가격": "shop_price", "역할": "role"}},
+    },
+    "gold_exp_packs": {
+        "columns": {"대상 등급": "grade", "합성 1회 비용": "fusion_cost", "중복 분해 시 획득": "dismantle_gold"},
+        "values": {"grade": GRADE_IDS},
+    },
+    "card_grade_caps": {
+        "columns": {"섹터": "sectors", "섹터 카드 등급": "sector_grade", "일반·보스 카드 최고": "card_max",
+                    "드래곤 +1 카드 최고": "dragon_max"},
+        "values": {"sector_grade": GRADE_IDS, "card_max": GRADE_IDS, "dragon_max": GRADE_IDS},
+    },
+    "card_grade_rates": {
+        # 열 이름에 '기준'이 두 번 나와서 순서로 이름을 붙임
+        "by_index": ["kind", "basis", "m2", "m1", "p0", "p1"],
+        "values": {"kind": {"일반·이벤트·엘리트 층 (첫 클리어·반복)": "normal", "정예보스 (5·15층) 첫 클리어": "elite_boss",
+                            "중간보스 (10층) 첫 클리어": "midboss", "드래곤 하위 보스 (19층) 첫 클리어": "dragon_sub",
+                            "드래곤 (20층) 첫 클리어, 1장째": "dragon_1", "드래곤 (20층) 첫 클리어, 2장째": "dragon_2"},
+                   "basis": {"섹터 카드 등급": "sector", "파티 평균 등급": "party"}},
+    },
+    "sub_character_fusion": {
+        "columns": {"재료": "material", "대상": "target", "재료 1장당 합성치": "rate", "카드 1번으로 얻는 양": "per_card"},
+        "values": {"material": {"같은 직업 캐릭터": "same_class", "다른 직업 캐릭터": "other_class",
+                                "같은 직업의 하위 캐릭터": "same_class_sub", "다른 직업의 하위 캐릭터": "other_class_sub",
+                                "같은 하위 캐릭터": "same_sub", "다른 하위 캐릭터": "other_sub", "직업 캐릭터": "class_to_sub"},
+                   "target": {"직업 캐릭터": "class", "하위 캐릭터": "sub"}},
+    },
+    "character_roster": {
+        "columns": {"직업": "class", "직업 캐릭터": "class_name", "하위 캐릭터": "sub_name", "하위 캐릭터 스킬": "sub_skills"},
+        "values": {"class": CLASS_IDS},
+    },
+    "shop": {
+        "columns": {"구매 방식": "method", "내용": "content", "가격": "price"},
+        "values": {"method": {"직접 구매": "direct", "랜덤 1회": "random1", "랜덤 10연": "random10"}},
     },
     "boss_common_rules": {
         "columns": {"항목": "item", "정예보스": "elite_boss", "중간보스": "midboss",
@@ -197,8 +245,11 @@ def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
     schema = TABLE_SCHEMAS.get(name)
     if not schema:
         return rows
-    header = [schema["columns"].get(h, h) for h in rows[0]]
-    missing = set(schema["columns"]) - set(rows[0])
+    if "by_index" in schema:
+        header = list(schema["by_index"]) + rows[0][len(schema["by_index"]):]
+    else:
+        header = [schema["columns"].get(h, h) for h in rows[0]]
+    missing = set(schema.get("columns", {})) - set(rows[0])
     if missing and not schema.get("optional", False):
         print(f"  ! {name}: xlsx에서 열을 찾지 못함 {sorted(missing)}")
     keep_ko = schema.get("keep_ko", [])

@@ -1,0 +1,200 @@
+class_name UiKit
+extends RefCounted
+## 메뉴 화면 공통 부품 (640x360 픽셀 화면용). 글은 모두 번역 키를 tr()로 바꿔서 넘김.
+## 키보드·컨트롤러: 방향키로 이동, Enter·A(약공격)로 고르기, Esc·F(회피)로 뒤로.
+
+const BG: Color = Color(0.07, 0.06, 0.1, 0.96)
+const PANEL: Color = Color(0.13, 0.11, 0.18, 0.95)
+const BORDER: Color = Color(0.35, 0.3, 0.45)
+const FOCUS: Color = Color(1.0, 0.85, 0.35)
+const TEXT: Color = Color(0.95, 0.93, 0.88)
+const DIM: Color = Color(0.6, 0.58, 0.65)
+
+static var _theme: Theme
+
+
+static func box(bg: Color, border: Color, width: int = 1) -> StyleBoxFlat:
+	var s: StyleBoxFlat = StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_content_margin_all(3)
+	return s
+
+
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t: Theme = Theme.new()
+	t.default_font_size = 8
+	t.set_stylebox("normal", "Button", box(PANEL, BORDER))
+	t.set_stylebox("hover", "Button", box(Color(0.2, 0.17, 0.27), FOCUS))
+	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), FOCUS, 1))
+	t.set_stylebox("pressed", "Button", box(Color(0.28, 0.22, 0.12), FOCUS))
+	t.set_stylebox("disabled", "Button", box(Color(0.1, 0.09, 0.12), Color(0.2, 0.2, 0.22)))
+	t.set_color("font_color", "Button", TEXT)
+	t.set_color("font_disabled_color", "Button", Color(0.4, 0.4, 0.42))
+	t.set_color("font_focus_color", "Button", FOCUS)
+	t.set_color("font_hover_color", "Button", FOCUS)
+	t.set_color("font_color", "Label", TEXT)
+	t.set_stylebox("panel", "PanelContainer", box(PANEL, BORDER))
+	t.set_stylebox("panel", "Panel", box(BG, BORDER))
+	_theme = t
+	return t
+
+
+static func label(text: String, size: int = 8, color: Color = TEXT) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	var s: LabelSettings = LabelSettings.new()
+	s.font_size = size
+	s.font_color = color
+	s.outline_size = 2
+	s.outline_color = Color(0, 0, 0, 0.8)
+	l.label_settings = s
+	return l
+
+
+static func button(text: String, on_press: Callable, min_size: Vector2 = Vector2.ZERO) -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = min_size
+	b.pressed.connect(on_press)
+	return b
+
+
+## 캐릭터 얼굴·몸 (base.png에서 몸통 부분만 잘라 32px 또는 64px로)
+static func char_icon(char_id: String, size: int = 32) -> TextureRect:
+	var at: AtlasTexture = AtlasTexture.new()
+	at.atlas = load("res://assets/characters/%s/base.png" % char_id)
+	at.region = Rect2(16, 24, 64, 64)
+	var r: TextureRect = TextureRect.new()
+	r.texture = at
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return r
+
+
+static func item_icon(item: Dictionary, size: int = 32) -> TextureRect:
+	var r: TextureRect = TextureRect.new()
+	var path: String = Collection.item_icon(item)
+	r.texture = load(path) if ResourceLoader.exists(path) else null
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return r
+
+
+## 등급 배지: 색 + 글자 (색만으로 구분하지 않게 등급 이름도 같이, 기획서 2-2)
+static func grade_badge(grade: String, equipment: bool) -> Label:
+	var l: Label = label(Grades.label(grade, equipment), 8, Grades.color(grade))
+	return l
+
+
+## 가로 막대 (경험치·합성치)
+static func bar(ratio: float, width: int, color: Color) -> Control:
+	var back: ColorRect = ColorRect.new()
+	back.color = Color(0.05, 0.04, 0.06)
+	back.custom_minimum_size = Vector2(width, 4)
+	var fill: ColorRect = ColorRect.new()
+	fill.color = color
+	fill.size = Vector2(roundf(width * clampf(ratio, 0.0, 1.0)), 4)
+	back.add_child(fill)
+	return back
+
+
+static func hbox(sep: int = 4) -> HBoxContainer:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	return h
+
+
+static func vbox(sep: int = 3) -> VBoxContainer:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	return v
+
+
+static func scroll(min_size: Vector2) -> ScrollContainer:
+	var s: ScrollContainer = ScrollContainer.new()
+	s.custom_minimum_size = min_size
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	return s
+
+
+static func clear(node: Node) -> void:
+	for c: Node in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+
+## 숫자에 천 단위 쉼표
+static func num(n: int) -> String:
+	var s: String = str(absi(n))
+	var out: String = ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+## 카드 한 장 (보상·상점에서 같이 씀)
+static func card_widget(card: Dictionary) -> VBoxContainer:
+	var v: VBoxContainer = vbox(2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var type: String = card["type"]
+	var icon: TextureRect
+	match type:
+		"character":
+			icon = char_icon(card["id"], 48)
+		"equip":
+			icon = item_icon({"kind": card["kind"], "grade": card["grade"], "element": card.get("element", "")}, 40)
+		_:
+			icon = TextureRect.new()
+			icon.custom_minimum_size = Vector2(40, 40)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(icon)
+	var kind_key: String = {"character": "CARD_CHARACTER", "equip": "CARD_EQUIP", "gold": "CARD_GOLD",
+			"char_pack": "CARD_CHAR_PACK", "equip_pack": "CARD_EQUIP_PACK"}.get(type, "")
+	var k: Label = label(TranslationServer.translate(kind_key), 7, DIM)
+	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(k)
+	var n: Label = label(CardRewards.describe(card), 8)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size = Vector2(96, 0)
+	v.add_child(n)
+	if type in ["character", "equip"]:
+		var g: Label = grade_badge(card["grade"], type == "equip")
+		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(g)
+	return v
+
+
+## 등급 색 테두리 버튼 안에 카드 넣기
+static func card_button(card: Dictionary, on_press: Callable, size: Vector2 = Vector2(110, 120)) -> Button:
+	var b: Button = button("", on_press, size)
+	var col: Color = Grades.color(card.get("grade", "C")) if card["type"] in ["character", "equip"] else BORDER
+	b.add_theme_stylebox_override("normal", box(PANEL, col, 2))
+	b.add_theme_stylebox_override("hover", box(Color(0.2, 0.17, 0.27), FOCUS, 2))
+	b.add_theme_stylebox_override("focus", box(Color(0, 0, 0, 0), FOCUS, 2))
+	var w: VBoxContainer = card_widget(card)
+	w.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c: Node in w.get_children():
+		if c is Control:
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(w)
+	return b
+
+
+## 약공격(A) 키도 '고르기'로 씀: 포커스된 버튼을 누름
+static func accept_with_attack(event: InputEvent, viewport: Viewport) -> bool:
+	if event.is_action_pressed("attack_light"):
+		var f: Control = viewport.gui_get_focus_owner()
+		if f is Button and not (f as Button).disabled:
+			(f as Button).emit_signal("pressed")
+			return true
+	return false

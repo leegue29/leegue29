@@ -113,6 +113,22 @@ static func parse_multiplier(text: String, default: float = 1.0) -> float:
 	return value / 100.0 if text.contains("%") else value
 
 
+## "1,000 금화" -> 1000, "+3" -> 3, "300 × 섹터 번호" -> 300 (첫 숫자, 천 단위 쉼표 무시). 없으면 default
+static func parse_amount(text: String, default: float) -> float:
+	var regex: RegEx = RegEx.create_from_string("[0-9][0-9,]*(\\.[0-9]+)?")
+	var m: RegExMatch = regex.search(text)
+	return float(m.get_string().replace(",", "")) if m != null else default
+
+
+## "C·일반 200 / B·고급 600 / A·희귀 2,000" -> {C: 200, B: 600, A: 2000}
+static func parse_grade_prices(text: String) -> Dictionary:
+	var out: Dictionary = {}
+	var regex: RegEx = RegEx.create_from_string("(SSS|SS|S|A|B|C)·[^0-9]*?([0-9][0-9,]*)")
+	for m: RegExMatch in regex.search_all(text):
+		out[m.get_string(1)] = int(m.get_string(2).replace(",", ""))
+	return out
+
+
 ## "무적 0.25초, 쿨타임 0.8초" 같은 글에서 n번째 숫자
 static func parse_number_at(text: String, index: int, default: float) -> float:
 	var regex: RegEx = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")

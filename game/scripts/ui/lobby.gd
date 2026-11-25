@@ -1,0 +1,662 @@
+extends Control
+## 로비 (기획서 2장, 3장). 탭: 출진 / 캐릭터 / 합성 / 상점 / 시스템
+## - 출진: 층 고르기, 출진 명단 5칸(기획서 2-7), 전투 속도·자동 전투·반복 횟수·자동 카드 선택(3-5)
+## - 캐릭터: 보유 캐릭터, 능력치, 장비 3칸(무기·방어구·반지), 명단 넣기·빼기, 분해
+## - 합성: 대상 + 재료(합성치 %·금화), 경험치팩 (2-3, 2-4, 2-6)
+## - 상점: 진열 6칸, 랜덤 1회·10연 (3-3), 금화만
+## 저장: 합성·구매 직후, 명단을 바꾼 뒤, 로비로 돌아올 때 자동 (9-6)
+
+const TABS: Array[String] = ["sortie", "chars", "fusion", "shop", "system"]
+
+var _tab: String = "sortie"
+var _floor: int = 1
+var _char_uid: int = 0
+var _fusion_items: bool = false
+var _fusion_target: int = 0
+var _picker: String = ""          # roster_slot / equip_slot
+var _picker_arg: Variant = null
+var _confirm_dismantle: int = 0
+var _last_draw: Array = []
+var _content: Control
+var _gold_label: Label
+var _msg: Label
+var _tab_buttons: Dictionary = {}
+
+
+func _ready() -> void:
+	theme = UiKit.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not GameState.has_profile():
+		get_tree().change_scene_to_file.call_deferred("res://scenes/ui/title.tscn")
+		return
+	GameState.in_battle = false
+	Engine.time_scale = 1.0
+	var bg: ColorRect = ColorRect.new()
+	bg.color = UiKit.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	# 위: 제목·금화·난이도
+	var top: HBoxContainer = UiKit.hbox(12)
+	top.position = Vector2(10, 6)
+	add_child(top)
+	top.add_child(UiKit.label(tr("LOBBY_TITLE"), 12, UiKit.FOCUS))
+	top.add_child(UiKit.label(tr("DIFF_%d" % int(GameState.difficulty)), 8, UiKit.DIM))
+	top.add_child(UiKit.label(tr("LOBBY_HIGHEST") % int(GameState.profile.get("highest", 0)), 8, UiKit.DIM))
+	_gold_label = UiKit.label("", 10, Color(1, 0.85, 0.3))
+	top.add_child(_gold_label)
+	# 탭
+	var tabs: HBoxContainer = UiKit.hbox(4)
+	tabs.position = Vector2(10, 24)
+	add_child(tabs)
+	for t: String in TABS:
+		var b: Button = UiKit.button(tr("TAB_" + t.to_upper()), _set_tab.bind(t), Vector2(70, 16))
+		tabs.add_child(b)
+		_tab_buttons[t] = b
+	_content = Control.new()
+	_content.position = Vector2(10, 46)
+	_content.size = Vector2(620, 290)
+	add_child(_content)
+	_msg = UiKit.label("", 8, Color(0.6, 1, 0.7))
+	_msg.position = Vector2(10, 342)
+	add_child(_msg)
+	_floor = clampi(GameState.current_floor, 1, _max_floor())
+	# 자동 반복이 끝나고 돌아왔으면 결과 요약 (기획서 3-5)
+	if not GameState.run.get("results", []).is_empty():
+		_msg.text = _result_summary()
+		GameState.run["results"] = []
+		GameState.run.erase("stop_reason")
+	_set_tab("sortie")
+
+
+func _max_floor() -> int:
+	return mini(int(GameState.profile.get("highest", 0)) + 1, int(DataDB.get_tuning()["floors"].get("max_floor", 20)))
+
+
+func _set_tab(t: String) -> void:
+	_tab = t
+	_picker = ""
+	_confirm_dismantle = 0
+	_refresh()
+	if _tab_buttons.has(t):
+		(_tab_buttons[t] as Button).grab_focus()
+
+
+func _refresh() -> void:
+	_gold_label.text = tr("UI_GOLD_AMOUNT") % int(GameState.profile["gold"])
+	for t: String in _tab_buttons:
+		(_tab_buttons[t] as Button).add_theme_color_override("font_color", UiKit.FOCUS if t == _tab else UiKit.TEXT)
+	UiKit.clear(_content)
+	match _tab:
+		"sortie":
+			_build_sortie()
+		"chars":
+			_build_chars()
+		"fusion":
+			_build_fusion()
+		"shop":
+			_build_shop()
+		"system":
+			_build_system()
+
+
+func _say(text: String) -> void:
+	_msg.text = text
+
+
+func _save() -> void:
+	SaveManager.save_current()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if UiKit.accept_with_attack(event, get_viewport()):
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("dodge"):
+		if _picker != "":
+			_picker = ""
+			_refresh()
+			get_viewport().set_input_as_handled()
+
+
+# ---------------------------------------------------------------- 출진
+
+func _build_sortie() -> void:
+	var h: HBoxContainer = UiKit.hbox(8)
+	_content.add_child(h)
+	# 층 목록
+	var fl: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(190, 280))
+	sc.add_child(fl)
+	h.add_child(sc)
+	var first_btn: Button = null
+	for f: int in range(1, _max_floor() + 1):
+		var mark: String = " ✓" if GameState.is_cleared(f) else ""
+		var b: Button = UiKit.button("%s%s%s" % ["▶ " if f == _floor else "", tr("UI_FLOOR_TITLE") % [f, tr("SCENE_F%d" % f)], mark],
+				_select_floor.bind(f), Vector2(180, 16))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		fl.add_child(b)
+		if f == _floor:
+			first_btn = b
+	# 출진 명단 또는 캐릭터 고르기
+	var mid: VBoxContainer = UiKit.vbox(3)
+	mid.custom_minimum_size = Vector2(210, 0)
+	h.add_child(mid)
+	if _picker == "roster_slot":
+		_build_roster_picker(mid)
+	else:
+		var roster: Array = GameState.profile["roster"]
+		mid.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
+		for i: int in int(DataDB.get_tuning()["party"]["max_members"]):
+			var text: String = tr("SORTIE_EMPTY")
+			if i < roster.size():
+				var c: Dictionary = Collection.char_by_uid(int(roster[i]))
+				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label(c["grade"], false), int(c["level"])]
+			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(205, 20))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			mid.add_child(b)
+		mid.add_child(UiKit.label(tr("SORTIE_HINT"), 7, UiKit.DIM))
+	# 층 정보·설정·출진
+	var right: VBoxContainer = UiKit.vbox(3)
+	right.custom_minimum_size = Vector2(190, 0)
+	h.add_child(right)
+	var plan: Dictionary = FloorPlan.build(_floor)
+	right.add_child(UiKit.label(tr("UI_FLOOR_TITLE") % [_floor, tr("SCENE_F%d" % _floor)], 9, UiKit.FOCUS))
+	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
+	if plan["boss_id"] != "":
+		right.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 8, Color(1, 0.5, 0.45)))
+	var cleared: bool = GameState.is_cleared(_floor)
+	var run: Dictionary = GameState.run
+	var speed_fast: bool = float(GameState.profile["settings"].get("speed", 1.0)) > 1.0
+	right.add_child(UiKit.button(tr("OPT_SPEED") % tr("UI_SPEED_FAST" if speed_fast else "UI_SPEED_NORMAL"), _toggle_speed, Vector2(185, 16)))
+	var auto_b: Button = UiKit.button(tr("OPT_AUTO") % tr("UI_ON" if run.get("auto", false) and cleared else "UI_OFF"), _toggle_auto, Vector2(185, 16))
+	auto_b.disabled = not cleared
+	right.add_child(auto_b)
+	if not cleared:
+		right.add_child(UiKit.label(tr("UI_AUTO_LOCKED"), 7, UiKit.DIM))
+	if run.get("auto", false) and cleared:
+		var rep: int = int(run.get("repeat", 1))
+		right.add_child(UiKit.button(tr("OPT_REPEAT") % (tr("UI_REPEAT_FOREVER") if rep == 0 else str(rep)), _cycle_repeat, Vector2(185, 16)))
+		right.add_child(UiKit.button(tr("OPT_PICK") % tr("PICK_" + String(GameState.profile["settings"].get("pick", "character")).to_upper()),
+				_cycle_pick, Vector2(185, 16)))
+	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 26))
+	go.disabled = GameState.profile["roster"].is_empty()
+	right.add_child(go)
+	if first_btn != null and _picker == "":
+		first_btn.grab_focus.call_deferred()
+
+
+func _select_floor(f: int) -> void:
+	_floor = f
+	if not GameState.is_cleared(f):
+		GameState.run["auto"] = false
+	_refresh()
+
+
+func _toggle_speed() -> void:
+	var s: Dictionary = GameState.profile["settings"]
+	s["speed"] = 1.0 if float(s.get("speed", 1.0)) > 1.0 else float(DataDB.get_tuning()["speed"]["fast"])
+	_refresh()
+
+
+func _toggle_auto() -> void:
+	GameState.run["auto"] = not GameState.run.get("auto", false)
+	_refresh()
+
+
+func _cycle_repeat() -> void:
+	var opts: Array = DataDB.get_tuning()["auto"]["repeat_options"].map(func(v: Variant) -> int: return int(v))
+	var i: int = opts.find(int(GameState.run.get("repeat", 1)))
+	GameState.run["repeat"] = int(opts[(i + 1) % opts.size()])
+	_refresh()
+
+
+func _cycle_pick() -> void:
+	var opts: Array = DataDB.get_tuning()["auto"]["pick_orders"]
+	var s: Dictionary = GameState.profile["settings"]
+	s["pick"] = opts[(opts.find(s.get("pick", "character")) + 1) % opts.size()]
+	_refresh()
+
+
+func _start() -> void:
+	if GameState.profile["roster"].is_empty():
+		_say(tr("SORTIE_NEED_MEMBER"))
+		return
+	if Collection.inventory_full():
+		_say(tr("SHOP_BAG_FULL"))
+		return
+	var auto: bool = GameState.run.get("auto", false) and GameState.is_cleared(_floor)
+	GameState.run = {"speed": float(GameState.profile["settings"].get("speed", 1.0)), "auto": auto,
+			"repeat": int(GameState.run.get("repeat", 1)), "repeat_left": int(GameState.run.get("repeat", 1)) if auto else 1,
+			"pick": GameState.profile["settings"].get("pick", "character"), "results": []}
+	GameState.current_floor = _floor
+	_save()
+	get_tree().change_scene_to_file("res://scenes/stages/floor.tscn")
+
+
+func _open_roster_picker(slot: int) -> void:
+	_picker = "roster_slot"
+	_picker_arg = slot
+	_refresh()
+
+
+func _build_roster_picker(box: VBoxContainer) -> void:
+	box.add_child(UiKit.label(tr("SORTIE_PICK"), 9, UiKit.FOCUS))
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(210, 230))
+	sc.add_child(list)
+	box.add_child(sc)
+	var roster: Array = GameState.profile["roster"]
+	var first: Button = null
+	var clear_b: Button = UiKit.button(tr("SORTIE_CLEAR_SLOT"), _assign_roster.bind(0), Vector2(200, 16))
+	list.add_child(clear_b)
+	first = clear_b
+	for c: Dictionary in _sorted_chars():
+		if roster.has(int(c["uid"])):
+			continue
+		var b: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label(c["grade"], false), int(c["level"])],
+				_assign_roster.bind(int(c["uid"])), Vector2(200, 16))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(b)
+	first.grab_focus.call_deferred()
+
+
+func _assign_roster(uid: int) -> void:
+	var roster: Array = GameState.profile["roster"]
+	var slot: int = int(_picker_arg)
+	if uid == 0:
+		if slot < roster.size():
+			roster.remove_at(slot)
+	elif slot < roster.size():
+		roster[slot] = uid
+	else:
+		roster.append(uid)
+	_picker = ""
+	_save()   # 출진 명단을 바꾼 뒤 자동 저장
+	_refresh()
+
+
+func _sorted_chars() -> Array:
+	var list: Array = GameState.profile["chars"].duplicate()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if Grades.step(a["grade"]) != Grades.step(b["grade"]):
+			return Grades.step(a["grade"]) > Grades.step(b["grade"])
+		if Collection.is_sub(a["id"]) != Collection.is_sub(b["id"]):
+			return not Collection.is_sub(a["id"])
+		if int(a["level"]) != int(b["level"]):
+			return int(a["level"]) > int(b["level"])
+		return String(a["id"]) < String(b["id"]))
+	return list
+
+
+func _result_summary() -> String:
+	var counts: Dictionary = {}
+	for c: Dictionary in GameState.run["results"]:
+		var key: String = c["type"] if not c["type"] in ["character", "equip"] else "%s_%s" % [c["type"], c["grade"]]
+		counts[key] = int(counts.get(key, 0)) + 1
+	var parts: Array[String] = []
+	for k: String in counts:
+		parts.append("%s ×%d" % [k, counts[k]])
+	var reason: String = GameState.run.get("stop_reason", "RESULT_DONE")
+	return tr(reason) + " — " + ", ".join(parts)
+
+
+# ---------------------------------------------------------------- 캐릭터
+
+func _build_chars() -> void:
+	var h: HBoxContainer = UiKit.hbox(10)
+	_content.add_child(h)
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(230, 280))
+	sc.add_child(list)
+	h.add_child(sc)
+	var chars: Array = _sorted_chars()
+	if _char_uid == 0 and not chars.is_empty():
+		_char_uid = int(chars[0]["uid"])
+	var focus: Button = null
+	for c: Dictionary in chars:
+		var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
+		var b: Button = _char_row(c, _select_char.bind(int(c["uid"])), in_roster)
+		list.add_child(b)
+		if int(c["uid"]) == _char_uid:
+			focus = b
+	list.add_child(UiKit.label(tr("CHARS_COUNT") % [Collection.inventory_count(), int(DataDB.get_tuning()["progression"]["inventory_cap"])], 7, UiKit.DIM))
+	var detail: VBoxContainer = UiKit.vbox(3)
+	detail.custom_minimum_size = Vector2(370, 0)
+	h.add_child(detail)
+	var c2: Dictionary = Collection.char_by_uid(_char_uid)
+	if c2.is_empty():
+		return
+	if _picker == "equip_slot":
+		_build_equip_picker(detail, c2, String(_picker_arg))
+		return
+	_char_detail(detail, c2)
+	if focus != null and _picker == "":
+		focus.grab_focus.call_deferred()
+
+
+func _char_row(c: Dictionary, on_press: Callable, in_roster: bool) -> Button:
+	var b: Button = UiKit.button("", on_press, Vector2(222, 26))
+	var row: HBoxContainer = UiKit.hbox(4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.position = Vector2(3, 1)
+	var icon: TextureRect = UiKit.char_icon(c["id"], 24)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var name: Label = UiKit.label(("★ " if in_roster else "") + Collection.char_name(c["id"]), 8)
+	name.custom_minimum_size = Vector2(100, 0)
+	row.add_child(name)
+	row.add_child(UiKit.grade_badge(c["grade"], false))
+	row.add_child(UiKit.label("Lv%d" % int(c["level"]), 8, UiKit.DIM))
+	b.add_child(row)
+	return b
+
+
+func _select_char(uid: int) -> void:
+	_char_uid = uid
+	_picker = ""
+	_confirm_dismantle = 0
+	_refresh()
+
+
+func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
+	var top: HBoxContainer = UiKit.hbox(8)
+	box.add_child(top)
+	top.add_child(UiKit.char_icon(c["id"], 64))
+	var info: VBoxContainer = UiKit.vbox(2)
+	top.add_child(info)
+	info.add_child(UiKit.label(Collection.char_name(c["id"]) + ("  " + tr("CHAR_SUB_TAG") if Collection.is_sub(c["id"]) else ""), 11))
+	info.add_child(UiKit.grade_badge(c["grade"], false))
+	info.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(c["level"]), Grades.level_cap(c["grade"])], 8))
+	info.add_child(UiKit.bar(float(c["exp"]) / float(Collection.level_need(int(c["level"]))), 120, Color(0.4, 0.8, 1)))
+	info.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(c["fusion"]) * 100.0), 8, UiKit.DIM))
+	var build: Dictionary = Collection.member_build(c)
+	var s: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", build["class"]), build)
+	box.add_child(UiKit.label(tr("CHAR_STATS") % [int(s["max_hp"]), int(s["max_mp"]), roundi(s["phys_attack"]),
+			roundi(s["magic_attack"]), roundi(s["defense"]), s["crit_rate"] * 100.0], 8))
+	for slot: String in Collection.SLOTS:
+		var it: Dictionary = Collection.equipped(int(c["uid"]), slot)
+		var text: String = tr("SLOT_" + slot.to_upper()) + ": " + (tr("SLOT_EMPTY") if it.is_empty() else
+				"%s  %s  +%d" % [Collection.item_name(it), Grades.label(it["grade"], true), int(it["enh"])])
+		var b: Button = UiKit.button(text, _open_equip_picker.bind(slot), Vector2(360, 18))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		box.add_child(b)
+	var row: HBoxContainer = UiKit.hbox(6)
+	box.add_child(row)
+	var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
+	row.add_child(UiKit.button(tr("CHAR_ROSTER_OUT" if in_roster else "CHAR_ROSTER_IN"), _toggle_roster.bind(int(c["uid"])), Vector2(120, 18)))
+	var dis_text: String = tr("CHAR_DISMANTLE_CONFIRM") % Grades.dismantle_gold(c["grade"]) if _confirm_dismantle == int(c["uid"]) else tr("CHAR_DISMANTLE")
+	row.add_child(UiKit.button(dis_text, _dismantle_char.bind(int(c["uid"])), Vector2(170, 18)))
+
+
+func _toggle_roster(uid: int) -> void:
+	var roster: Array = GameState.profile["roster"]
+	if roster.has(uid):
+		roster.erase(uid)
+	elif roster.size() < int(DataDB.get_tuning()["party"]["max_members"]):
+		roster.append(uid)
+	else:
+		_say(tr("SORTIE_FULL"))
+		return
+	_save()
+	_refresh()
+
+
+func _dismantle_char(uid: int) -> void:
+	# 실수로 지우지 않게 두 번 눌러야 분해
+	if _confirm_dismantle != uid:
+		_confirm_dismantle = uid
+		_refresh()
+		return
+	if GameState.profile["chars"].size() <= 1:
+		_say(tr("CHAR_LAST"))
+		return
+	var gold: int = Fusion.dismantle(Collection.char_by_uid(uid), true)
+	_say(tr("DISMANTLED") % gold)
+	_char_uid = 0
+	_confirm_dismantle = 0
+	_save()
+	_refresh()
+
+
+func _open_equip_picker(slot: String) -> void:
+	_picker = "equip_slot"
+	_picker_arg = slot
+	_refresh()
+
+
+func _build_equip_picker(box: VBoxContainer, c: Dictionary, slot: String) -> void:
+	box.add_child(UiKit.label(tr("EQUIP_PICK") % tr("SLOT_" + slot.to_upper()), 9, UiKit.FOCUS))
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(370, 250))
+	sc.add_child(list)
+	box.add_child(sc)
+	var cur: Dictionary = Collection.equipped(int(c["uid"]), slot)
+	var first: Button = UiKit.button(tr("EQUIP_REMOVE"), _equip.bind(int(c["uid"]), -int(cur.get("uid", 0)) if not cur.is_empty() else 0), Vector2(360, 16))
+	list.add_child(first)
+	for it: Dictionary in GameState.profile["items"]:
+		if Collection.item_slot(it["kind"]) != slot or not Collection.can_equip(c, it):
+			continue
+		var owner_text: String = ""
+		if int(it.get("owner", 0)) != 0:
+			var o: Dictionary = Collection.char_by_uid(int(it["owner"]))
+			owner_text = "  (" + Collection.char_name(o.get("id", "?")) + ")"
+		var b: Button = UiKit.button("%s  %s  +%d%s" % [Collection.item_name(it), Grades.label(it["grade"], true), int(it["enh"]), owner_text],
+				_equip.bind(int(c["uid"]), int(it["uid"])), Vector2(360, 18))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon = load(Collection.item_icon(it)) if ResourceLoader.exists(Collection.item_icon(it)) else null
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 14)
+		list.add_child(b)
+	first.grab_focus.call_deferred()
+
+
+## item_uid > 0: 장착, < 0: 그 장비 빼기, 0: 아무것도
+func _equip(char_uid: int, item_uid: int) -> void:
+	if item_uid > 0:
+		Collection.equip(char_uid, item_uid)
+	elif item_uid < 0:
+		Collection.unequip(-item_uid)
+	_picker = ""
+	_save()
+	_refresh()
+
+
+# ---------------------------------------------------------------- 합성
+
+func _build_fusion() -> void:
+	var v: VBoxContainer = UiKit.vbox(4)
+	_content.add_child(v)
+	var modes: HBoxContainer = UiKit.hbox(4)
+	v.add_child(modes)
+	var b1: Button = UiKit.button(tr("FUSION_CHARS"), _fusion_mode.bind(false), Vector2(90, 16))
+	var b2: Button = UiKit.button(tr("FUSION_ITEMS"), _fusion_mode.bind(true), Vector2(90, 16))
+	modes.add_child(b1)
+	modes.add_child(b2)
+	(b2 if _fusion_items else b1).add_theme_color_override("font_color", UiKit.FOCUS)
+	modes.add_child(UiKit.label(tr("FUSION_HELP"), 7, UiKit.DIM))
+	var h: HBoxContainer = UiKit.hbox(10)
+	v.add_child(h)
+	# 대상 목록
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(230, 260))
+	sc.add_child(list)
+	h.add_child(sc)
+	var targets: Array = GameState.profile["items"] if _fusion_items else _sorted_chars()
+	var focus: Button = null
+	for e: Dictionary in targets:
+		var b: Button
+		if _fusion_items:
+			b = UiKit.button("%s  %s  +%d" % [Collection.item_name(e), Grades.label(e["grade"], true), int(e["enh"])],
+					_fusion_select.bind(int(e["uid"])), Vector2(222, 18))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		else:
+			b = _char_row(e, _fusion_select.bind(int(e["uid"])), GameState.profile["roster"].has(int(e["uid"])))
+		list.add_child(b)
+		if int(e["uid"]) == _fusion_target:
+			focus = b
+	# 오른쪽: 대상 정보 + 재료
+	var right: VBoxContainer = UiKit.vbox(3)
+	right.custom_minimum_size = Vector2(370, 0)
+	h.add_child(right)
+	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
+	if target.is_empty():
+		right.add_child(UiKit.label(tr("FUSION_PICK_TARGET"), 9, UiKit.DIM))
+		if focus == null and list.get_child_count() > 0:
+			(list.get_child(0) as Button).grab_focus.call_deferred()
+		return
+	var name: String = Collection.item_name(target) if _fusion_items else Collection.char_name(target["id"])
+	var head: HBoxContainer = UiKit.hbox(6)
+	right.add_child(head)
+	head.add_child(UiKit.label(name, 10))
+	head.add_child(UiKit.grade_badge(target["grade"], _fusion_items))
+	if _fusion_items:
+		head.add_child(UiKit.label(tr("ITEM_ENH") % [int(target["enh"]), Grades.enhance_cap(target["grade"])], 8, UiKit.DIM))
+	else:
+		head.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(target["level"]), Grades.level_cap(target["grade"])], 8, UiKit.DIM))
+	right.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(target["fusion"]) * 100.0), 8))
+	right.add_child(UiKit.bar(float(target["fusion"]), 200, Grades.color(Grades.from_step(Grades.step(target["grade"]) + 1))))
+	# 경험치팩
+	var packs: HBoxContainer = UiKit.hbox(4)
+	right.add_child(packs)
+	for size: String in ["S", "M", "L"]:
+		var key: String = ("equip_" if _fusion_items else "char_") + size
+		var n: int = int(GameState.profile["packs"].get(key, 0))
+		var pb: Button = UiKit.button(tr("PACK_" + key.to_upper()) + " ×%d" % n, _use_pack.bind(key), Vector2(118, 16))
+		pb.disabled = n <= 0
+		packs.add_child(pb)
+	right.add_child(UiKit.label(tr("FUSION_MATERIALS"), 8, UiKit.FOCUS))
+	var mats: VBoxContainer = UiKit.vbox(2)
+	var msc: ScrollContainer = UiKit.scroll(Vector2(370, 150))
+	msc.add_child(mats)
+	right.add_child(msc)
+	var any: bool = false
+	var pool: Array = GameState.profile["items"] if _fusion_items else GameState.profile["chars"]
+	for m: Dictionary in pool:
+		if int(m["uid"]) == _fusion_target:
+			continue
+		var pv: Dictionary = Fusion.preview(target, m, not _fusion_items)
+		if not pv["ok"]:
+			continue
+		var mname: String = Collection.item_name(m) if _fusion_items else Collection.char_name(m["id"])
+		var used: String = ""
+		if not _fusion_items and GameState.profile["roster"].has(int(m["uid"])):
+			used = " ★"
+		elif _fusion_items and int(m.get("owner", 0)) != 0:
+			used = " ⚔"
+		var b: Button = UiKit.button(tr("FUSION_ROW") % [mname + used, Grades.label(m["grade"], _fusion_items),
+				roundi(float(pv["gain"]) * 100.0), UiKit.num(int(pv["cost"]))], _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		mats.add_child(b)
+		any = true
+	if not any:
+		mats.add_child(UiKit.label(tr("FUSION_NONE") if not Grades.is_max(target["grade"]) else tr("FUSION_MAX"), 8, UiKit.DIM))
+	if focus != null:
+		focus.grab_focus.call_deferred()
+
+
+func _fusion_mode(items: bool) -> void:
+	_fusion_items = items
+	_fusion_target = 0
+	_refresh()
+
+
+func _fusion_select(uid: int) -> void:
+	_fusion_target = uid
+	_refresh()
+
+
+func _do_fusion(material_uid: int) -> void:
+	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
+	var mat: Dictionary = Collection.item_by_uid(material_uid) if _fusion_items else Collection.char_by_uid(material_uid)
+	var r: Dictionary = Fusion.apply(target, mat, not _fusion_items)
+	if not r["ok"]:
+		_say(tr(r["reason"]))
+		return
+	_say(tr("FUSION_GRADE_UP") % Grades.label(target["grade"], _fusion_items) if r["grade_up"] else tr("FUSION_DONE") % roundi(float(target["fusion"]) * 100.0))
+	_save()   # 합성 직후 자동 저장
+	_refresh()
+
+
+func _use_pack(key: String) -> void:
+	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
+	var up: int = Fusion.use_pack(target, not _fusion_items, key)
+	if up < 0:
+		return
+	_say(tr("PACK_USED") % up)
+	_save()
+	_refresh()
+
+
+# ---------------------------------------------------------------- 상점
+
+func _build_shop() -> void:
+	var v: VBoxContainer = UiKit.vbox(5)
+	_content.add_child(v)
+	if not Shop.is_open():
+		v.add_child(UiKit.label(tr("SHOP_LOCKED"), 10, UiKit.DIM))
+		return
+	v.add_child(UiKit.label(tr("SHOP_TIER") % Shop.tier(), 9, UiKit.FOCUS))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 6)
+	v.add_child(grid)
+	var first: Button = null
+	var stock: Array = Shop.stock()
+	for i: int in stock.size():
+		var e: Dictionary = stock[i]
+		var col: VBoxContainer = UiKit.vbox(2)
+		var b: Button = UiKit.card_button(e, _buy.bind(i), Vector2(96, 104))
+		b.disabled = e["sold"]
+		col.add_child(b)
+		col.add_child(UiKit.label(tr("SHOP_SOLD") if e["sold"] else tr("UI_GOLD_AMOUNT") % int(e["price"]), 8,
+				UiKit.DIM if e["sold"] else Color(1, 0.85, 0.3)))
+		grid.add_child(col)
+		if first == null and not e["sold"]:
+			first = b
+	var row: HBoxContainer = UiKit.hbox(8)
+	v.add_child(row)
+	var r1: Button = UiKit.button(tr("SHOP_RANDOM1") % UiKit.num(Shop.random1_price()), _shop_draw.bind(1), Vector2(180, 20))
+	row.add_child(r1)
+	row.add_child(UiKit.button(tr("SHOP_RANDOM10") % UiKit.num(Shop.random10_price()), _shop_draw.bind(10), Vector2(180, 20)))
+	if not _last_draw.is_empty():
+		var parts: Array[String] = []
+		for c: Dictionary in _last_draw:
+			parts.append("%s(%s)" % [CardRewards.describe(c), c["grade"]])
+		var l: Label = UiKit.label(tr("SHOP_GOT") + " " + ", ".join(parts), 7)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(600, 0)
+		v.add_child(l)
+	(first if first != null else r1).grab_focus.call_deferred()
+
+
+func _buy(i: int) -> void:
+	var err: String = Shop.buy(i)
+	_say(tr(err) if err != "" else tr("SHOP_BOUGHT"))
+	if err == "":
+		_save()   # 구매 직후 자동 저장
+	_refresh()
+
+
+func _shop_draw(times: int) -> void:
+	var r: Dictionary = Shop.draw(times)
+	if r["error"] != "":
+		_say(tr(r["error"]))
+		return
+	_last_draw = r["cards"]
+	_say(tr("SHOP_BOUGHT"))
+	_save()
+	_refresh()
+
+
+# ---------------------------------------------------------------- 시스템
+
+func _build_system() -> void:
+	var v: VBoxContainer = UiKit.vbox(6)
+	_content.add_child(v)
+	var b: Button = UiKit.button(tr("SYS_SAVE"), func() -> void:
+		_say(tr("SYS_SAVED") if SaveManager.save_current() else tr("SYS_SAVE_FAIL")), Vector2(200, 20))
+	v.add_child(b)
+	v.add_child(UiKit.button(tr("SYS_TITLE"), func() -> void:
+		SaveManager.save_current()
+		get_tree().change_scene_to_file("res://scenes/ui/title.tscn"), Vector2(200, 20)))
+	v.add_child(UiKit.label(tr("SYS_SAVE_PATH") % ProjectSettings.globalize_path(SaveManager.save_dir), 7, UiKit.DIM))
+	b.grab_focus.call_deferred()

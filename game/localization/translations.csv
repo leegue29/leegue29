@@ -81,3 +81,170 @@ HINT_DODGE,%s: 회피 (잠깐 무적),%s: Dodge (brief invincibility),%s：闪�
 HINT_GUARD,%s 누르고 있기: 가드 (게이지가 다 닳으면 기절),Hold %s: Guard (stunned if the gauge breaks),按住 %s：防御（防御值耗尽会眩晕）
 HINT_SKILL,%s·%s·%s·%s: 스킬 · %s: 필살기 (노란 게이지),%s·%s·%s·%s: Skills · %s: Ultimate (yellow gauge),%s·%s·%s·%s：技能 · %s：必杀技（黄色能量条）
 HINT_SWAP,%s / %s: 리더 교체,%s / %s: Switch leader,%s / %s：切换队长
+UI_GOLD_AMOUNT,금화 %d,%d Gold,金币 %d
+UI_SPEED_FAST,빠름 ×2,Fast ×2,快速 ×2
+UI_SPEED_NORMAL,보통,Normal,普通
+UI_AUTO_ON,자동 전투,Auto Battle,自动战斗
+UI_AUTO_LOCKED,자동 전투는 한 번 클리어한 층에서만 켤 수 있어요,Auto battle unlocks after clearing the floor once,通关一次后才能开启自动战斗
+UI_ON,켜기,On,开
+UI_OFF,끄기,Off,关
+UI_REPEAT_FOREVER,계속,Endless,持续
+GRADE_C,C,C,C
+GRADE_B,B,B,B
+GRADE_A,A,A,A
+GRADE_S,S,S,S
+GRADE_SS,SS,SS,SS
+GRADE_SSS,SSS,SSS,SSS
+EQUIP_GRADE_C,일반,Common,普通
+EQUIP_GRADE_B,고급,Uncommon,优秀
+EQUIP_GRADE_A,희귀,Rare,稀有
+EQUIP_GRADE_S,영웅,Epic,史诗
+EQUIP_GRADE_SS,전설,Legendary,传说
+EQUIP_GRADE_SSS,신화,Mythic,神话
+CHAR_FIGHTER,파이터,Fighter,战士
+CHAR_PALADIN,팔라딘,Paladin,圣骑士
+CHAR_ELF,엘프,Elf,精灵
+CHAR_DWARF,드워프,Dwarf,矮人
+CHAR_MAGE,매직 유저,Magic User,魔法师
+CHAR_THIEF,씨프,Thief,盗贼
+CHAR_SQUIRE,견습 검사,Squire,见习剑士
+CHAR_ACOLYTE,수련 사제,Acolyte,见习祭司
+CHAR_ELF_SCOUT,엘프 정찰병,Elf Scout,精灵斥候
+CHAR_DWARF_MINER,드워프 광부,Dwarf Miner,矮人矿工
+CHAR_APPRENTICE_MAGE,마법 견습생,Apprentice Mage,魔法学徒
+CHAR_PICKPOCKET,소매치기,Pickpocket,扒手
+ITEM_LONGSWORD,롱소드,Longsword,长剑
+ITEM_MACE,메이스,Mace,钉锤
+ITEM_ELVEN_BLADE,엘븐 블레이드,Elven Blade,精灵之刃
+ITEM_GREAT_AXE,그레이트 액스,Great Axe,巨斧
+ITEM_ARCANE_STAFF,아케인 스태프,Arcane Staff,奥术法杖
+ITEM_DUAL_DAGGERS,듀얼 대거,Dual Daggers,双匕首
+ITEM_PLATE_ARMOR,플레이트 아머,Plate Armor,板甲
+ITEM_HOLY_PLATE,성기사 플레이트,Holy Plate,圣骑士板甲
+ITEM_RANGER_LEATHER,레인저 레더,Ranger Leather,游侠皮甲
+ITEM_ENGRAVED_PLATE,인그레이브드 플레이트,Engraved Plate,铭文板甲
+ITEM_SILK_ROBE,실크 로브,Silk Robe,丝绸长袍
+ITEM_SHADOW_LEATHER,섀도우 레더,Shadow Leather,暗影皮甲
+ITEM_RING,반지,Ring,戒指
+ITEM_RING_FIRE,화염의 반지,Ring of Fire,火焰戒指
+ITEM_RING_ICE,냉기의 반지,Ring of Frost,冰霜戒指
+ITEM_RING_LIGHTNING,전격의 반지,Ring of Lightning,雷电戒指
+ITEM_RING_HOLY,신성의 반지,Ring of Light,神圣戒指
+ITEM_RING_DARK,암흑의 반지,Ring of Shadow,黑暗戒指
+ITEM_RING_POISON,맹독의 반지,Ring of Venom,剧毒戒指
+CARD_CHARACTER,캐릭터,Character,角色
+CARD_EQUIP,장비,Equipment,装备
+CARD_GOLD,금화,Gold,金币
+CARD_CHAR_PACK,캐릭터 경험치팩,Character EXP Pack,角色经验包
+CARD_EQUIP_PACK,장비 경험치팩,Equipment EXP Pack,装备经验包
+CARD_TITLE,카드를 %d장 고르세요,Choose %d card(s),请选择 %d 张卡牌
+CARD_EXP,경험치 +%d,EXP +%d,经验 +%d
+CARD_LEVEL_UP,레벨 업 %d번!,%d level-up(s)!,升级 %d 次！
+CARD_FIRST_CLEAR,첫 클리어!,First clear!,首次通关！
+CARD_AUTO,자동으로 고르는 중…,Picking automatically…,正在自动选择……
+CARD_PICK_MORE,%d장 더 고르세요,Pick %d more,再选 %d 张
+PACK_CHAR_S,캐릭터 경험치팩 (소),Char EXP Pack (S),角色经验包（小）
+PACK_CHAR_M,캐릭터 경험치팩 (중),Char EXP Pack (M),角色经验包（中）
+PACK_CHAR_L,캐릭터 경험치팩 (대),Char EXP Pack (L),角色经验包（大）
+PACK_EQUIP_S,장비 경험치팩 (소),Gear EXP Pack (S),装备经验包（小）
+PACK_EQUIP_M,장비 경험치팩 (중),Gear EXP Pack (M),装备经验包（中）
+PACK_EQUIP_L,장비 경험치팩 (대),Gear EXP Pack (L),装备经验包（大）
+MENU_NEXT,다음 층으로,Next floor,前往下一层
+MENU_RETRY,이 층 다시 하기,Retry this floor,重新挑战本层
+MENU_LOBBY,로비로,Back to lobby,返回大厅
+RESULT_DONE,자동 반복 끝,Auto repeat finished,自动重复结束
+RESULT_STOP_WIPED,파티가 쓰러져 멈췄어요,Stopped: party defeated,队伍全灭，已停止
+RESULT_STOP_BAG,가방이 가득 차 멈췄어요,Stopped: bag is full,背包已满，已停止
+LOBBY_TITLE,로비,Lobby,大厅
+LOBBY_HIGHEST,최고 %d층,Best: Floor %d,最高 %d 层
+DIFF_0,쉬움,Easy,简单
+DIFF_1,보통,Normal,普通
+DIFF_2,어려움,Hard,困难
+TAB_SORTIE,출진,Sortie,出征
+TAB_CHARS,캐릭터,Characters,角色
+TAB_FUSION,합성,Fusion,合成
+TAB_SHOP,상점,Shop,商店
+TAB_SYSTEM,시스템,System,系统
+SORTIE_ROSTER,출진 명단 %d/%d,Party %d/%d,出征名单 %d/%d
+SORTIE_EMPTY,(빈 칸),(empty),（空）
+SORTIE_HINT,첫 칸이 리더예요. 칸을 누르면 바꿀 수 있어요.,The first slot is the leader. Select a slot to change it.,第一格是队长。选择格子可更换。
+SORTIE_GO,출진!,Sortie!,出征！
+SORTIE_NEED_MEMBER,출진 명단에 한 명 이상 넣어 주세요,Add at least one character to the party,请至少放入一名角色
+SORTIE_PICK,넣을 캐릭터,Choose a character,选择角色
+SORTIE_CLEAR_SLOT,이 칸 비우기,Clear this slot,清空此格
+SORTIE_FULL,출진 명단이 가득 찼어요 (5명),The party is full (5),出征名单已满（5人）
+FLOORTYPE_INTRO,도입 · 튜토리얼,Introduction · Tutorial,序章 · 教程
+FLOORTYPE_NORMAL,일반 전투,Battle,普通战斗
+FLOORTYPE_EVENT,이벤트,Event,事件
+FLOORTYPE_ELITE_BOSS,정예보스,Elite Boss,精英首领
+FLOORTYPE_ELITE_OUTPOST,엘리트 전초,Elite Outpost,精英前哨
+FLOORTYPE_MIDBOSS,중간보스,Mid-Boss,中头目
+FLOORTYPE_DRAGON_SUB,드래곤 하위 보스,Dragon's Vanguard,龙之先锋
+FLOORTYPE_DRAGON,드래곤,Dragon,巨龙
+OPT_SPEED,전투 속도: %s,Speed: %s,战斗速度：%s
+OPT_AUTO,자동 전투: %s,Auto battle: %s,自动战斗：%s
+OPT_REPEAT,반복: %s회,Repeat: %s,重复：%s次
+OPT_PICK,자동 카드: %s,Auto card: %s,自动选卡：%s
+PICK_CHARACTER,캐릭터 우선,Characters first,角色优先
+PICK_EQUIP,장비 우선,Equipment first,装备优先
+PICK_GOLD,금화 우선,Gold first,金币优先
+CHARS_COUNT,보유 %d / %d,Owned %d / %d,持有 %d / %d
+CHAR_SUB_TAG,(하위 캐릭터),(Support),（辅助角色）
+CHAR_LEVEL,Lv %d / %d,Lv %d / %d,Lv %d / %d
+CHAR_FUSION,합성치 %d%%,Fusion %d%%,合成值 %d%%
+CHAR_STATS,HP %d  MP %d  물리 %d  마법 %d  방어 %d  치명 %.1f%%,HP %d  MP %d  ATK %d  MAG %d  DEF %d  CRIT %.1f%%,HP %d  MP %d  物攻 %d  魔攻 %d  防御 %d  暴击 %.1f%%
+SLOT_WEAPON,무기,Weapon,武器
+SLOT_ARMOR,방어구,Armor,防具
+SLOT_RING,반지,Ring,戒指
+SLOT_EMPTY,(없음),(none),（无）
+CHAR_ROSTER_IN,출진 명단에 넣기,Add to party,加入出征名单
+CHAR_ROSTER_OUT,출진 명단에서 빼기,Remove from party,移出出征名单
+CHAR_DISMANTLE,분해,Dismantle,分解
+CHAR_DISMANTLE_CONFIRM,한 번 더 누르면 분해 (금화 %d),Press again to dismantle (%d Gold),再按一次分解（金币 %d）
+CHAR_LAST,마지막 캐릭터는 분해할 수 없어요,You can't dismantle your last character,无法分解最后一名角色
+DISMANTLED,분해해서 금화 %d를 받았어요,Dismantled for %d Gold,分解获得金币 %d
+EQUIP_PICK,%s 고르기,Choose %s,选择%s
+EQUIP_REMOVE,빼기,Unequip,卸下
+FUSION_CHARS,캐릭터,Characters,角色
+FUSION_ITEMS,장비,Equipment,装备
+FUSION_HELP,"합성치 100%면 등급 상승 · 같은 대상일수록, 등급이 가까울수록 많이 올라요",Rank up at 100% · Same target and closer grade give more,合成值满100%升阶 · 同对象、等级越接近提升越多
+FUSION_PICK_TARGET,왼쪽에서 올릴 대상을 고르세요,Choose a target on the left,请在左侧选择要强化的对象
+ITEM_ENH,강화 +%d / +%d,Enhance +%d / +%d,强化 +%d / +%d
+FUSION_MATERIALS,재료 (누르면 합성),Materials (select to fuse),材料（选择即合成）
+FUSION_ROW,%s  %s  →  +%d%%  · 금화 %s,%s  %s  →  +%d%%  · %s Gold,%s  %s  →  +%d%%  · 金币 %s
+FUSION_NONE,쓸 수 있는 재료가 없어요,No usable materials,没有可用的材料
+FUSION_MAX,최고 등급이라 더 올릴 수 없어요,Already at the highest grade,已是最高等级
+FUSION_GRADE_UP,등급 상승! → %s,Grade up! → %s,等级提升！→ %s
+FUSION_DONE,합성치 %d%%,Fusion %d%%,合成值 %d%%
+FUSION_SAME,같은 것끼리는 합성할 수 없어요,Can't fuse an item with itself,无法与自身合成
+FUSION_NOT_ALLOWED,직업 캐릭터는 하위 캐릭터의 재료로 쓸 수 없어요,Main characters can't be used to fuse support characters,职业角色不能作为辅助角色的材料
+FUSION_SLOT,같은 칸 장비끼리만 합성할 수 있어요,Only gear of the same slot can be fused,只能合成同一部位的装备
+FUSION_NO_GOLD,금화가 부족해요,Not enough gold,金币不足
+PACK_USED,경험치팩 사용 · %d 올랐어요,EXP pack used · +%d,使用经验包 · 提升 %d
+SHOP_LOCKED,10층 중간보스를 처음 쓰러뜨리면 상점이 열려요,The shop opens after you first defeat the Floor 10 boss,首次击败第10层头目后开启商店
+SHOP_TIER,상점 %d단계,Shop tier %d,商店 %d 阶
+SHOP_SOLD,판매 완료,Sold,已售
+SHOP_RANDOM1,랜덤 1회 (금화 %s),Random ×1 (%s Gold),随机 1 次（金币 %s）
+SHOP_RANDOM10,랜덤 10연 (금화 %s),Random ×10 (%s Gold),随机 10 连（金币 %s）
+SHOP_GOT,받은 카드:,Received:,获得：
+SHOP_BOUGHT,샀어요,Purchased,购买成功
+SHOP_SOLD_OUT,이미 팔렸어요,Already sold,已售出
+SHOP_NO_GOLD,금화가 부족해요,Not enough gold,金币不足
+SHOP_BAG_FULL,가방이 가득 찼어요,Your bag is full,背包已满
+SYS_SAVE,지금 저장하기,Save now,立即保存
+SYS_SAVED,저장했어요,Saved,已保存
+SYS_SAVE_FAIL,저장하지 못했어요,Save failed,保存失败
+SYS_TITLE,타이틀로,Back to title,返回标题
+SYS_SAVE_PATH,저장 위치: %s,Save folder: %s,存档位置：%s
+TITLE_PICK_SLOT,저장 슬롯 (난이도별),Save slots (one per difficulty),存档栏位（按难度）
+TITLE_NEW,새로 시작,New game,新游戏
+TITLE_SLOT_INFO,최고 %d층 · 금화 %s · 캐릭터 %d,Best F%d · %s Gold · %d chars,最高 %d 层 · 金币 %s · 角色 %d
+TITLE_HARD_LOCKED,보통 120층을 깨면 열려요,Unlocks after clearing Normal Floor 120,通关普通第120层后开启
+TITLE_PICK_CLASS,시작할 직업을 고르세요 (하위 캐릭터 2장도 함께 받아요),Choose your starting class (you also get 2 support characters),请选择初始职业（同时获得2张辅助角色）
+TITLE_BACK_HINT,Esc: 뒤로,Esc: Back,Esc：返回
+CLASS_DESC_FIGHTER,튼튼한 근접 전사 · 쉬움,Sturdy melee warrior · Easy,坚韧的近战战士 · 简单
+CLASS_DESC_PALADIN,신성 공격과 회복 · 보통,Holy strikes and healing · Normal,神圣攻击与治疗 · 普通
+CLASS_DESC_ELF,화살과 원소 · 보통,Arrows and elements · Normal,弓箭与元素 · 普通
+CLASS_DESC_DWARF,도끼와 화약 · 쉬움,Axe and gunpowder · Easy,巨斧与火药 · 简单
+CLASS_DESC_MAGE,강력한 원소 마법 · 어려움,Powerful elemental magic · Hard,强大的元素魔法 · 困难
+CLASS_DESC_THIEF,빠른 기습과 독 · 어려움,Swift ambush and poison · Hard,迅捷突袭与毒 · 困难

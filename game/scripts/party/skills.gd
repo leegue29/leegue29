@@ -28,6 +28,7 @@ static func cast(m: Player, row: Dictionary) -> float:
 	var id: String = row["id"]
 	var c: Dictionary = cfg(id)
 	var ph: Dictionary = per_hit(row, c)
+	ph["coef"] = float(ph["coef"]) * m.skill_coef_mult(row.get("slot", ""))   # 하위 캐릭터 70%, 등급 보너스
 	var element: String = row.get("element", "physical")
 	if element == "lightning|ice":
 		m.elemental_toggle = not m.elemental_toggle

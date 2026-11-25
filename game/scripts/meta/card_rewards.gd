@@ -1,0 +1,173 @@
+class_name CardRewards
+extends RefCounted
+## 층 클리어 카드 보상 (기획서 3-1, 3-2).
+## 카드 3장 중 1장 (드래곤 처음 클리어는 2장, 그중 1장은 파티 평균 등급 +1 확정).
+## 등급 확률: data/card_grade_rates.csv / 최고 등급: data/card_grade_caps.csv / 종류 비율: tuning cards.
+##
+## 카드 = {type: character|equip|gold|char_pack|equip_pack, id, kind, element, grade, count, amount, size}
+
+
+static func _cfg() -> Dictionary:
+	return DataDB.get_tuning()["cards"]
+
+
+static func _caps(floor_num: int) -> Dictionary:
+	var sector: int = FloorPlan.sector_of(floor_num)
+	for row: Dictionary in DataDB.get_table("card_grade_caps"):
+		var nums: Array[float] = []
+		var re: RegEx = RegEx.create_from_string("[0-9]+")
+		for m: RegExMatch in re.search_all(String(row["sectors"]).split("(")[0]):
+			nums.append(float(m.get_string()))
+		if nums.size() >= 1 and sector >= int(nums[0]) and sector <= int(nums[nums.size() - 1]):
+			return row
+	return {"sector_grade": "C", "card_max": "B", "dragon_max": "A"}
+
+
+static func sector_grade(floor_num: int) -> String:
+	return _caps(floor_num).get("sector_grade", "C")
+
+
+## 확률표 한 줄로 등급 뽑기. rates 열: m2(-2), m1(-1), p0(기준), p1(+1)
+static func roll_grade(kind: String, base: String, cap: String) -> String:
+	var row: Dictionary = DataDB.get_row("card_grade_rates", "kind", kind)
+	var offsets: Dictionary = {"m2": -2, "m1": -1, "p0": 0, "p1": 1}
+	var roll: float = randf()
+	var acc: float = 0.0
+	var pick: int = 0
+	for col: String in ["m2", "m1", "p0", "p1"]:
+		var text: String = String(row.get(col, "-"))
+		if not text.contains("%"):
+			continue
+		acc += DataDB.parse_amount(text, 0.0) / 100.0
+		pick = offsets[col]
+		if roll < acc:
+			break
+	var step: int = clampi(Grades.step(base) + pick, 0, Grades.step(cap))
+	return Grades.from_step(step)
+
+
+## 층 유형 → 확률표 종류 (처음 클리어한 보스 층만 보스 확률)
+static func _rate_kind(plan_type: String, first: bool) -> String:
+	if first and plan_type in ["elite_boss", "midboss", "dragon_sub"]:
+		return plan_type
+	return "normal"
+
+
+## 카드 만들기. 돌려줌: {cards: [...], picks: 고를 수}
+static func roll(floor_num: int, plan_type: String, first: bool) -> Dictionary:
+	var caps: Dictionary = _caps(floor_num)
+	var cards: Array = []
+	var picks: int = 1
+	var rate_kind: String = _rate_kind(plan_type, first)
+	var base: String = caps["sector_grade"] if rate_kind == "normal" else Collection.party_avg_grade()
+	var cap: String = caps["card_max"]
+	if first and plan_type == "dragon":
+		picks = 2
+		var party: String = Collection.party_avg_grade()
+		cards.append(_make("equip", floor_num, roll_grade("dragon_1", party, caps["dragon_max"])))
+		cards.append(_make("character", floor_num, roll_grade("dragon_2", party, cap)))
+		cards.append(_make(_random_type(), floor_num, roll_grade("dragon_2", party, cap)))
+	elif first:
+		cards.append(_make("equip", floor_num, roll_grade(rate_kind, base, cap)))
+		cards.append(_make("character", floor_num, roll_grade(rate_kind, base, cap)))
+		cards.append(_make(_random_type(), floor_num, roll_grade(rate_kind, base, cap)))
+	else:
+		var first_type: String = "character" if randf() < float(_cfg()["repeat_first_char_chance"]) else "equip"
+		cards.append(_make(first_type, floor_num, roll_grade("normal", caps["sector_grade"], cap)))
+		for i: int in 2:
+			var t: String = "gold" if randf() < 0.5 else ("char_pack" if randf() < 0.5 else "equip_pack")
+			cards.append(_make(t, floor_num, "C"))
+	return {"cards": cards, "picks": picks}
+
+
+static func _random_type() -> String:
+	var w: Dictionary = _cfg()["random_weights"]
+	var total: float = 0.0
+	for k: String in w:
+		total += float(w[k])
+	var r: float = randf() * total
+	for k: String in w:
+		r -= float(w[k])
+		if r <= 0.0:
+			return k
+	return "gold"
+
+
+static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
+	var c: Dictionary = {"type": type, "grade": grade, "count": 1}
+	match type:
+		"character":
+			var cls: String = Collection.class_ids().pick_random()
+			if randf() < float(_cfg()["class_char_chance"]):
+				c["id"] = cls
+			else:
+				c["id"] = Collection.sub_of(cls)
+				c["count"] = int(_cfg()["sub_copies"])
+		"equip":
+			c["kind"] = Collection.item_kinds().pick_random()
+			if c["kind"] == "ring":
+				c["element"] = DataDB.get_tuning()["ring"]["elements"].pick_random()
+		"gold":
+			var plan_type: String = FloorPlan.build(floor_num)["type"]
+			var mult: float = float(_cfg()["boss_gold_mult"]) if plan_type in ["elite_boss", "midboss", "dragon_sub", "dragon"] else 1.0
+			c["amount"] = roundi((float(_cfg()["gold_base"]) + float(_cfg()["gold_per_floor"]) * floor_num) * mult)
+			c["grade"] = "C"
+		"char_pack", "equip_pack":
+			c["size"] = pack_size(floor_num)
+			c["grade"] = "C"
+	return c
+
+
+static func pack_size(floor_num: int) -> String:
+	for r: Array in _cfg()["pack_size_by_floor"]:
+		if floor_num >= int(r[0]) and floor_num <= int(r[1]):
+			return r[2]
+	return "S"
+
+
+## 카드 받기 → 보유에 더함
+static func grant(card: Dictionary) -> void:
+	var p: Dictionary = GameState.profile
+	match String(card["type"]):
+		"character":
+			for i: int in int(card.get("count", 1)):
+				Collection.add_char(card["id"], card["grade"])
+		"equip":
+			Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
+		"gold":
+			p["gold"] = int(p["gold"]) + int(card["amount"])
+		"char_pack":
+			p["packs"]["char_" + card["size"]] = int(p["packs"].get("char_" + card["size"], 0)) + 1
+		"equip_pack":
+			p["packs"]["equip_" + card["size"]] = int(p["packs"].get("equip_" + card["size"], 0)) + 1
+
+
+## 자동 반복 중 카드 고르기 (기획서 3-5: 캐릭터 우선 / 장비 우선 / 금화 우선)
+static func auto_pick(cards: Array, order: String) -> int:
+	var prefer: Array = {"character": ["character", "equip", "gold"], "equip": ["equip", "character", "gold"],
+			"gold": ["gold", "equip", "character"]}.get(order, ["character"])
+	for t: String in prefer:
+		var best: int = -1
+		for i: int in cards.size():
+			if cards[i]["type"] == t and (best < 0 or Grades.step(cards[i]["grade"]) > Grades.step(cards[best]["grade"])):
+				best = i
+		if best >= 0:
+			return best
+	return 0
+
+
+## 카드 설명 글 (화면 표시용)
+static func describe(card: Dictionary) -> String:
+	match String(card["type"]):
+		"character":
+			var s: String = Collection.char_name(card["id"])
+			return s + (" ×%d" % int(card["count"]) if int(card["count"]) > 1 else "")
+		"equip":
+			return Collection.item_name({"kind": card["kind"], "element": card.get("element", "")})
+		"gold":
+			return TranslationServer.translate("UI_GOLD_AMOUNT") % int(card["amount"])
+		"char_pack":
+			return TranslationServer.translate("PACK_CHAR_" + String(card["size"]))
+		"equip_pack":
+			return TranslationServer.translate("PACK_EQUIP_" + String(card["size"]))
+	return "?"

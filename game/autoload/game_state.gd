@@ -1,13 +1,77 @@
 extends Node
 ## 전역 게임 상태 (자동 로드: GameState)
-## 지금은 빈 껍데기. 난이도·현재 층·파티 정보 등을 여기에 모아 둘 예정.
+## profile = 지금 저장 슬롯의 데이터 전부 (저장은 SaveManager). 구조는 new_profile() 참고.
+## run = 이번 출진 설정 (전투 속도·자동 전투·반복 횟수·자동 카드 선택), 저장하지 않음.
 
 enum Difficulty { EASY, NORMAL, HARD }
+
+const PROFILE_VERSION: int = 1
 
 var difficulty: Difficulty = Difficulty.NORMAL
 var current_floor: int = 0
 var in_battle: bool = false  # 전투 중에는 저장 금지 (기획서 9-6)
+var profile: Dictionary = {}
+var run: Dictionary = {"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 0, "pick": "character", "results": []}
 
 
 func _ready() -> void:
 	print("[GameState] 준비됨")
+
+
+func has_profile() -> bool:
+	return not profile.is_empty()
+
+
+## 새로 시작 (기획서 2-5): 고른 직업의 C 직업 캐릭터 1명 + 같은 직업 C 하위 캐릭터 2장(1장 출진)
+func new_profile(diff: Difficulty, start_class: String) -> void:
+	difficulty = diff
+	var start: Dictionary = DataDB.get_tuning()["start"]
+	profile = {
+		"version": PROFILE_VERSION, "difficulty": int(diff), "start_class": start_class,
+		"gold": int(start.get("gold", 0)), "uid_next": 1, "play_time": 0.0,
+		"chars": [], "items": [], "roster": [],
+		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
+		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
+		"settings": {"speed": 1.0, "pick": "character"},
+	}
+	var main: Dictionary = Collection.add_char(start_class, start["grade"])
+	var sub_id: String = Collection.sub_of(start_class)
+	var subs: Array = []
+	for i: int in int(start["sub_copies"]):
+		subs.append(Collection.add_char(sub_id, start["grade"]))
+	profile["roster"] = [main["uid"], subs[0]["uid"]]
+	if start.get("equipment", false):
+		var tuning: Dictionary = DataDB.get_tuning()
+		for c: Dictionary in [main, subs[0]]:
+			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_weapon"][start_class], start["grade"])["uid"]))
+			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_armor"][start_class], start["grade"])["uid"]))
+	current_floor = 1
+	print("[GameState] 새로 시작: %s, 난이도 %d" % [start_class, int(diff)])
+
+
+func load_profile(data: Dictionary) -> void:
+	profile = data
+	difficulty = int(data.get("difficulty", 1)) as Difficulty
+	current_floor = mini(int(data.get("highest", 0)) + 1, int(DataDB.get_tuning()["floors"].get("max_floor", 20)))
+
+
+func is_cleared(floor_num: int) -> bool:
+	return profile.get("cleared", {}).has(str(floor_num))
+
+
+## 층을 깼을 때: 출진한 전원 경험치(같은 양, 기획서 2-7), 클리어 기록, 상점 단계
+## 돌려줌: {first: 처음 클리어인지, exp: 받은 경험치, levels: {uid: 오른 레벨}}
+func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
+	var prog: Dictionary = DataDB.get_tuning()["progression"]
+	var first: bool = not is_cleared(floor_num)
+	var exp: int = roundi(float(prog["floor_exp"]) * floor_num * (1.0 if first else float(prog["repeat_mult"])))
+	var levels: Dictionary = {}
+	for uid: Variant in member_uids:
+		var c: Dictionary = Collection.char_by_uid(int(uid))
+		if not c.is_empty():
+			levels[int(uid)] = Collection.add_char_exp(c, exp)
+	profile["cleared"][str(floor_num)] = true
+	profile["highest"] = maxi(int(profile.get("highest", 0)), floor_num)
+	if first:
+		Shop.on_floor_first_clear(floor_num)
+	return {"first": first, "exp": exp, "levels": levels}

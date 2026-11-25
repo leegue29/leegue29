@@ -37,6 +37,7 @@ var _banner: Label
 var _banner_time: float = 0.0
 var _hint: Label
 var _hint_time: float = 0.0
+var _run_label: Label
 
 
 func _ready() -> void:
@@ -76,6 +77,7 @@ func _ready() -> void:
 	_banner = _label(Vector2(0, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.size.x = 640
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_run_label = _label(Vector2(560, 72), 8, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint = _label(Vector2(0, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.size.x = 640
 
@@ -165,6 +167,16 @@ func show_go(on: bool) -> void:
 func show_center(key: String, sub_key: String = "", args: Array = []) -> void:
 	_center_label.text = (tr(key) % args if not args.is_empty() else tr(key)) if key != "" else ""
 	_sub_label.text = tr(sub_key) if sub_key != "" else ""
+
+
+## 오른쪽 위: 빠름(×2)·자동 전투 표시
+func set_run_state(fast: bool, auto: bool) -> void:
+	var parts: Array[String] = []
+	if fast:
+		parts.append(tr("UI_SPEED_FAST"))
+	if auto:
+		parts.append(tr("UI_AUTO_ON"))
+	_run_label.text = "  ".join(parts)
 
 
 func set_floor(n: int) -> void:

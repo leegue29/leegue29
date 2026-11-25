@@ -1,4 +1,4 @@
-단계,캐릭터,장비,능력치 배율,캐릭터 레벨 상한,캐릭터 보너스,장비 추가 옵션,장비 강화 상한
+step,char_grade,equip_grade,stat_mult,level_cap,char_bonus,equip_options,enhance_cap
 1,C,일반 (Common),1,20,-,0,+3
 2,B,고급 (Uncommon),1.15,30,패시브 효과 +20%,1,+5
 3,A,희귀 (Rare),1.35,40,4번째 스킬 계수 +15%,2,+7

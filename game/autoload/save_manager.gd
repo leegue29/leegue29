@@ -1,24 +1,134 @@
 extends Node
-## 저장·불러오기 (자동 로드: SaveManager)
-## 기획서 9-6: 난이도별 슬롯 3개 + 계정 데이터 1개, JSON + 체크섬, 이전 저장 2개 보관, 버전 번호.
-## 지금은 빈 껍데기. 실제 구현은 로드맵 6단계.
+## 저장·불러오기 (자동 로드: SaveManager) — 기획서 9-6
+## - 난이도마다 슬롯 1개씩 3개(user://saves/slot_0~2.json) + 계정 데이터 1개(account.json)
+## - 파일 = {version, saved_at, checksum, data}. data는 JSON 글자 그대로 넣고, checksum = 그 글자의 SHA-256
+##   (숫자가 다시 읽힐 때 모양이 바뀌어도 검사값이 흔들리지 않게)
+## - 저장할 때마다 이전 파일 2개를 .bak1 / .bak2 로 돌려가며 보관. 깨졌으면 가장 최근의 정상 파일로 되돌림
+## - 전투 중에는 저장하지 않음. 파일을 고친 것을 막지는 않고, 검사값만 확인함
+## - 버전이 바뀌면 migrate()에서 자동 변환 (앞서 해보기 저장이 정식 출시까지 이어지게)
 
 const SAVE_VERSION: int = 1
 const SLOT_COUNT: int = 3
 const BACKUP_COUNT: int = 2
 const SAVE_DIR: String = "user://saves/"
+const MAX_BYTES: int = 1024 * 1024   # 슬롯당 1MB 이하
+
+var account: Dictionary = {}
+var save_dir: String = SAVE_DIR   # 테스트는 다른 폴더를 써서 실제 저장을 건드리지 않음
 
 
 func _ready() -> void:
-	print("[SaveManager] 준비됨 (저장 버전 %d)" % SAVE_VERSION)
+	use_dir(SAVE_DIR)
+	print("[SaveManager] 준비됨 (저장 버전 %d, 폴더 %s)" % [SAVE_VERSION, ProjectSettings.globalize_path(save_dir)])
 
 
-func save_slot(_slot: int) -> bool:
+func use_dir(dir: String) -> void:
+	save_dir = dir
+	DirAccess.make_dir_recursive_absolute(save_dir)
+	account = _read_valid(save_dir + "account.json")
+
+
+func slot_path(slot: int) -> String:
+	return save_dir + "slot_%d.json" % slot
+
+
+func has_slot(slot: int) -> bool:
+	return FileAccess.file_exists(slot_path(slot)) or FileAccess.file_exists(slot_path(slot) + ".bak1")
+
+
+## 지금 GameState.profile을 그 난이도 슬롯에 저장. 성공하면 true
+func save_current() -> bool:
 	if GameState.in_battle:
 		push_warning("[SaveManager] 전투 중에는 저장하지 않음")
 		return false
-	return false  # TODO: 6단계에서 구현
+	if not GameState.has_profile():
+		return false
+	var ok: bool = _write(slot_path(int(GameState.difficulty)), GameState.profile)
+	_write(save_dir + "account.json", account)
+	return ok
 
 
-func load_slot(_slot: int) -> Dictionary:
-	return {}  # TODO: 6단계에서 구현
+func load_slot(slot: int) -> Dictionary:
+	var data: Dictionary = _read_valid(slot_path(slot))
+	return migrate(data) if not data.is_empty() else {}
+
+
+## 슬롯 고르기 화면용 요약
+func slot_summary(slot: int) -> Dictionary:
+	var data: Dictionary = load_slot(slot)
+	if data.is_empty():
+		return {}
+	return {"highest": int(data.get("highest", 0)), "gold": int(data.get("gold", 0)),
+			"chars": data.get("chars", []).size(), "start_class": data.get("start_class", "")}
+
+
+func delete_slot(slot: int) -> void:
+	for suffix: String in ["", ".bak1", ".bak2"]:
+		if FileAccess.file_exists(slot_path(slot) + suffix):
+			DirAccess.remove_absolute(slot_path(slot) + suffix)
+
+
+## JSON은 숫자를 모두 실수로 읽어서, 정수였던 값(uid·레벨·금화 등)을 다시 정수로
+func _ints(v: Variant) -> Variant:
+	if v is Dictionary:
+		for k: Variant in v.keys():
+			v[k] = _ints(v[k])
+		return v
+	if v is Array:
+		for i: int in v.size():
+			v[i] = _ints(v[i])
+		return v
+	if v is float and v == floorf(v) and absf(v) < 1e15:
+		return int(v)
+	return v
+
+
+func migrate(data: Dictionary) -> Dictionary:
+	var v: int = int(data.get("version", 1))
+	# 예: if v < 2: data["new_field"] = ...; v = 2
+	data["version"] = maxi(v, SAVE_VERSION)
+	return data
+
+
+# ---------------------------------------------------------------- 파일
+
+func _write(path: String, data: Dictionary) -> bool:
+	var data_text: String = JSON.stringify(data)
+	var body: Dictionary = {"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
+			"checksum": data_text.sha256_text(), "data": data_text}
+	var text: String = JSON.stringify(body, "", true)
+	if text.length() > MAX_BYTES:
+		push_error("[SaveManager] 저장 파일이 너무 큼: %d bytes" % text.length())
+		return false
+	# 이전 저장 돌려 보관: .bak1 → .bak2, 지금 → .bak1
+	if FileAccess.file_exists(path + ".bak1"):
+		DirAccess.rename_absolute(path + ".bak1", path + ".bak2")
+	if FileAccess.file_exists(path):
+		DirAccess.rename_absolute(path, path + ".bak1")
+	var tmp: String = path + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_error("[SaveManager] 쓸 수 없음: %s" % path)
+		return false
+	f.store_string(text)
+	f.close()
+	DirAccess.rename_absolute(tmp, path)
+	return true
+
+
+## 정상 파일을 찾아 data를 돌려줌 (본 파일 → .bak1 → .bak2 순서)
+func _read_valid(path: String) -> Dictionary:
+	for suffix: String in ["", ".bak1", ".bak2"]:
+		var p: String = path + suffix
+		if not FileAccess.file_exists(p):
+			continue
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if parsed is Dictionary and parsed.get("data", null) is String:
+			var data_text: String = parsed["data"]
+			var data: Variant = JSON.parse_string(data_text)
+			if String(parsed.get("checksum", "")) == data_text.sha256_text() and data is Dictionary:
+				if suffix != "":
+					push_warning("[SaveManager] %s 이(가) 깨져서 %s 로 되돌림" % [path, suffix])
+				return _ints(data)
+		push_warning("[SaveManager] 검사값이 맞지 않음: %s" % p)
+	return {}

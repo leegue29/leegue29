@@ -1,0 +1,133 @@
+class_name CardScreen
+extends CanvasLayer
+## 층 클리어 카드 보상 화면 (기획서 3-1) + 다음 행동 메뉴.
+## show_cards(): 카드 3장 중 picks장 고르기 → finished(picked)
+## show_menu(): 다음 층 / 다시 하기 / 로비 → menu_chosen(choice)
+
+signal finished(picked: Array)
+signal menu_chosen(choice: String)
+
+var _root: Control
+var _cards: Array = []
+var _picks: int = 1
+var _picked: Array = []
+var _buttons: Array[Button] = []
+var _info: Label
+
+
+func _ready() -> void:
+	layer = 20
+	_root = Control.new()
+	_root.theme = UiKit.theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.visible = false
+	add_child(_root)
+
+
+func _clear() -> void:
+	UiKit.clear(_root)
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(dim)
+	_root.visible = true
+
+
+## info = GameState.on_floor_cleared() 결과 {first, exp, levels}
+func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = "") -> void:
+	_clear()
+	_cards = cards
+	_picks = picks
+	_picked = []
+	_buttons = []
+	var v: VBoxContainer = UiKit.vbox(6)
+	v.position = Vector2(110, 40)
+	v.custom_minimum_size = Vector2(420, 0)
+	_root.add_child(v)
+	var title: Label = UiKit.label(tr("CARD_TITLE") % picks, 12, UiKit.FOCUS)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	var lv_up: int = 0
+	for uid: Variant in info.get("levels", {}):
+		lv_up += int(info["levels"][uid])
+	var sub: String = tr("CARD_EXP") % int(info.get("exp", 0))
+	if lv_up > 0:
+		sub += "  " + tr("CARD_LEVEL_UP") % lv_up
+	if info.get("first", false):
+		sub = tr("CARD_FIRST_CLEAR") + "  " + sub
+	var s: Label = UiKit.label(sub, 8, UiKit.DIM)
+	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(s)
+	var h: HBoxContainer = UiKit.hbox(14)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(h)
+	for i: int in cards.size():
+		var b: Button = UiKit.card_button(cards[i], _on_card.bind(i))
+		h.add_child(b)
+		_buttons.append(b)
+	_info = UiKit.label("", 8, UiKit.DIM)
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_info)
+	_buttons[0].grab_focus()
+	if auto_pick != "":
+		# 자동 반복: 정한 순서로 골라 바로 넘어감 (기획서 3-5)
+		_info.text = tr("CARD_AUTO")
+		var order: String = auto_pick
+		get_tree().create_timer(0.6, true, false, true).timeout.connect(func() -> void:
+			var remaining: Array = []
+			for i: int in _cards.size():
+				remaining.append(i)
+			while _picked.size() < _picks and not remaining.is_empty():
+				var options: Array = []
+				for i: int in remaining:
+					options.append(_cards[i])
+				var k: int = remaining[CardRewards.auto_pick(options, order)]
+				remaining.erase(k)
+				_picked.append(_cards[k])
+			_done())
+
+
+func _on_card(i: int) -> void:
+	if _buttons[i].disabled:
+		return
+	_picked.append(_cards[i])
+	_buttons[i].disabled = true
+	if _picked.size() >= _picks:
+		_done()
+	else:
+		_info.text = tr("CARD_PICK_MORE") % (_picks - _picked.size())
+		for b: Button in _buttons:
+			if not b.disabled:
+				b.grab_focus()
+				break
+
+
+func _done() -> void:
+	_root.visible = false
+	finished.emit(_picked)
+
+
+## options: next / retry / lobby
+func show_menu(title: String, options: Array) -> void:
+	_clear()
+	var v: VBoxContainer = UiKit.vbox(6)
+	v.position = Vector2(220, 110)
+	v.custom_minimum_size = Vector2(200, 0)
+	_root.add_child(v)
+	var t: Label = UiKit.label(title, 12, UiKit.FOCUS)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var first: Button = null
+	for o: String in options:
+		var b: Button = UiKit.button(tr("MENU_" + o.to_upper()), func() -> void:
+			_root.visible = false
+			menu_chosen.emit(o), Vector2(200, 20))
+		v.add_child(b)
+		if first == null:
+			first = b
+	first.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _root.visible and UiKit.accept_with_attack(event, get_viewport()):
+		get_viewport().set_input_as_handled()

@@ -1,0 +1,93 @@
+extends Node
+## 메뉴 화면 캡처 (창 모드에서만): 타이틀, 직업 고르기, 로비 탭 5개, 캐릭터 장비 고르기, 카드 보상.
+## 실행: godot --path . res://tests/ui_shots.tscn -- --shots=폴더
+## 실제 저장은 건드리지 않음 (user://test_saves_ui/).
+
+var _dir: String = ""
+var _steps: Array[Callable] = []
+var _wait: int = 0
+var _node: Node
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			_dir = arg.trim_prefix("--shots=")
+	SaveManager.use_dir("user://test_saves_ui/")
+	SaveManager.delete_slot(1)
+	_steps = [
+		func() -> void: _show("res://scenes/ui/title.tscn"),
+		func() -> void: _shot("01_title"),
+		func() -> void: _node.call("_pick_slot", 1),
+		func() -> void: _shot("02_class"),
+		func() -> void: _sample_profile(),
+		func() -> void: _show("res://scenes/ui/lobby.tscn"),
+		func() -> void: _shot("03_sortie"),
+		func() -> void: _node.call("_open_roster_picker", 2),
+		func() -> void: _shot("04_roster_pick"),
+		func() -> void: _node.call("_set_tab", "chars"),
+		func() -> void: _shot("05_chars"),
+		func() -> void: _node.call("_open_equip_picker", "weapon"),
+		func() -> void: _shot("06_equip_pick"),
+		func() -> void: (func() -> void:
+			_node.call("_set_tab", "fusion")
+			_node.set("_fusion_target", int(GameState.profile["chars"][0]["uid"]))
+			_node.call("_refresh")).call(),
+		func() -> void: _shot("07_fusion"),
+		func() -> void: _node.call("_set_tab", "shop"),
+		func() -> void: _shot("08_shop"),
+		func() -> void: _node.call("_set_tab", "system"),
+		func() -> void: _shot("09_system"),
+		func() -> void: _cards(),
+		func() -> void: _shot("10_cards"),
+	]
+
+
+func _sample_profile() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var p: Dictionary = GameState.profile
+	p["gold"] = 12345
+	p["highest"] = 12
+	for f: int in range(1, 13):
+		p["cleared"][str(f)] = true
+	for id: String in ["mage", "elf", "dwarf", "acolyte", "pickpocket"]:
+		var c: Dictionary = Collection.add_char(id, ["C", "B", "A"].pick_random())
+		Collection.add_char_exp(c, 3000)
+		if p["roster"].size() < 5:
+			p["roster"].append(c["uid"])
+	for k: String in ["longsword", "mace", "ring", "plate_armor", "silk_robe"]:
+		Collection.add_item(k, ["C", "B", "A", "S"].pick_random())
+	p["packs"]["char_S"] = 3
+	Shop.on_floor_first_clear(10)
+	SaveManager.save_current()
+
+
+func _cards() -> void:
+	var screen: CardScreen = CardScreen.new()
+	add_child(screen)
+	var r: Dictionary = CardRewards.roll(20, "dragon", true)
+	screen.show_cards(r["cards"], r["picks"], {"first": true, "exp": 2000, "levels": {1: 2}})
+
+
+func _show(path: String) -> void:
+	if _node != null:
+		_node.queue_free()
+	_node = (load(path) as PackedScene).instantiate()
+	add_child(_node)
+
+
+func _shot(name: String) -> void:
+	if _dir != "" and DisplayServer.get_name() != "headless":
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dir, name])
+
+
+func _process(_delta: float) -> void:
+	if _wait > 0:
+		_wait -= 1
+		return
+	if _steps.is_empty():
+		SaveManager.use_dir(SaveManager.SAVE_DIR)
+		get_tree().quit()
+		return
+	_steps.pop_front().call()
+	_wait = 3

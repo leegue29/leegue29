@@ -35,21 +35,48 @@ static func level_stats(class_row: Dictionary, level: int) -> Dictionary:
 	return stats
 
 
-## 스탯 → 파생 능력치 (기획서 1-1)
-static func derive_stats(class_row: Dictionary, level: int, weapon: Dictionary) -> Dictionary:
+## 출진하는 캐릭터의 최종 능력치 (기획서 1-1, 2-1, 2-5)
+## 스탯 = (직업 기본 스탯 + 레벨 성장) × 등급 배율 × (하위 캐릭터면 70%)
+## 무기 공격력·마력, 방어구 방어력 = 기본 × 등급 배율 × (1 + 강화 × 4%), 반지 = HP + 기본 공격 속성
+static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary:
+	var tuning: Dictionary = DataDB.get_tuning()
+	var level: int = int(build.get("level", 1))
+	var mult: float = Grades.stat_mult(build.get("grade", "C"))
+	if build.get("sub", false):
+		mult *= Collection.sub_ratio("base_stats")
 	var s: Dictionary = level_stats(class_row, level)
-	var weapon_attack: float = float(weapon.get("attack", 0))
-	var weapon_magic: float = float(weapon.get("magic", 0))
-	var phys: float = weapon_attack + s["str"] * 2.0
+	for k: String in s:
+		s[k] = float(s[k]) * mult
+	var unarmed: Dictionary = tuning["unarmed"]
+	var w_atk: float = float(unarmed["attack"])
+	var w_mag: float = float(unarmed["magic"])
+	var def: float = float(unarmed["defense"])
+	if build.has("weapon"):
+		var w: Dictionary = build["weapon"]
+		var base: Dictionary = tuning["weapons"].get(w["kind"], {})
+		w_atk = Collection.item_value(float(base.get("attack", 0)), w["grade"], int(w["enh"]))
+		w_mag = Collection.item_value(float(base.get("magic", 0)), w["grade"], int(w["enh"]))
+	if build.has("armor"):
+		var a: Dictionary = build["armor"]
+		def = Collection.item_value(float(tuning["armors"].get(a["kind"], {}).get("defense", 0)), a["grade"], int(a["enh"]))
+	var hp_bonus: float = 0.0
+	var ring_element: String = ""
+	if build.has("ring"):
+		var r: Dictionary = build["ring"]
+		hp_bonus = Collection.item_value(float(tuning["ring"]["hp"]), r["grade"], int(r["enh"]))
+		ring_element = String(r.get("element", ""))
+	var phys: float = w_atk + s["str"] * 2.0
 	if class_row.get("class", "") in ["elf", "thief"]:
 		phys += s["dex"] * 2.0
 	return {
-		"max_hp": roundi(100.0 + s["con"] * 12.0 + level * 8.0),
+		"max_hp": roundi(100.0 + s["con"] * 12.0 + level * 8.0 + hp_bonus),
 		"max_mp": roundi(50.0 + (s["int"] + s["wis"]) * 5.0),
 		"phys_attack": phys,
-		"magic_attack": weapon_magic + s["int"] * 2.5,
-		"holy_attack": weapon_magic + s["wis"] * 2.0,
+		"magic_attack": w_mag + s["int"] * 2.5,
+		"holy_attack": w_mag + s["wis"] * 2.0,
 		"crit_rate": 0.05 + s["dex"] * 0.003,
+		"defense": def,
+		"ring_element": ring_element,
 	}
 
 

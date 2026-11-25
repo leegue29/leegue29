@@ -6,28 +6,29 @@
     344
   ],
   "weapons": {
+    "_설명": "기본 공격력(기획서 2-1)과 마력. 장비 공격력 = 기본 × 등급 배율 × (1 + 강화 단계 × 4%)",
     "longsword": {
-      "attack": 20,
+      "attack": 40,
       "magic": 0
     },
     "mace": {
-      "attack": 18,
-      "magic": 12
+      "attack": 36,
+      "magic": 24
     },
     "elven_blade": {
-      "attack": 16,
-      "magic": 10
+      "attack": 34,
+      "magic": 18
     },
     "great_axe": {
-      "attack": 24,
+      "attack": 46,
       "magic": 0
     },
     "arcane_staff": {
-      "attack": 8,
-      "magic": 26
+      "attack": 12,
+      "magic": 44
     },
-    "dual_dagger": {
-      "attack": 15,
+    "dual_daggers": {
+      "attack": 30,
       "magic": 0
     }
   },
@@ -37,31 +38,26 @@
     "elf": "elven_blade",
     "dwarf": "great_axe",
     "mage": "arcane_staff",
-    "thief": "dual_dagger"
-  },
-  "class_defense": {
-    "heavy": 20,
-    "light": 10,
-    "cloth": 5
+    "thief": "dual_daggers"
   },
   "ranged_classes": [
     "mage",
     "elf"
   ],
   "party": {
-    "_설명": "출진 명단(최대 5명, 첫 번째가 리더). level_mode가 recommended면 레벨 = 층÷2(최소 min_level, 기획서 4-2 권장 레벨), fixed면 level 값. unlock_all_skills=true면 해금 레벨과 상관없이 스킬을 다 씀(확인용).",
-    "roster": [
+    "_설명": "출진 명단은 저장 데이터(GameState.profile.roster). 테스트·저장 없이 시작할 때만 fallback_roster를 씀. unlock_all_skills=true면 해금 레벨과 상관없이 스킬을 다 씀(확인용).",
+    "fallback_roster": [
       "fighter",
       "paladin",
       "elf",
       "dwarf",
       "mage"
     ],
-    "level": 10,
-    "unlock_all_skills": true,
+    "fallback_level": 10,
+    "fallback_grade": "C",
+    "unlock_all_skills": false,
     "swap_cooldown": 3.0,
-    "level_mode": "recommended",
-    "min_level": 3
+    "max_members": 5
   },
   "player": {
     "walk_speed": [
@@ -1114,7 +1110,13 @@
       "20"
     ],
     "max_floor": 20,
-    "_max_floor": "지금 데이터(몬스터·보스 설정)가 있는 마지막 층. 섹터 2를 넣으면 늘림"
+    "_max_floor": "지금 데이터(몬스터·보스 설정)가 있는 마지막 층. 섹터 2를 넣으면 늘림",
+    "party_wave_scale": {
+      "_설명": "기획서에 없는 임시 규칙: 웨이브 마리 수 × (파티 인원 + plus) ÷ divisor, 최소 min배. 5명이면 그대로, 2~3명이면 줄어듦",
+      "plus": 2,
+      "divisor": 7,
+      "min": 0.5
+    }
   },
   "hazard": {
     "tick": 0.5
@@ -1494,5 +1496,161 @@
         ]
       ]
     }
+  },
+  "armors": {
+    "_설명": "방어구 기본 방어력 (기획서에 수치가 없어 임시값). 방어력 = 기본 × 등급 배율 × (1 + 강화 × 4%)",
+    "plate_armor": {
+      "defense": 30
+    },
+    "holy_plate": {
+      "defense": 28
+    },
+    "ranger_leather": {
+      "defense": 16
+    },
+    "engraved_plate": {
+      "defense": 32
+    },
+    "silk_robe": {
+      "defense": 10
+    },
+    "shadow_leather": {
+      "defense": 16
+    }
+  },
+  "class_armor": {
+    "fighter": "plate_armor",
+    "paladin": "holy_plate",
+    "elf": "ranger_leather",
+    "dwarf": "engraved_plate",
+    "mage": "silk_robe",
+    "thief": "shadow_leather"
+  },
+  "ring": {
+    "_설명": "반지 1종(기획서 1-7), 속성 6가지. 기본 공격(약·강·점프·대시)에 그 속성을 붙이고 HP를 올려 줌",
+    "hp": 30,
+    "elements": [
+      "fire",
+      "ice",
+      "lightning",
+      "holy",
+      "dark",
+      "poison"
+    ]
+  },
+  "unarmed": {
+    "_설명": "장비가 없을 때",
+    "attack": 10,
+    "magic": 6,
+    "defense": 4
+  },
+  "sub_characters": {
+    "_설명": "하위 캐릭터 → 직업 (기획서 2-5). 스탯·스킬 계수 70%는 data/character_types.csv",
+    "squire": "fighter",
+    "acolyte": "paladin",
+    "elf_scout": "elf",
+    "dwarf_miner": "dwarf",
+    "apprentice_mage": "mage",
+    "pickpocket": "thief"
+  },
+  "progression": {
+    "_설명": "경험치·경험치팩 (기획서 2-4). 레벨업 필요 경험치 = 100 × 레벨^1.5 (코드). 층 경험치는 기획서에 없어 임시값: 처음 클리어 floor_exp × 층, 다시 클리어는 repeat_mult배.",
+    "floor_exp": 100,
+    "repeat_mult": 0.5,
+    "char_packs": {
+      "S": 100,
+      "M": 500,
+      "L": 2000
+    },
+    "equip_packs": {
+      "S": 100,
+      "M": 500,
+      "L": 2000
+    },
+    "enhance_need": 150,
+    "_enhance_need": "강화 1단계에 필요한 강화 경험치 = enhance_need × (지금 단계 + 1)",
+    "inventory_cap": 300
+  },
+  "cards": {
+    "_설명": "카드 보상 (기획서 3-1). 등급 확률·최고 등급은 data/card_grade_rates·card_grade_caps.",
+    "random_weights": {
+      "equip": 30,
+      "character": 15,
+      "gold": 25,
+      "char_pack": 15,
+      "equip_pack": 15
+    },
+    "class_char_chance": 0.35,
+    "sub_copies": 2,
+    "repeat_first_char_chance": 0.4,
+    "gold_base": 50,
+    "gold_per_floor": 10,
+    "boss_gold_mult": 3,
+    "pack_size_by_floor": [
+      [
+        1,
+        40,
+        "S"
+      ],
+      [
+        41,
+        80,
+        "M"
+      ],
+      [
+        81,
+        120,
+        "L"
+      ]
+    ]
+  },
+  "shop": {
+    "_설명": "상점 (기획서 3-3). 가격은 data/shop.csv. 10층 단위 보스를 처음 잡을 때마다 한 단계 열리고 진열이 바뀜.",
+    "unlock_floors": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120
+    ],
+    "slots": {
+      "class": 2,
+      "sub": 1,
+      "equip": 3
+    }
+  },
+  "start": {
+    "_설명": "새로 시작 (기획서 2-5): 고른 직업의 C 직업 캐릭터 1명 + 같은 직업 C 하위 캐릭터 2장(1장 출진)",
+    "grade": "C",
+    "sub_copies": 2,
+    "gold": 300,
+    "equipment": true,
+    "_equipment": "기획서에 없는 임시값: 시작 직업 캐릭터와 출진하는 하위 캐릭터 1장에 그 직업의 C 무기·방어구를 줌. 시작 금화 300은 3층 합성 튜토리얼 비용용"
+  },
+  "speed": {
+    "_설명": "전투 속도 (기획서 3-5, 9-4): 빠름 = 게임 시간 2배, 물리 계산도 2배로 나눠서",
+    "fast": 2.0,
+    "physics_ticks_fast": 120
+  },
+  "auto": {
+    "repeat_options": [
+      1,
+      5,
+      10,
+      0
+    ],
+    "_repeat_options": "0 = 계속",
+    "pick_orders": [
+      "character",
+      "equip",
+      "gold"
+    ]
   }
 }

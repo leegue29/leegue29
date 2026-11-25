@@ -20,6 +20,10 @@ var _fails: int = 0
 
 
 func _ready() -> void:
+	# 스킬 4(25레벨, B 등급부터)까지 다 쓰도록 이 테스트에서만 파티를 25레벨 B 등급으로 (메모리에서만 바꿈)
+	var party_cfg: Dictionary = DataDB.get_tuning()["party"]
+	party_cfg["fallback_level"] = 25
+	party_cfg["fallback_grade"] = "B"
 	var scene: PackedScene = load("res://scenes/stages/floor.tscn")
 	_stage = scene.instantiate() as FloorStage
 	_stage.auto_waves = false

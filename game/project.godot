@@ -9,7 +9,7 @@ config_version=5
 config/name="Wyrmspire"
 config/description="120층 탑을 오르는 2D 픽셀 벨트스크롤 액션 RPG"
 config/version="0.1.0"
-run/main_scene="res://scenes/stages/floor.tscn"
+run/main_scene="res://scenes/ui/title.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]

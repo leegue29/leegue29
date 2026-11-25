@@ -1,0 +1,99 @@
+class_name Fusion
+extends RefCounted
+## 합성 (기획서 2-3, 2-4, 2-6).
+## 합성치 증가 = 100% × 0.5^(등급 차이) × 대상 관계 배율. 100%가 되면 다음 등급 (넘친 만큼은 버려짐).
+## 관계 배율: 캐릭터는 data/sub_character_fusion.csv, 장비는 같은 종류 1 / 같은 칸 다른 종류 0.5.
+## 비용: 대상의 지금 등급의 합성 1회 금화 (하위 캐릭터를 재료로 쓰면 절반). SSS는 더 못 올림.
+## 경험치팩: 등급은 그대로, 레벨·강화만 올림.
+
+
+## 캐릭터 재료 관계 → data/sub_character_fusion.csv의 material 값
+static func _char_relation(target: Dictionary, material: Dictionary) -> String:
+	var t_sub: bool = Collection.is_sub(target["id"])
+	var m_sub: bool = Collection.is_sub(material["id"])
+	if t_sub:
+		if not m_sub:
+			return "class_to_sub"
+		return "same_sub" if target["id"] == material["id"] else "other_sub"
+	if m_sub:
+		return "same_class_sub" if Collection.class_of(material["id"]) == target["id"] else "other_class_sub"
+	return "same_class" if target["id"] == material["id"] else "other_class"
+
+
+static func _rate(relation: String) -> float:
+	var text: String = DataDB.get_row("sub_character_fusion", "material", relation).get("rate", "")
+	return DataDB.parse_amount(text, 0.0) / 100.0 if text.contains("%") else 0.0
+
+
+## 미리 보기: {ok, gain(0~1), cost, reason}
+static func preview(target: Dictionary, material: Dictionary, is_char: bool) -> Dictionary:
+	if int(target["uid"]) == int(material["uid"]):
+		return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_SAME"}
+	if Grades.is_max(target["grade"]):
+		return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_MAX"}
+	var relation_mult: float = 1.0
+	var half_cost: bool = false
+	if is_char:
+		var rel: String = _char_relation(target, material)
+		relation_mult = _rate(rel)
+		half_cost = Collection.is_sub(material["id"])
+		if relation_mult <= 0.0:
+			return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_NOT_ALLOWED"}
+	else:
+		if Collection.item_slot(target["kind"]) != Collection.item_slot(material["kind"]):
+			return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_SLOT"}
+		var same: bool = target["kind"] == material["kind"] and target.get("element", "") == material.get("element", "")
+		relation_mult = 1.0 if same else 0.5
+	# 대상보다 높은 등급 재료는 같은 등급으로 계산
+	var diff: int = maxi(0, Grades.step(target["grade"]) - Grades.step(material["grade"]))
+	var gain: float = pow(0.5, diff) * relation_mult
+	var cost: int = Grades.fusion_cost(target["grade"])
+	if half_cost:
+		cost = cost / 2
+	return {"ok": true, "gain": gain, "cost": cost, "reason": ""}
+
+
+## 합성 실행. 돌려줌: {ok, grade_up, reason}
+static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Dictionary:
+	var pv: Dictionary = preview(target, material, is_char)
+	if not pv["ok"]:
+		return {"ok": false, "grade_up": false, "reason": pv["reason"]}
+	var p: Dictionary = GameState.profile
+	if int(p["gold"]) < int(pv["cost"]):
+		return {"ok": false, "grade_up": false, "reason": "FUSION_NO_GOLD"}
+	p["gold"] = int(p["gold"]) - int(pv["cost"])
+	if is_char:
+		Collection.remove_char(int(material["uid"]))
+	else:
+		Collection.remove_item(int(material["uid"]))
+	target["fusion"] = float(target["fusion"]) + float(pv["gain"])
+	var up: bool = false
+	if float(target["fusion"]) >= 0.999:
+		target["grade"] = Grades.from_step(Grades.step(target["grade"]) + 1)
+		target["fusion"] = 0.0
+		up = true
+	return {"ok": true, "grade_up": up, "reason": ""}
+
+
+## 경험치팩 쓰기: pack = "char_S" … "equip_L". 돌려줌: 오른 레벨·강화 단계 (-1이면 못 씀)
+static func use_pack(target: Dictionary, is_char: bool, pack: String) -> int:
+	var p: Dictionary = GameState.profile
+	if int(p["packs"].get(pack, 0)) <= 0 or pack.begins_with("char") != is_char:
+		return -1
+	var size: String = pack.split("_")[1]
+	var prog: Dictionary = DataDB.get_tuning()["progression"]
+	p["packs"][pack] = int(p["packs"][pack]) - 1
+	if is_char:
+		return Collection.add_char_exp(target, int(prog["char_packs"][size]))
+	return Collection.add_item_exp(target, int(prog["equip_packs"][size]))
+
+
+## 분해: 금화로 바꿈 (기획서 2-4)
+static func dismantle(entry: Dictionary, is_char: bool) -> int:
+	var gold: int = Grades.dismantle_gold(entry["grade"])
+	GameState.profile["gold"] = int(GameState.profile["gold"]) + gold
+	if is_char:
+		Collection.remove_char(int(entry["uid"]))
+	else:
+		Collection.remove_item(int(entry["uid"]))
+	return gold

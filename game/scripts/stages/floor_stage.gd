@@ -62,6 +62,10 @@ var _game_time: float = 0.0
 var _textures: Dictionary = {}
 var _meta: Dictionary = {}
 var _hints: Array = []
+var _card_screen: CardScreen
+var auto_battle: bool = false
+var _base_time_scale: float = 1.0
+var _clear_info: Dictionary = {}
 var _hint_timer: float = 0.0
 
 
@@ -95,15 +99,11 @@ func _ready() -> void:
 	_effects.z_index = 50
 	add_child(_effects)
 
-	# 파티 (기획서 2-7: 최대 5명). 레벨은 권장 레벨(층 ÷ 2, 기획서 4-2) 또는 고정값
-	var party_cfg: Dictionary = _tuning["party"]
-	var level: int = int(party_cfg.get("level", 1))
-	if party_cfg.get("level_mode", "fixed") == "recommended":
-		level = maxi(int(party_cfg.get("min_level", 1)), floor_num / 2)
-	var roster: Array = roster_override if not roster_override.is_empty() else party_cfg["roster"]
-	for i: int in (roster.size() if not roster_override.is_empty() else mini(roster.size(), 5)):
+	# 파티 (기획서 2-7: 최대 5명). 저장 데이터의 출진 명단, 없으면(테스트) tuning의 fallback
+	var builds: Array = _party_builds()
+	for i: int in builds.size():
 		var p: Player = Player.new()
-		p.setup(roster[i], level, i, self)
+		p.setup(builds[i], i, self)
 		p.position = Vector2(float(_zones[0]["left"]) + 140.0 - 30.0 * i, (band.x + band.y) / 2.0 + [0, -20, 20, -34, 34, 0][i % 6])
 		_actors.add_child(p)
 		p.died.connect(_on_member_died)
@@ -139,14 +139,44 @@ func _ready() -> void:
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
 	_setup_hints()
 
-	print("[FloorStage] %d층 %s (%s) 배경 %s, 구역 %d개, 신규 몬 %s, 보스 %s, 파티 Lv%d %d명" % [
+	_card_screen = CardScreen.new()
+	add_child(_card_screen)
+	_card_screen.finished.connect(_on_cards_finished)
+	_card_screen.menu_chosen.connect(_on_menu_chosen)
+	_apply_speed()
+	auto_battle = bool(GameState.run.get("auto", false)) and GameState.has_profile() and GameState.is_cleared(floor_num)
+	_hud.set_run_state(GameState.run.get("speed", 1.0) > 1.0, auto_battle)
+
+	print("[FloorStage] %d층 %s (%s) 배경 %s, 구역 %d개, 신규 몬 %s, 보스 %s, 파티 %d명" % [
 		floor_num, plan["type"], plan["scene_ko"], plan["background"], _zones.size(), str(plan["new_monsters"]),
-		plan["boss_id"] if plan["boss_id"] != "" else "-", level, party.size()])
+		plan["boss_id"] if plan["boss_id"] != "" else "-", party.size()])
 	if auto_waves:
 		_start_zone(0)
 	else:
 		phase = Phase.WAVE_BREAK
 		_phase_timer = -INF
+
+
+## 출진할 캐릭터 정보 목록
+func _party_builds() -> Array:
+	var out: Array = []
+	var party_cfg: Dictionary = _tuning["party"]
+	if roster_override.is_empty() and GameState.has_profile():
+		for uid: Variant in GameState.profile["roster"]:
+			var c: Dictionary = Collection.char_by_uid(int(uid))
+			if not c.is_empty() and out.size() < int(party_cfg["max_members"]):
+				out.append(Collection.member_build(c))
+		if not out.is_empty():
+			return out
+	var roster: Array = roster_override if not roster_override.is_empty() else party_cfg["fallback_roster"]
+	for id: String in roster:
+		var cls: String = Collection.class_of(id)
+		var g: String = party_cfg["fallback_grade"]
+		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": int(party_cfg["fallback_level"]), "grade": g,
+				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": 0},
+				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": 0}}
+		out.append(b)
+	return out
 
 
 func _pick_floor() -> int:
@@ -270,8 +300,15 @@ func _on_member_died(actor: BeltActor) -> void:
 	if alive.is_empty():
 		phase = Phase.OVER
 		_phase_timer = 0.0
-		_hud.show_center("UI_GAME_OVER", "UI_RETRY_HINT")
 		print("[FloorStage] 파티 전멸")
+		GameState.in_battle = false
+		if GameState.has_profile():
+			_hud.show_center("UI_GAME_OVER", "")
+			var was_auto: bool = auto_battle
+			_end_repeat("RESULT_STOP_WIPED" if was_auto else "")
+			schedule(1.0, func() -> void: _card_screen.show_menu(tr("UI_GAME_OVER"), ["retry", "lobby"]))
+		else:
+			_hud.show_center("UI_GAME_OVER", "UI_RETRY_HINT")
 	elif actor == leader:
 		_set_leader(alive[0])   # 리더가 쓰러지면 다음 사람이 바로 이어받음 (쿨타임 없음)
 
@@ -293,11 +330,25 @@ func _start_zone(i: int) -> void:
 
 func _start_wave() -> void:
 	var waves: Array = _zones[_zone]["waves"]
-	_pending = waves[_wave].duplicate()
+	_pending = _scaled_wave(waves[_wave])
 	phase = Phase.FIGHT
 	_hud.set_wave(_zone + 1, _zones.size(), _wave + 1, waves.size())
 	print("[FloorStage] 구역 %d 웨이브 %d: %s" % [_zone + 1, _wave + 1, ", ".join(_pending.map(func(e: Dictionary) -> String:
 		return ("정예" if e.get("elite", false) else "") + "#" + String(e["id"])))])
+
+
+## 파티가 5명보다 적으면 웨이브 마리 수를 줄임 (훈련 대상은 그대로)
+func _scaled_wave(wave: Array) -> Array:
+	var cfg: Dictionary = _tuning["floors"].get("party_wave_scale", {})
+	if cfg.is_empty():
+		return wave.duplicate()
+	var f: float = clampf((float(party.size()) + float(cfg["plus"])) / float(cfg["divisor"]), float(cfg["min"]), 1.0)
+	var normal: Array = []
+	var training: Array = []
+	for e: Dictionary in wave:
+		(training if e.get("training", false) else normal).append(e)
+	var keep: int = maxi(1, roundi(normal.size() * f))
+	return normal.slice(0, keep) + training
 
 
 func _start_boss() -> void:
@@ -317,8 +368,19 @@ func _process(delta: float) -> void:
 		_hitstop_left -= delta / maxf(Engine.time_scale, 0.001)
 		if _hitstop_left <= 0.0:
 			_hitstop_left = 0.0
-			Engine.time_scale = 1.0
+			Engine.time_scale = _base_time_scale
 	if phase in [Phase.FIGHT, Phase.WAVE_BREAK, Phase.GO]:
+		if Input.is_action_just_pressed("speed_toggle"):
+			GameState.run["speed"] = 1.0 if float(GameState.run.get("speed", 1.0)) > 1.0 else float(_tuning["speed"]["fast"])
+			_apply_speed()
+			_hud.set_run_state(GameState.run["speed"] > 1.0, auto_battle)
+		if Input.is_action_just_pressed("auto_toggle"):
+			if GameState.has_profile() and GameState.is_cleared(floor_num):
+				auto_battle = not auto_battle
+				GameState.run["auto"] = auto_battle
+			else:
+				_hud.show_hint(tr("UI_AUTO_LOCKED"))
+			_hud.set_run_state(float(GameState.run.get("speed", 1.0)) > 1.0, auto_battle)
 		if Input.is_action_just_pressed("swap_next"):
 			_swap_leader(1)
 		elif Input.is_action_just_pressed("swap_prev"):
@@ -340,10 +402,10 @@ func _process(delta: float) -> void:
 				_hud.show_go(false)
 				_start_zone(_zone + 1)
 		Phase.CLEAR:
-			if _phase_timer > 1.5 and Input.is_action_just_pressed("attack_light"):
+			if not GameState.has_profile() and _phase_timer > 1.5 and Input.is_action_just_pressed("attack_light"):
 				_goto_floor(floor_num + 1 if floor_num < int(_tuning["floors"].get("max_floor", 20)) else 1)
 		Phase.OVER:
-			if _phase_timer > 1.0 and Input.is_action_just_pressed("attack_light"):
+			if not GameState.has_profile() and _phase_timer > 1.0 and Input.is_action_just_pressed("attack_light"):
 				_goto_floor(floor_num)
 
 	_recycle()
@@ -366,6 +428,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_goto_floor(mini(floor_num + 1, int(_tuning["floors"].get("max_floor", 20))))
 		elif key == KEY_BRACKETLEFT:
 			_goto_floor(maxi(floor_num - 1, 1))
+
+
+## 전투 속도 (기획서 3-5, 9-4): 빠름이면 게임 시간 2배 + 물리 계산도 2배로 나눔
+func _apply_speed() -> void:
+	var fast: bool = float(GameState.run.get("speed", 1.0)) > 1.0
+	_base_time_scale = float(GameState.run.get("speed", 1.0))
+	Engine.physics_ticks_per_second = int(_tuning["speed"]["physics_ticks_fast"]) if fast else 60
+	if _hitstop_left <= 0.0:
+		Engine.time_scale = _base_time_scale
 
 
 func _goto_floor(n: int) -> void:
@@ -452,8 +523,12 @@ func _on_wave_cleared() -> void:
 		GameState.in_battle = false
 		for p: Player in allies():
 			p.celebrate()
-		_hud.show_center("UI_STAGE_CLEAR", "UI_NEXT_FLOOR_HINT", [floor_num])
 		print("[FloorStage] 층 클리어")
+		if GameState.has_profile():
+			_hud.show_center("UI_STAGE_CLEAR", "", [floor_num])
+			schedule(1.2, _show_rewards)
+		else:
+			_hud.show_center("UI_STAGE_CLEAR", "UI_NEXT_FLOOR_HINT", [floor_num])
 
 
 func _on_monster_died(actor: BeltActor) -> void:
@@ -699,6 +774,66 @@ func _update_camera(delta: float) -> void:
 		_camera.offset = Vector2.ZERO
 
 
+# ---------------------------------------------------------------- 보상·다음 행동 (저장 데이터가 있을 때)
+
+func _show_rewards() -> void:
+	var uids: Array = []
+	for p: Player in party:
+		uids.append(p.member_uid)
+	_clear_info = GameState.on_floor_cleared(floor_num, uids)
+	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
+	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
+	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)
+
+
+func _on_cards_finished(picked: Array) -> void:
+	for c: Dictionary in picked:
+		CardRewards.grant(c)
+		GameState.run["results"].append(c)
+	SaveManager.save_current()   # 층을 깨고 카드를 고른 뒤 자동 저장 (기획서 9-6)
+	# 자동 반복 (기획서 3-5): 반복 횟수가 남았고 가방이 안 찼으면 같은 층 다시
+	if auto_battle:
+		var left: int = int(GameState.run.get("repeat_left", 1))
+		if Collection.inventory_full():
+			_end_repeat("RESULT_STOP_BAG")
+		elif left == 0 or left > 1:
+			if left > 1:
+				GameState.run["repeat_left"] = left - 1
+			_goto_floor(floor_num)
+			return
+		else:
+			_end_repeat("RESULT_DONE")
+		_go_lobby()
+		return
+	var options: Array = ["next", "retry", "lobby"] if floor_num < int(_tuning["floors"].get("max_floor", 20)) else ["retry", "lobby"]
+	_card_screen.show_menu(tr("UI_STAGE_CLEAR") % floor_num, options)
+
+
+func _end_repeat(reason: String) -> void:
+	if reason != "":
+		GameState.run["stop_reason"] = reason
+	GameState.run["auto"] = false
+
+
+func _on_menu_chosen(choice: String) -> void:
+	match choice:
+		"next":
+			_goto_floor(floor_num + 1)
+		"retry":
+			_goto_floor(floor_num)
+		"lobby":
+			_go_lobby()
+
+
+func _go_lobby() -> void:
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	GameState.in_battle = false
+	SaveManager.save_current()   # 로비로 돌아올 때 자동 저장
+	get_tree().change_scene_to_file("res://scenes/ui/lobby.tscn")
+
+
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
 	GameState.in_battle = false

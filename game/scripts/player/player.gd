@@ -12,7 +12,12 @@ const SKILL_SLOTS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4"]
 const ACTIONS: Array[String] = ["move_left", "move_right", "attack_light", "attack_heavy", "jump", "dodge",
 		"skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
 
-var class_id: String = "fighter"
+var class_id: String = "fighter"   # 직업 (하위 캐릭터도 직업으로 묶임)
+var char_id: String = "fighter"    # 캐릭터 그림·이름 (squire 등)
+var is_sub: bool = false
+var member_uid: int = 0
+var grade: String = "C"
+var ring_element: String = ""
 var level: int = 1
 var party_index: int = 0
 var state: State = State.IDLE
@@ -63,22 +68,28 @@ var _intent: Dictionary = {"move": Vector2.ZERO, "just": {}, "guard": false, "ru
 var _flash: float = 0.0
 
 
-func setup(id: String, lvl: int, index: int, owner_stage: FloorStage) -> void:
-	class_id = id
-	level = lvl
+## build = Collection.member_build() 결과: {uid, id, class, sub, level, grade, weapon{kind,grade,enh}, armor{…}, ring{…, element}}
+func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
+	char_id = build["id"]
+	class_id = build.get("class", char_id)
+	is_sub = bool(build.get("sub", false))
+	member_uid = int(build.get("uid", 0))
+	level = int(build.get("level", 1))
+	grade = String(build.get("grade", "C"))
 	party_index = index
 	stage = owner_stage
 	var tuning: Dictionary = DataDB.get_tuning()
 	_cfg = tuning["player"]
 	_attacks = tuning["attacks"]
 	var class_row: Dictionary = DataDB.get_row("class_base_stats", "class", class_id)
-	stats = Combat.derive_stats(class_row, level, tuning["weapons"][tuning["class_weapon"][class_id]])
+	stats = Combat.member_stats(class_row, build)
 	max_hp = stats["max_hp"]
 	hp = max_hp
 	max_mp = stats["max_mp"]
 	mp = max_mp
+	defense = stats["defense"]
+	ring_element = stats["ring_element"]
 	var armor: String = class_row.get("armor", "light")
-	defense = float(tuning["class_defense"].get(armor, 10))
 
 	# 갑옷 무게 → 이동 속도·강인도 (data/armor_weights.csv)
 	var armor_row: Dictionary = DataDB.get_row("armor_weights", "armor", armor)
@@ -94,12 +105,17 @@ func setup(id: String, lvl: int, index: int, owner_stage: FloorStage) -> void:
 	_dodge_cooldown = DataDB.parse_number_at(dodge_note, 1, float(_cfg["dodge_cooldown_fallback"]))
 	guard_gauge = float(_cfg["guard_max"])
 
-	# 스킬 (data/skills.csv) — 해금 레벨 확인
+	# 스킬 (data/skills.csv): 해금 레벨, 마지막 스킬은 B 등급부터 (기획서 1-6), 하위 캐릭터는 앞쪽 2개만 (2-5)
 	var unlock_all: bool = tuning["party"].get("unlock_all_skills", false)
 	for row: Dictionary in DataDB.get_table("skills"):
 		if row["class"] != class_id or row["slot"] == "passive":
 			continue
-		if unlock_all or int(row["unlock_level"]) <= level:
+		if is_sub and not (row["slot"] in ["skill_1", "skill_2"]):
+			continue
+		var open: bool = int(row["unlock_level"]) <= level
+		if row["slot"] == "skill_4" and Grades.step(grade) < Grades.step("B"):
+			open = false
+		if unlock_all or open:
 			skills[row["slot"]] = row
 			cooldowns[row["slot"]] = 0.0
 
@@ -108,17 +124,35 @@ func setup(id: String, lvl: int, index: int, owner_stage: FloorStage) -> void:
 	var hurt: Array = _cfg["hurtbox"]
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = load("res://assets/characters/%s/%s_frames.tres" % [class_id, class_id])
-	_sprite.offset = _foot_offset("characters/%s/base" % class_id)
+	_sprite.sprite_frames = load("res://assets/characters/%s/%s_frames.tres" % [char_id, char_id])
+	_sprite.offset = _foot_offset("characters/%s/base" % char_id)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_sprite.frame_changed.connect(_on_frame_changed)
 	body.add_child(_sprite)
 	body.move_child(_sprite, 0)
 	brain = AiBrain.new(self)
 	_play("idle")
-	print("[Party] %s Lv%d HP %d MP %d 물리 %.0f 마법 %.0f 신성 %.0f 방어 %.0f 강인도 %.0f 스킬 %s" % [
-		class_id, level, max_hp, max_mp, stats["phys_attack"], stats["magic_attack"], stats["holy_attack"],
-		defense, poise, ", ".join(skills.keys())])
+	print("[Party] %s(%s) %s Lv%d HP %d MP %d 물리 %.0f 마법 %.0f 신성 %.0f 방어 %.0f 강인도 %.0f 반지 %s 스킬 %s" % [
+		char_id, class_id, grade, level, max_hp, max_mp, stats["phys_attack"], stats["magic_attack"], stats["holy_attack"],
+		defense, poise, ring_element if ring_element != "" else "-", ", ".join(skills.keys())])
+
+
+## 스킬 계수 배율: 하위 캐릭터 70% (2-5), 등급 보너스 (2-1: A 4번째 스킬 +15%, SS 필살기 +30%, SSS 전 스킬 +15%)
+func skill_coef_mult(slot: String) -> float:
+	var m: float = Collection.sub_ratio("skills") if is_sub else 1.0
+	var g: int = Grades.step(grade)
+	if slot == "skill_4" and g >= Grades.step("A"):
+		m *= 1.15
+	if slot == "ultimate" and g >= Grades.step("SS"):
+		m *= 1.3
+	if g >= Grades.step("SSS"):
+		m *= 1.15
+	return m
+
+
+## 필살기 게이지 충전 배율 (S 등급부터 +15%)
+func ult_gain_mult() -> float:
+	return 1.15 if Grades.step(grade) >= Grades.step("S") else 1.0
 
 
 static func _foot_offset(key: String) -> Vector2:
@@ -164,7 +198,8 @@ func _physics_process(delta: float) -> void:
 	if status.is_locked() and state != State.LOCKED and state != State.KNOCKDOWN:
 		_set_state(State.LOCKED)
 		_play("hurt")
-	_intent = _human_intent() if controlled else brain.think(delta)
+	# 자동 전투면 리더도 AI가 조작 (기획서 3-5)
+	_intent = _human_intent() if controlled and not stage.auto_battle else brain.think(delta)
 	var input: Vector2 = _intent["move"]
 	var speed: Vector2 = _speed * status.speed_mult() * buff_value("speed_mult", 1.0)
 
@@ -358,7 +393,7 @@ func _check_attack_hits() -> void:
 	var atk: Dictionary = _attacks[_attack_name]
 	for target: BeltActor in collect_hits():
 		stage.deal_hit(self, target, {
-			"coef": _attack_coef(atk), "element": "physical",
+			"coef": _attack_coef(atk), "element": ring_element if ring_element != "" else "physical",
 			"knockback": float(atk["knockback"]) * facing, "knockdown": atk.get("knockdown", false),
 			"stagger": float(atk.get("stagger", 20)), "hitstop": float(atk["hitstop"]), "shake": float(atk["shake"]),
 		})
@@ -375,7 +410,8 @@ func _on_frame_changed() -> void:
 	if _attack_name == "" or not _attacks.has(_attack_name):
 		return
 	var atk: Dictionary = _attacks[_attack_name]
-	var hit_frame: int = int(atk["hit_frame"])
+	# 대신 쓰는 동작은 프레임이 적을 수 있어서 마지막 앞 프레임까지로 맞춤
+	var hit_frame: int = mini(int(atk["hit_frame"]), maxi(0, _sprite.sprite_frames.get_frame_count(_sprite.animation) - 2))
 	if _sprite.frame == hit_frame:
 		open_hitbox(atk["hitbox"])
 	elif _sprite.frame == hit_frame + 1:
@@ -515,7 +551,7 @@ func heal(amount: int) -> void:
 
 
 func gain_ult(amount: float) -> void:
-	ult = minf(100.0, ult + amount)
+	ult = minf(100.0, ult + amount * ult_gain_mult())
 
 
 # ---------------------------------------------------------------- 잡기·던지기
@@ -661,11 +697,23 @@ func celebrate() -> void:
 	_play("victory")
 
 
+## 하위 캐릭터는 동작 그림이 5개뿐이라 없는 동작은 비슷한 것으로 대신함
+const ANIM_FALLBACK: Dictionary = {
+	"attack_3": "attack_1", "attack_4": "attack_2", "heavy": "attack_2", "jump_attack": "attack_1",
+	"dash_attack": "attack_1", "grab": "attack_1", "jump_up": "idle", "jump_air": "idle", "jump_land": "idle",
+	"dodge": "hurt", "guard": "idle", "knockdown": "hurt", "death": "hurt", "victory": "idle",
+	"special": "cast", "dash": "walk",
+}
+
+
 func _play(anim: String) -> void:
-	if _sprite.sprite_frames.has_animation(anim):
-		_sprite.play(anim)
+	var name: String = anim
+	if not _sprite.sprite_frames.has_animation(name):
+		name = ANIM_FALLBACK.get(anim, "idle")
+	if _sprite.sprite_frames.has_animation(name):
+		_sprite.play(name)
 	else:
-		push_warning("[Party] %s: 없는 동작 %s" % [class_id, anim])
+		push_warning("[Party] %s: 없는 동작 %s" % [char_id, anim])
 
 
 func _process(_delta: float) -> void:

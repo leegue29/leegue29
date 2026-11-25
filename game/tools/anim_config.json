@@ -671,5 +671,173 @@
         false
       ]
     }
+  },
+  "squire": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
+  },
+  "acolyte": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
+  },
+  "elf_scout": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
+  },
+  "dwarf_miner": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
+  },
+  "apprentice_mage": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
+  },
+  "pickpocket": {
+    "slices": {
+      "attack_1": [
+        "combo12",
+        0,
+        2,
+        false
+      ],
+      "attack_2": [
+        "combo12",
+        3,
+        5,
+        false
+      ],
+      "hurt": [
+        "hurt",
+        0,
+        1,
+        false
+      ],
+      "knockdown": [
+        "hurt",
+        2,
+        7,
+        false
+      ]
+    }
   }
 }
