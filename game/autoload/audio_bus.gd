@@ -1,15 +1,123 @@
 extends Node
 ## 음악·효과음 재생 창구 (자동 로드: AudioBus)
-## 지금은 빈 껍데기. 실제 구현은 로드맵 7단계(사운드·음악).
+## 소리는 이름으로 부름: AudioBus.sfx("hit_light"), AudioBus.music("battle"). 이름 → 파일·음량은 tuning audio 표.
+## - 효과음: 플레이어 풀(audio.sfx_voices개)을 돌려 씀 (전투 중 새로 만들지 않음, CLAUDE.md 성능 규칙).
+##   같은 소리는 gap초 안에 다시 울리지 않고, 음높이를 조금씩 흔들어 반복이 덜 거슬리게 함.
+## - 음악: 플레이어 2개로 서로 엇갈려 줄였다 키움(크로스페이드). 끝과 처음이 이어지게 반복.
+## 버스: 효과음 SFX, 음악 Music (볼륨은 설정 화면, GameSettings).
+## 지금 소리 파일은 임시 합성(tools/make_placeholder_audio.py).
+
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _next_voice: int = 0
+var _streams: Dictionary = {}     # 경로 -> AudioStream
+var _last_play: Dictionary = {}   # 소리 이름 -> 마지막으로 울린 시각
+var _music_players: Array[AudioStreamPlayer] = []
+var _music_on: int = 0
+var music_name: String = ""
+var played_count: int = 0         # 테스트용: 실제로 울린 효과음 수
 
 
 func _ready() -> void:
-	print("[AudioBus] 준비됨")
+	process_mode = Node.PROCESS_MODE_ALWAYS   # 일시정지 메뉴에서도 버튼 소리
+	GameSettings.ensure_buses()
+	var cfg: Dictionary = _cfg()
+	for i: int in int(cfg.get("sfx_voices", 16)):
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_sfx_players.append(p)
+	for i: int in 2:
+		var m: AudioStreamPlayer = AudioStreamPlayer.new()
+		m.bus = "Music"
+		m.volume_db = -80.0
+		add_child(m)
+		_music_players.append(m)
+	print("[AudioBus] 준비됨 (효과음 %d개 소리 칸, 음악 %d곡)" % [_sfx_players.size(), cfg.get("music", {}).size()])
 
 
-func play_music(_stream_path: String) -> void:
-	pass  # TODO: 7단계에서 구현
+func _cfg() -> Dictionary:
+	return DataDB.get_tuning().get("audio", {})
 
 
-func play_sfx(_stream_path: String) -> void:
-	pass  # TODO: 7단계에서 구현
+func _stream(path: String) -> AudioStream:
+	if not _streams.has(path):
+		_streams[path] = load(path) if ResourceLoader.exists(path) else null
+		if _streams[path] == null:
+			push_warning("[AudioBus] 소리 파일 없음: %s" % path)
+	return _streams[path]
+
+
+## 효과음. 돌려줌: 울렸는지 (간격 제한·파일 없음이면 false)
+func sfx(event_name: String) -> bool:
+	var cfg: Dictionary = _cfg()
+	var e: Dictionary = cfg.get("sfx", {}).get(event_name, {})
+	if e.is_empty():
+		push_warning("[AudioBus] 모르는 효과음: %s" % event_name)
+		return false
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_last_play.get(event_name, -99.0)) < float(e.get("gap", cfg.get("default_gap", 0.02))):
+		return false
+	var st: AudioStream = _stream(String(e["file"]))
+	if st == null:
+		return false
+	_last_play[event_name] = now
+	# 쉬고 있는 칸, 없으면 가장 오래된 칸을 빼앗음
+	var p: AudioStreamPlayer = null
+	for i: int in _sfx_players.size():
+		var c: AudioStreamPlayer = _sfx_players[(_next_voice + i) % _sfx_players.size()]
+		if not c.playing:
+			p = c
+			break
+	if p == null:
+		p = _sfx_players[_next_voice % _sfx_players.size()]
+	_next_voice = (_sfx_players.find(p) + 1) % _sfx_players.size()
+	var jitter: float = float(cfg.get("pitch_jitter", 0.0))
+	p.stream = st
+	p.volume_db = float(e.get("db", 0.0))
+	p.pitch_scale = 1.0 + randf_range(-jitter, jitter)
+	p.play()
+	played_count += 1
+	return true
+
+
+## 음악 바꾸기 (같은 곡이면 그대로). "" = 끄기
+func music(track: String) -> void:
+	if track == music_name:
+		return
+	music_name = track
+	var fade: float = float(_cfg().get("music_fade", 0.8))
+	var old: AudioStreamPlayer = _music_players[_music_on]
+	_music_on = 1 - _music_on
+	var cur: AudioStreamPlayer = _music_players[_music_on]
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(old, "volume_db", -80.0, fade)
+	tw.chain().tween_callback(old.stop)
+	if track == "":
+		return
+	var path: String = String(_cfg().get("music", {}).get(track, ""))
+	var st: AudioStream = _stream(path) if path != "" else null
+	if st == null:
+		return
+	_make_loop(st)
+	cur.stream = st
+	cur.volume_db = -40.0
+	cur.play()
+	var tw2: Tween = create_tween()
+	tw2.tween_property(cur, "volume_db", float(_cfg().get("music_db", -6.0)), fade)
+	print("[AudioBus] 음악: %s" % track)
+
+
+func stop_music() -> void:
+	music("")
+
+
+## WAV는 가져오기 설정과 상관없이 끝까지 가면 처음부터 다시 (곡 길이 = 마디 단위라 이음매 없음)
+static func _make_loop(st: AudioStream) -> void:
+	if st is AudioStreamWAV:
+		var w: AudioStreamWAV = st
+		if w.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(w.get_length() * float(w.mix_rate))
+	elif st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true

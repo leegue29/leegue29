@@ -240,6 +240,7 @@ func _begin_telegraph() -> void:
 	var kind: String = p.get("kind", "")
 	_action_time = _telegraph_time()
 	_set_state(State.WINDUP)
+	AudioBus.sfx("boss_warn")   # 공격 예고 소리 (기획서 6-1 '바닥 표시 + 포효')
 	var red: Color = Color(1, 0.25, 0.2)
 	match kind:
 		"combo":
@@ -448,6 +449,7 @@ func receive_hit(hit: Dictionary) -> void:
 		stage.spawn_fx({"kind": "ring", "pos": position, "radius": 120.0, "color": Color(1, 0.4, 0.3), "life": 0.6})
 		stage.add_shake(6.0)
 		phase_changed.emit(phase)
+		AudioBus.sfx("boss_phase")
 		print("[Boss] 페이즈 %d" % (phase + 1))
 
 

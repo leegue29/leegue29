@@ -146,6 +146,7 @@ func _msg_text(t: String) -> void:
 
 
 func close() -> void:
+	AudioBus.sfx("ui_back")
 	SaveManager.save_account()
 	closed.emit()
 	queue_free()

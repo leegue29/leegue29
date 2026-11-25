@@ -53,6 +53,7 @@ func _build(focus: int = 0) -> void:
 
 
 func resume() -> void:
+	AudioBus.sfx("ui_back")
 	get_tree().paused = _was_paused
 	closed.emit()
 	queue_free()

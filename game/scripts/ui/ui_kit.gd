@@ -74,6 +74,8 @@ static func button(text: String, on_press: Callable, min_size: Vector2 = Vector2
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.tooltip_text = text
 	b.pressed.connect(on_press)
+	b.pressed.connect(AudioBus.sfx.bind("ui_select"))
+	b.focus_entered.connect(AudioBus.sfx.bind("ui_move"))
 	return b
 
 

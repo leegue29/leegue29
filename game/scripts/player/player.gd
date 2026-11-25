@@ -391,6 +391,7 @@ func _read_combo_input() -> void:
 
 func _start_attack(attack_name: String) -> void:
 	close_hitbox()
+	_sound("swing")
 	_attack_name = attack_name
 	_attack_hit_done = false
 	_combo_queued = ""
@@ -465,7 +466,14 @@ func _on_animation_finished() -> void:
 				_play("jump_air")
 
 
+## 효과음 (조작하는 리더만 — 동료 넷의 휘두르는 소리까지 내면 시끄러움)
+func _sound(event_name: String) -> void:
+	if controlled:
+		AudioBus.sfx(event_name)
+
+
 func _start_jump() -> void:
+	_sound("jump")
 	_set_state(State.JUMP)
 	z_velocity = float(_cfg["jump_velocity"])
 	_air_attacked = false
@@ -489,6 +497,7 @@ func _start_dodge(input: Vector2) -> void:
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""
+	_sound("dodge")
 	_set_state(State.DODGE)
 	_play("dodge")
 
@@ -640,8 +649,10 @@ func receive_hit(hit: Dictionary) -> void:
 		guard_gauge -= float(hit["damage"]) * float(_cfg["guard_drain_mult"])
 		_velocity = Vector2(float(hit.get("knockback", 0.0)) * 0.3, 0)
 		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(10 * facing, 0), "radius": 10.0, "color": Color(0.7, 0.85, 1), "life": 0.15})
+		_sound("guard")
 		if guard_gauge <= 0.0:
 			guard_gauge = 0.0
+			_sound("guard_break")
 			status.apply("stun")
 			_set_state(State.LOCKED)
 			_play("hurt")

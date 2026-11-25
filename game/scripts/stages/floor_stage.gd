@@ -155,6 +155,7 @@ func _ready() -> void:
 	_setup_hints()
 	_setup_gimmick()
 	potions_left = int(_tuning["potion"]["per_floor"])
+	AudioBus.music("battle")
 	_hud.set_potions(potions_left)
 
 	_card_screen = CardScreen.new()
@@ -300,6 +301,7 @@ func _update_gimmick(delta: float) -> void:
 			var from_x: float = left if randf() < 0.5 else left + VIEW_W
 			spawn_fx({"kind": "tele_rect", "pos": Vector2(left, y), "rect": Rect2(0, -w, VIEW_W, w * 2.0), "color": Color(0.9, 0.95, 1), "life": warn})
 			_hud.show_hint(tr("GIMMICK_AVALANCHE_WARN"))
+			AudioBus.sfx("avalanche")
 			schedule(warn, func() -> void:
 				spawn_fx({"kind": "tele_rect", "pos": Vector2(left, y), "rect": Rect2(0, -w, VIEW_W, w * 2.0), "color": Color(1, 1, 1), "life": 0.35, "solid": true})
 				add_shake(4.0)
@@ -414,6 +416,8 @@ func _on_member_died(actor: BeltActor) -> void:
 	if alive.is_empty():
 		phase = Phase.OVER
 		_phase_timer = 0.0
+		AudioBus.music("")
+		AudioBus.sfx("wipe")
 		print("[FloorStage] 파티 전멸")
 		GameState.in_battle = false
 		if GameState.has_profile():
@@ -473,6 +477,8 @@ func _start_boss() -> void:
 	boss.set_facing(-1)
 	_apply_challenge()
 	_hud.set_boss(boss, tr("BOSS_" + String(plan["boss_id"]).to_upper()))
+	AudioBus.music("boss")
+	AudioBus.sfx("boss_phase")
 	_hud.set_wave(_zone + 1, _zones.size(), 1, 1)
 	add_shake(5.0)
 
@@ -572,6 +578,7 @@ func use_potion(p: Player) -> bool:
 	p.heal(maxi(1, roundi(float(p.max_hp) * float(cfg["heal_ratio"]))))
 	spawn_fx({"kind": "ring", "pos": p.position, "radius": 26.0, "color": Color(0.5, 1, 0.6), "life": 0.4})
 	_hud.set_potions(potions_left)
+	AudioBus.sfx("potion")
 	print("[FloorStage] 포션 사용 (%s) 남은 %d" % [p.class_id, potions_left])
 	return true
 
@@ -582,6 +589,7 @@ func open_pause() -> void:
 		return
 	_pause_menu = PauseMenu.new()
 	add_child(_pause_menu)
+	AudioBus.sfx("pause")
 	_pause_menu.closed.connect(func() -> void:
 		_pause_menu = null
 		_hud.refresh_keys())
@@ -708,10 +716,13 @@ func _on_wave_cleared() -> void:
 	elif _zone + 1 < _zones.size():
 		phase = Phase.GO
 		_hud.show_go(true)
+		AudioBus.sfx("go")
 		print("[FloorStage] 구역 %d 클리어 → GO" % (_zone + 1))
 	else:
 		phase = Phase.CLEAR
 		GameState.in_battle = false
+		AudioBus.music("")
+		AudioBus.sfx("floor_clear")
 		for p: Player in allies():
 			p.celebrate()
 		print("[FloorStage] 층 클리어")
@@ -724,6 +735,7 @@ func _on_wave_cleared() -> void:
 
 func _on_monster_died(actor: BeltActor) -> void:
 	_monster_pool.release(actor)
+	AudioBus.sfx("enemy_die")
 
 
 func _on_boss_died(_actor: BeltActor) -> void:
@@ -734,6 +746,8 @@ func _on_boss_died(_actor: BeltActor) -> void:
 			m.receive_hit({"damage": 999999, "from_x": m.position.x - 1.0, "knockback": 60.0, "stagger": 99.0})
 	boss.deactivate()
 	_hud.set_boss(null, "")
+	AudioBus.sfx("boss_die")
+	AudioBus.music("battle")
 
 
 func _update_hints(delta: float) -> void:
@@ -841,6 +855,10 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	}
 	m.receive_hit(hit)
 	dmg = int(hit["damage"])   # 몬스터 특성(물리 감소·가드)으로 바뀐 값
+	if atk_member.controlled or crit:
+		AudioBus.sfx("crit" if crit else ("hit_heavy" if p.get("knockdown", false) or float(p.get("coef", 1.0)) >= 1.5 else "hit_light"))
+	if m is Boss and (m as Boss).shield_active:
+		AudioBus.sfx("shield")
 	var st: Array = p.get("status", [])
 	if st.size() >= 2 and not m.is_dead:
 		m.status.apply(st[0], int(st[1]))
@@ -881,6 +899,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 		_hitstop(0.04)
 		_shake = maxf(_shake, 2.0)
 		GameInput.rumble("heavy" if opts.get("knockdown", false) else "hurt")   # 컨트롤러 진동
+		AudioBus.sfx("player_hurt")
 
 
 func on_player_hit(target: BeltActor) -> void:
@@ -892,6 +911,7 @@ func on_player_hit(target: BeltActor) -> void:
 func on_skill_cast(member: Player, row: Dictionary) -> void:
 	if member == leader:
 		_hud.popup_skill(tr("SKILL_" + String(row["id"]).to_upper()))
+		AudioBus.sfx("ultimate" if member.skills.get("ultimate", {}).get("id", "") == row["id"] else "skill")
 
 
 func add_shake(amount: float) -> void:

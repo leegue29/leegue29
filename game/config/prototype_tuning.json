@@ -2823,6 +2823,148 @@
     "deck_defaults": {"window_mode": "fullscreen", "fps_limit": 60},
     "_deck_defaults": "스팀 덱(SteamDeck=1)에서 처음 켤 때의 기본값. 화면 1280×800은 aspect expand로 위아래가 20px씩 더 보임"
   },
+  "audio": {
+    "_설명": "소리 (임시: tools/make_placeholder_audio.py가 합성). sfx = 사건 이름 → {file, db(음량), gap(같은 소리 최소 간격 초)}, music = 곡 이름 → 파일. 진짜 소리가 생기면 file만 바꾸면 됨",
+    "sfx_voices": 16,
+    "pitch_jitter": 0.06,
+    "default_gap": 0.02,
+    "music_fade": 0.8,
+    "music_db": -6,
+    "music": {
+      "lobby": "res://assets/audio/music/lobby.wav",
+      "battle": "res://assets/audio/music/battle.wav",
+      "boss": "res://assets/audio/music/boss.wav"
+    },
+    "sfx": {
+      "swing": {
+        "file": "res://assets/audio/sfx/swing.wav",
+        "db": -8,
+        "gap": 0.03
+      },
+      "hit_light": {
+        "file": "res://assets/audio/sfx/hit_light.wav",
+        "db": -6,
+        "gap": 0.03
+      },
+      "hit_heavy": {
+        "file": "res://assets/audio/sfx/hit_heavy.wav",
+        "db": -4
+      },
+      "crit": {
+        "file": "res://assets/audio/sfx/crit.wav",
+        "db": -3
+      },
+      "enemy_die": {
+        "file": "res://assets/audio/sfx/enemy_die.wav",
+        "db": -6,
+        "gap": 0.05
+      },
+      "player_hurt": {
+        "file": "res://assets/audio/sfx/player_hurt.wav",
+        "db": -4,
+        "gap": 0.08
+      },
+      "jump": {
+        "file": "res://assets/audio/sfx/jump.wav",
+        "db": -10
+      },
+      "dodge": {
+        "file": "res://assets/audio/sfx/dodge.wav",
+        "db": -8
+      },
+      "guard": {
+        "file": "res://assets/audio/sfx/guard.wav",
+        "db": -6,
+        "gap": 0.05
+      },
+      "guard_break": {
+        "file": "res://assets/audio/sfx/guard_break.wav",
+        "db": -3
+      },
+      "skill": {
+        "file": "res://assets/audio/sfx/skill.wav",
+        "db": -6
+      },
+      "ultimate": {
+        "file": "res://assets/audio/sfx/ultimate.wav",
+        "db": -2
+      },
+      "potion": {
+        "file": "res://assets/audio/sfx/potion.wav",
+        "db": -5
+      },
+      "explosion": {
+        "file": "res://assets/audio/sfx/explosion.wav",
+        "db": -3
+      },
+      "boss_warn": {
+        "file": "res://assets/audio/sfx/boss_warn.wav",
+        "db": -5
+      },
+      "boss_phase": {
+        "file": "res://assets/audio/sfx/boss_phase.wav",
+        "db": -2
+      },
+      "boss_die": {
+        "file": "res://assets/audio/sfx/boss_die.wav",
+        "db": -1
+      },
+      "go": {
+        "file": "res://assets/audio/sfx/go.wav",
+        "db": -5
+      },
+      "floor_clear": {
+        "file": "res://assets/audio/sfx/floor_clear.wav",
+        "db": -3
+      },
+      "wipe": {
+        "file": "res://assets/audio/sfx/wipe.wav",
+        "db": -3
+      },
+      "level_up": {
+        "file": "res://assets/audio/sfx/level_up.wav",
+        "db": -4
+      },
+      "card_pick": {
+        "file": "res://assets/audio/sfx/card_pick.wav",
+        "db": -6
+      },
+      "ui_move": {
+        "file": "res://assets/audio/sfx/ui_move.wav",
+        "db": -12,
+        "gap": 0.03
+      },
+      "ui_select": {
+        "file": "res://assets/audio/sfx/ui_select.wav",
+        "db": -8
+      },
+      "ui_back": {
+        "file": "res://assets/audio/sfx/ui_back.wav",
+        "db": -8
+      },
+      "gold": {
+        "file": "res://assets/audio/sfx/gold.wav",
+        "db": -6,
+        "gap": 0.05
+      },
+      "freeze": {
+        "file": "res://assets/audio/sfx/freeze.wav",
+        "db": -6
+      },
+      "shield": {
+        "file": "res://assets/audio/sfx/shield.wav",
+        "db": -6
+      },
+      "avalanche": {
+        "file": "res://assets/audio/sfx/avalanche.wav",
+        "db": -3
+      },
+      "pause": {
+        "file": "res://assets/audio/sfx/pause.wav",
+        "db": -6
+      }
+    }
+  },
   "fonts": {
     "_설명": "글꼴 (Fusion Pixel Font 10px, SIL OFL 1.1). primary = 언어별 주 글꼴(나머지는 대체 글꼴), size_steps = [요청 크기 이하, 실제 크기] — 픽셀 글꼴이라 10의 배수만 씀",
     "primary": {

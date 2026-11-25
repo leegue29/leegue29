@@ -42,6 +42,7 @@ func apply(status: String, stacks: int = 1) -> void:
 			entry["stacks"] = mini(int(entry["stacks"]) + stacks, full)
 			if entry["stacks"] >= full and not _active.has("frozen"):
 				_active["frozen"] = {"time": float(_cfg.get("freeze_lock", 2.0)), "stacks": 1}
+				AudioBus.sfx("freeze")   # 얼어붙음
 				_freeze_bonus_ready = true
 				entry["stacks"] = 0
 		_:

@@ -31,6 +31,7 @@ func _ready() -> void:
 		return
 	GameState.in_battle = false
 	Engine.time_scale = 1.0
+	AudioBus.music("lobby")
 	var bg: ColorRect = ColorRect.new()
 	bg.color = UiKit.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

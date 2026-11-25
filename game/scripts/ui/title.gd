@@ -11,6 +11,7 @@ func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Engine.time_scale = 1.0
+	AudioBus.music("lobby")
 	GameState.in_battle = false
 	var bg: TextureRect = TextureRect.new()
 	bg.texture = load("res://assets/backgrounds/ch01/1sky.png")

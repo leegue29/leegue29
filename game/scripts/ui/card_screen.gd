@@ -53,6 +53,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	var sub: String = tr("CARD_EXP") % int(info.get("exp", 0))
 	if lv_up > 0:
 		sub += "  " + tr("CARD_LEVEL_UP") % lv_up
+		AudioBus.sfx("level_up")
 	if info.get("first", false):
 		sub = tr("CARD_FIRST_CLEAR") + "  " + sub
 	var s: Label = UiKit.label(sub, 8, UiKit.DIM)
@@ -97,6 +98,7 @@ func _on_card(i: int) -> void:
 		return
 	_picked.append(_cards[i])
 	_buttons[i].disabled = true
+	AudioBus.sfx("gold" if _cards[i].get("type", "") == "gold" else "card_pick")
 	if _picked.size() >= _picks:
 		_done()
 	else:

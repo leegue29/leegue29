@@ -424,6 +424,7 @@ func _start_attack() -> void:
 					return
 				stage.spawn_fx({"kind": "burst", "pos": spot, "radius": radius, "color": col, "life": 0.3})
 				stage.add_shake(2.0)
+				AudioBus.sfx("explosion")
 				for a: Player in stage.allies():
 					if stage.in_ellipse(a.position, spot, radius):
 						stage.enemy_attack(self, a, float(lob["coef"]), {"knockback": 80.0 * signf(a.position.x - spot.x),
@@ -579,6 +580,7 @@ func _finish_death() -> void:
 		var b: Dictionary = _cfg["death_blast"]
 		stage.spawn_fx({"kind": "burst", "pos": position, "radius": float(b["radius"]), "color": Color.html(b.get("color", "ff8040")), "life": 0.3})
 		stage.add_shake(2.5)
+		AudioBus.sfx("explosion")
 		for a: Player in stage.allies():
 			if stage.in_ellipse(a.position, position, float(b["radius"])):
 				stage.enemy_attack(self, a, float(b["coef"]), {"knockback": 90.0 * signf(a.position.x - position.x),
