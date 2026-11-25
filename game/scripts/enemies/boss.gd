@@ -65,7 +65,8 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 			* Combat.balance_hp_mult("boss", floor_num))   # 7-9 재조정 배율
 	hp = max_hp
 	attack_power = Combat.monster_attack(float(DataDB.get_tuning()["monster_defaults"]["base_attack"]) * float(floors["boss_attack_mult"]), floor_num) \
-			* Combat.difficulty_mult("monster_attack")
+			* Combat.difficulty_mult("monster_attack") \
+			* float(DataDB.get_tuning()["balance"].get("boss_attack_by_difficulty", {}).get(str(int(GameState.difficulty)), 1.0))   # 7-11 난이도별 보스 보정
 	defense = 0.0
 	phase_count = int(DataDB.parse_number_at(_rule("phases"), 0, 1))
 	_thresholds = _phase_thresholds(_rule("phases"), phase_count)
@@ -361,6 +362,8 @@ func _execute() -> void:
 			for r: int in reps:
 				stage.spawn_fx({"kind": "tele_rect", "pos": position, "rect": Rect2(20.0 if facing > 0 else -20.0 - float(p["length"]),
 						-float(p["width"]), float(p["length"]), float(p["width"]) * 2.0), "color": col, "life": dur, "solid": true})
+				# 상태이상(독·빙결)은 브레스 한 번에 한 사람당 한 번만 (틱마다 걸면 한 번에 독 5중첩 → 7.5%/초로 순식간에 전멸)
+				var statused: Array = []
 				for i: int in ticks:
 					stage.schedule(r * dur + dur * float(i) / ticks, func() -> void:
 						if is_dead:
@@ -368,7 +371,9 @@ func _execute() -> void:
 						for a: Player in stage.allies():
 							var dx: float = (a.position.x - position.x) * facing
 							if dx >= 10.0 and dx <= float(p["length"]) + 20.0 and absf(a.position.y - position.y) <= float(p["width"]):
-								stage.enemy_attack(self, a, float(p["coef"]), {"knockback": 0.0, "stagger": 15.0, "status": p.get("status", [])}))
+								var st: Array = [] if statused.has(a) else p.get("status", [])
+								statused.append(a)
+								stage.enemy_attack(self, a, float(p["coef"]), {"knockback": 0.0, "stagger": 15.0, "status": st}))
 		"circle":
 			_action_time = 0.4
 			stage.spawn_fx({"kind": "ring", "pos": position, "radius": float(p["radius"]), "color": Color(1, 0.8, 0.5), "life": 0.35})

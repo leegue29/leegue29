@@ -8,7 +8,7 @@ extends Node
 ##   -- --curve : 층마다 기획서 권장 레벨(4-2 난이도 곡선: 20층 Lv10, 40층 Lv20 사이를 직선으로)과
 ##                기대 등급(tuning balance.expected_grade)으로 — 밸런스 측정용
 ##   -- --repeat=5 : 층마다 여러 번 돌려 클리어율·평균 시간·평균 생존을 층별 표로 (밸런스 측정용)
-##   -- --difficulty=0|1|2 : 쉬움·보통·어려움
+##   -- --difficulty=0|1|2 : 쉬움·보통·어려움,  -- --level_add=2 : --curve 레벨 +2
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
 const TIME_LIMIT: float = 300.0
@@ -31,6 +31,7 @@ var _boss_phase_max: int = 0
 var _level: int = 0
 var _grade: String = ""
 var _curve: bool = false
+var _level_add: int = 0   # --curve 레벨에 더함 (어려움은 반복을 더 해서 권장 레벨보다 높음)
 var _repeat: int = 1
 var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
 
@@ -52,6 +53,8 @@ func _ready() -> void:
 			_shot_dir = arg.trim_prefix("--shots=")
 		elif arg == "--curve":
 			_curve = true
+		elif arg.begins_with("--level_add="):
+			_level_add = int(arg.trim_prefix("--level_add="))
 		elif arg.begins_with("--repeat="):
 			_repeat = maxi(1, int(arg.trim_prefix("--repeat=")))
 		elif arg.begins_with("--difficulty="):
@@ -79,9 +82,11 @@ static func curve_level(floor_num: int) -> int:
 	return int(pts[-1][1])
 
 
-## 기대 등급: tuning balance.expected_grade [[이 층까지, 등급], ...]
+## 기대 등급: tuning balance.expected_grade_by_difficulty[난이도] [[이 층까지, 등급], ...]
 static func curve_grade(floor_num: int) -> String:
-	for step: Array in DataDB.get_tuning()["balance"]["expected_grade"]:
+	var bal: Dictionary = DataDB.get_tuning()["balance"]
+	var table: Array = bal.get("expected_grade_by_difficulty", {}).get(str(int(GameState.difficulty)), bal["expected_grade"])
+	for step: Array in table:
 		if floor_num <= int(step[0]):
 			return String(step[1])
 	return "C"
@@ -102,7 +107,7 @@ func _start_floor() -> void:
 	GameState.current_floor = _floors[_index]
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = _floors[_index]
-	_stage.fallback_level_override = curve_level(_floors[_index]) if _curve else _level
+	_stage.fallback_level_override = curve_level(_floors[_index]) + _level_add if _curve else _level
 	_stage.fallback_grade_override = curve_grade(_floors[_index]) if _curve else _grade
 	add_child(_stage)
 	for m: Node in _stage._monster_pool._free:

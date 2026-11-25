@@ -10,7 +10,7 @@ const TIME_LIMIT: float = 300.0
 
 var _class: String = "fighter"
 var _to: int = 10
-var _retry: int = 3
+var _retry: int = 5   # 한 층을 몇 번까지 다시 할지 (7-9 이후 9·10층에서 1~2번 다시 하는 일이 있어 5번)
 var _floor: int = 1
 var _tries: int = 0
 var _stage: FloorStage
