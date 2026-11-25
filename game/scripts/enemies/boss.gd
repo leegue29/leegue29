@@ -5,7 +5,12 @@ extends Monster
 ##   그로기 게이지(가득 차면 다운), 드래곤 제한 시간(지나면 광폭화)
 ## 패턴은 tuning의 bosses[id].phases. 모든 공격은 예고(바닥 표시)를 먼저 보여 준 뒤 들어감.
 ## 흐름: APPROACH(패턴 고르고 자리 잡기) → WINDUP(예고) → ATTACK(실행) → RECOVER → …
+## 패턴의 if_flag = [플래그, 값]이면 그 선택을 한 저장 데이터에서만 씀 (39층 배신한 영주).
 ## 부위 파괴는 아직 없음.
+
+## 원본 몬스터에서 물려받지 않는 특성 (보스는 자기 규칙을 씀)
+const DROP_TRAITS: Array[String] = ["regen", "stealth", "dormant", "death_blast", "berserk", "buff", "front_guard",
+		"super_armor", "split", "revive", "tint", "scale", "guard_chance", "poison_touch"]
 
 signal phase_changed(phase: int)
 
@@ -39,6 +44,10 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	_cfg = Monster.config_for(_bcfg.get("source", "1"))
 	_cfg["move_speed"] = _bcfg["move_speed"]
 	_cfg["knock_immune"] = true
+	for k: String in DROP_TRAITS:
+		_cfg.erase(k)
+	if _bcfg.has("regen"):
+		_cfg["regen"] = _bcfg["regen"]
 	_scale = 1.0
 	_apply_look(_bcfg["texture"], _bcfg["hurtbox"])
 	position = pos
@@ -194,6 +203,8 @@ func _pick_pattern() -> void:
 	var options: Array = []
 	for p: Dictionary in list:
 		if float(_pattern_cd.get(_key(p), 0.0)) > 0.0:
+			continue
+		if p.has("if_flag") and GameState.get_flag(String(p["if_flag"][0])) != String(p["if_flag"][1]):
 			continue
 		options.append(p)
 		total += float(p.get("weight", 1))
@@ -392,6 +403,8 @@ func receive_hit(hit: Dictionary) -> void:
 	var dmg: int = int(hit["damage"])
 	hp = maxi(0, hp - dmg)
 	_flash = 0.08
+	if _cfg.has("regen") and String(hit.get("element", "physical")) == String(_cfg["regen"].get("block_element", "fire")):
+		_regen_block_until = clock + float(_cfg["regen"].get("block_time", 4.0))
 	# 그로기 게이지 (다운 중에는 안 쌓임)
 	if state != State.DOWN:
 		groggy += float(hit.get("stagger", 20.0))

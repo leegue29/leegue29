@@ -205,7 +205,7 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		State.IDLE, State.MOVE:
-			_velocity = Vector2(input.x * speed.x, input.y * speed.y)
+			_velocity = _ground_move(Vector2(input.x * speed.x, input.y * speed.y), delta)
 			set_facing(signi(roundi(input.x * 10.0)))
 			_check_run_tap()
 			if state != State.RUN:
@@ -216,7 +216,7 @@ func _physics_process(delta: float) -> void:
 				if not _try_grab(input):
 					_read_actions(input)
 		State.RUN:
-			_velocity = Vector2(input.x * speed.x * float(_cfg["run_mult"]), input.y * speed.y)
+			_velocity = _ground_move(Vector2(input.x * speed.x * float(_cfg["run_mult"]), input.y * speed.y), delta)
 			if signi(roundi(input.x * 10.0)) != facing:
 				_to_idle()
 			elif _just("attack_light") or _just("attack_heavy"):
@@ -291,6 +291,13 @@ func _physics_process(delta: float) -> void:
 	update_body_height()
 	_sprite.flip_h = facing < 0
 	queue_redraw()
+
+
+## 미끄러운 바닥(24층 얼음 다리)이면 원하는 속도까지 천천히 바뀜
+func _ground_move(want: Vector2, delta: float) -> Vector2:
+	if stage.ground_accel <= 0.0:
+		return want
+	return _velocity.move_toward(want, stage.ground_accel * delta)
 
 
 func _tick_resources(delta: float) -> void:

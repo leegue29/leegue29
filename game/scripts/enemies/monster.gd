@@ -6,6 +6,9 @@ extends BeltActor
 ##   support(포자 장판) / pull(혀로 끌어당김) / spin(회전 공격 + 돌진)
 ## 특성: phys_taken_mult(물리 피해 감소), split(죽으면 분열), revive(재조립), guard_chance(가드),
 ##       hover(공중), poison_touch(맞으면 공격자 중독), knock_immune(밀림 저항), ignore_token(무리 공격)
+## 섹터 2 특성: super_armor(약한 경직 무시), berserk(HP가 낮으면 빨라짐), buff(주변 몬 공격 강화),
+##       stealth(반투명·뒤로 순간이동 기습), dormant(석상 대기), death_blast(자폭), regen(재생, 화염에 끊김),
+##       front_guard(앞쪽 가드, 등 뒤·강공격에 약함), bomber(포물선 폭약)
 ## 몬스터 그림이 한 장뿐이라 움직임은 코드로 연출함 (통통 튀기, 몸 젖히기, 깜빡임).
 
 enum State { INACTIVE, APPROACH, WINDUP, ATTACK, RECOVER, HURT, DOWN, LOCKED, GRABBED, THROWN, DEAD }
@@ -46,6 +49,14 @@ var _revived: bool = false
 var _reviving: bool = false
 var _split_done: bool = false
 var _scale: float = 1.0
+var _buff_until: float = 0.0
+var _buff_mult: float = 1.0
+var _regen_block_until: float = 0.0
+var _regen_carry: float = 0.0
+var _revealed_until: float = 0.0
+var _dormant: bool = false
+var _blast_armed: bool = false
+var _entered: bool = false
 
 
 func setup(owner_stage: FloorStage) -> void:
@@ -88,7 +99,7 @@ func spawn(id: String, pos: Vector2, floor_num: int, opts: Dictionary = {}) -> v
 	is_elite = opts.get("elite", false)
 	is_training = opts.get("training", false)
 	var elite_cfg: Dictionary = DataDB.get_tuning()["elite"]
-	_scale = float(elite_cfg["scale"]) if is_elite else 1.0
+	_scale = (float(elite_cfg["scale"]) if is_elite else 1.0) * float(_cfg.get("scale", 1.0))
 	_apply_look(_cfg["texture"], _cfg["hurtbox"])
 	position = pos
 	var hp_mult: float = float(opts.get("hp_mult", 1.0)) * (float(elite_cfg["hp_mult"]) if is_elite else 1.0)
@@ -129,6 +140,14 @@ func _reset_runtime() -> void:
 	_revived = false
 	_reviving = false
 	_split_done = false
+	_buff_until = 0.0
+	_buff_mult = 1.0
+	_regen_block_until = 0.0
+	_regen_carry = 0.0
+	_revealed_until = 0.0
+	_dormant = _cfg.has("dormant")
+	_blast_armed = false
+	_entered = false
 	_sprite.rotation = 0.0
 	_sprite.modulate = Color.WHITE
 	_hp_back.visible = false
@@ -165,6 +184,35 @@ func cfg(key: String, default: Variant = null) -> Variant:
 	return _cfg.get(key, default)
 
 
+## 지금 공격력 (주술사 강화 포함)
+func attack_value() -> float:
+	return attack_power * (_buff_mult if clock < _buff_until else 1.0)
+
+
+## 주술사 강화를 받음
+func apply_buff(mult: float, duration: float) -> void:
+	_buff_mult = mult
+	_buff_until = clock + duration
+
+
+## 광폭(오크 광전사): HP가 기준 아래면 예고·쿨타임이 빨라짐. 1 = 보통
+func _tempo() -> float:
+	if _cfg.has("berserk") and max_hp > 0:
+		var b: Array = _cfg["berserk"]
+		if float(hp) / float(max_hp) < float(b[0]):
+			return float(b[1])
+	return 1.0
+
+
+func is_stealthed() -> bool:
+	return _cfg.has("stealth") and clock >= _revealed_until and state in [State.APPROACH, State.WINDUP]
+
+
+func _reveal() -> void:
+	if _cfg.has("stealth"):
+		_revealed_until = clock + float(_cfg["stealth"].get("reveal_time", 2.0))
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.INACTIVE:
 		return
@@ -180,10 +228,22 @@ func _physics_process(delta: float) -> void:
 		if status.is_locked() and state in [State.APPROACH, State.WINDUP, State.ATTACK, State.RECOVER, State.HURT]:
 			_interrupt()
 			_set_state(State.LOCKED)
+	if _cfg.has("regen") and not is_dead and hp > 0 and hp < max_hp and clock >= _regen_block_until:
+		_regen_carry += float(_cfg["regen"]["per_sec"]) * float(max_hp) * delta
+		if _regen_carry >= 1.0:
+			hp = mini(max_hp, hp + int(_regen_carry))
+			_regen_carry -= floorf(_regen_carry)
+			_update_hp_bar()
 	_think(delta)
 	position += _velocity * delta
 	if state != State.THROWN:
 		position.y = clampf(position.y, stage.band.x, stage.band.y)
+		# 한 번 화면에 들어온 몬스터는 화면 밖으로 나가지 않음 (화면 밖에서 맴돌면 아무도 못 때림)
+		var sx: Vector2 = stage.screen_x_range()
+		if not _entered and position.x >= sx.x and position.x <= sx.y:
+			_entered = true
+		if _entered and not is_boss:
+			position.x = clampf(position.x, sx.x, sx.y)
 	update_body_height()
 	_animate(delta)
 	queue_redraw()
@@ -200,7 +260,12 @@ func _think(delta: float) -> void:
 	var mult: float = status.speed_mult()
 	match state:
 		State.APPROACH:
-			if ai_enabled:
+			if _dormant:
+				_velocity = Vector2.ZERO
+				var near: Player = stage.nearest_ally(position)
+				if near != null and near.position.distance_to(position) <= float(_cfg["dormant"]["range"]):
+					_wake()
+			elif ai_enabled:
 				_approach(delta, Vector2(float(speed[0]), float(speed[1])) * mult)
 			else:
 				_velocity = Vector2.ZERO
@@ -208,7 +273,7 @@ func _think(delta: float) -> void:
 			_velocity = Vector2.ZERO
 			if target != null:
 				set_facing(signi(roundi(target.position.x - position.x)))
-			if _state_timer >= float(_cfg["windup"]):
+			if _state_timer >= float(_cfg["windup"]) / _tempo():
 				_start_attack()
 		State.ATTACK:
 			_velocity = _velocity.move_toward(Vector2.ZERO, 900.0 * delta)
@@ -224,7 +289,7 @@ func _think(delta: float) -> void:
 			if _state_timer >= float(_cfg["recover"]):
 				_release_token()
 				var cd: Array = _cfg["attack_cooldown"]
-				_cooldown = randf_range(float(cd[0]), float(cd[1]))
+				_cooldown = randf_range(float(cd[0]), float(cd[1])) / _tempo()
 				_set_state(State.APPROACH)
 		State.HURT:
 			_velocity = _velocity.move_toward(Vector2.ZERO, 400.0 * delta)
@@ -273,11 +338,34 @@ func _approach(delta: float, speed: Vector2) -> void:
 			var side: float = -1.0 if randf() < 0.5 else 1.0
 			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 16.0, "color": Color(1, 0.5, 0.2), "life": 0.25})
 			position = Vector2(target.position.x + side * float(_cfg.get("keep_distance", 100)), target.position.y + randf_range(-20, 20))
+		elif _cfg.has("buff"):
+			var bf: Dictionary = _cfg["buff"]
+			_special_cd = float(bf["cooldown"])
+			stage.spawn_fx({"kind": "ring", "pos": position, "radius": float(bf["radius"]), "color": Color.html(bf.get("color", "ff6060")), "life": 0.4})
+			for other: Node2D in stage.enemies():
+				if other != self and stage.in_ellipse(other.position, position, float(bf["radius"])):
+					(other as Monster).apply_buff(float(bf["attack_mult"]), float(bf["duration"]))
+		elif _cfg.has("stealth") and _cfg["stealth"].get("backstab", false) and is_stealthed():
+			# 암살자: 은신한 채 목표의 등 뒤로 순간이동
+			_special_cd = float(_cfg["stealth"].get("cooldown", 6.0))
+			var back: float = -float(target.facing)
+			position = Vector2(target.position.x + back * float(_cfg["attack_range"]), target.position.y)
+			_side = int(back)
+			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 12.0, "color": Color(0.5, 0.5, 0.7), "life": 0.2})
 	var keep: float = float(_cfg.get("keep_distance", 0.0))
 	var range_x: float = keep if keep > 0.0 else float(_cfg["attack_range"])
 	if absf(target.position.x - position.x) > range_x * 3.0:
 		_side = 1 if position.x > target.position.x else -1
 	var goal: Vector2 = Vector2(target.position.x + range_x * _side, target.position.y)
+	# 서 있을 자리가 화면 밖이면 반대편으로 (화면 끝에 붙은 상대를 원거리 몬이 화면 밖에서 쏘지 않게)
+	var sx: Vector2 = stage.screen_x_range()
+	if goal.x < sx.x or goal.x > sx.y:
+		var other: float = target.position.x - range_x * _side
+		if other >= sx.x and other <= sx.y:
+			_side = -_side
+			goal.x = other
+		else:
+			goal.x = clampf(goal.x, sx.x, sx.y)
 	var diff: Vector2 = goal - position
 	var dir: Vector2 = Vector2(signf(diff.x) if absf(diff.x) > 3.0 else 0.0, signf(diff.y) if absf(diff.y) > 2.0 else 0.0)
 	var ignore_token: bool = _cfg.get("ignore_token", false) or keep > 0.0
@@ -294,6 +382,7 @@ func _approach(delta: float, speed: Vector2) -> void:
 
 
 func _start_attack() -> void:
+	_reveal()
 	var kind: String = _cfg.get("kind", "melee")
 	match kind:
 		"ranged", "caster":
@@ -319,6 +408,26 @@ func _start_attack() -> void:
 			if best != null and not best.is_invulnerable():
 				best.position.x = position.x + 24.0 * facing
 				stage.enemy_attack(self, best, 1.0, {"knockback": 0.0, "stagger": 30.0, "status": _cfg.get("attack_status", [])})
+			_set_state(State.RECOVER)
+		"bomber":
+			# 폭약통: 목표 자리에 예고를 띄우고 날아간 뒤 범위 폭발
+			var lob: Dictionary = _cfg["lob"]
+			var spot: Vector2 = target.position if target != null else position + Vector2(100 * facing, 0)
+			var radius: float = float(lob["radius"])
+			var flight: float = float(lob["flight"])
+			var col: Color = Color.html(lob.get("color", "ff9040"))
+			stage.spawn_fx({"kind": "telegraph", "pos": spot, "radius": radius, "color": Color(1, 0.4, 0.2), "life": flight})
+			stage.spawn_fx({"kind": "trail", "pos": Vector2.ZERO, "points": PackedVector2Array([position + Vector2(0, -30),
+					(position + spot) / 2.0 + Vector2(0, -80), spot]), "color": Color(col, 0.5), "life": flight})
+			stage.schedule(flight, func() -> void:
+				if state == State.INACTIVE:
+					return
+				stage.spawn_fx({"kind": "burst", "pos": spot, "radius": radius, "color": col, "life": 0.3})
+				stage.add_shake(2.0)
+				for a: Player in stage.allies():
+					if stage.in_ellipse(a.position, spot, radius):
+						stage.enemy_attack(self, a, float(lob["coef"]), {"knockback": 80.0 * signf(a.position.x - spot.x),
+								"knockdown": lob.get("knockdown", true), "stagger": 40.0, "status": lob.get("status", [])}))
 			_set_state(State.RECOVER)
 		"spin":
 			stage.spawn_fx({"kind": "ring", "pos": position, "radius": float(_cfg["spin_radius"]), "color": Color(1, 0.9, 0.5), "life": 0.3})
@@ -354,6 +463,27 @@ func receive_hit(hit: Dictionary) -> void:
 	var dmg: int = int(hit["damage"])
 	if hit.get("element", "physical") == "physical" and _cfg.has("phys_taken_mult"):
 		dmg = roundi(dmg * float(_cfg["phys_taken_mult"]))
+	var heavy: bool = hit.get("knockdown", false) or float(hit.get("stagger", 0.0)) >= 40.0
+	# 석상(가고일): 깨어나기 전에는 잘 안 들어감, 맞으면 깨어남
+	if _dormant:
+		dmg = roundi(dmg * float(_cfg["dormant"]["taken_mult"]))
+		_wake()
+	# 재생(트롤): 화염에 맞으면 잠시 멈춤
+	if _cfg.has("regen") and String(hit.get("element", "physical")) == String(_cfg["regen"].get("block_element", "fire")):
+		_regen_block_until = clock + float(_cfg["regen"].get("block_time", 4.0))
+	_reveal()
+	var from_back: bool = signf(float(hit["from_x"]) - position.x) == -float(facing)
+	# 방패병: 앞에서 온 가벼운 공격은 거의 막음. 등 뒤·강공격(다운·강한 경직)은 그대로
+	if _cfg.has("front_guard") and not from_back and not heavy and state not in [State.HURT, State.DOWN, State.LOCKED]:
+		dmg = maxi(1, roundi(dmg * float(_cfg["front_guard"])))
+		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(10 * facing, -20), "radius": 10.0, "color": Color(0.8, 0.85, 1), "life": 0.15})
+		hp = maxi(0, hp - dmg)
+		_update_hp_bar()
+		_hp_back.visible = true
+		hit["damage"] = dmg
+		if hp <= 0:
+			_die(hit)
+		return
 	# 기본 가드 (산적 견습생): 앞에서 온 가벼운 공격을 막음
 	var from_front: bool = signf(float(hit["from_x"]) - position.x) == float(facing)
 	if _cfg.has("guard_chance") and from_front and not hit.get("knockdown", false) and state in [State.APPROACH, State.RECOVER] \
@@ -377,6 +507,11 @@ func receive_hit(hit: Dictionary) -> void:
 	if state in [State.GRABBED, State.THROWN]:
 		if hp <= 0:
 			_die(hit)
+		return
+	# 슈퍼아머: 이 값보다 약한 경직은 무시하고 하던 걸 계속함 (다운·강한 공격은 들어감)
+	var armored: bool = _cfg.has("super_armor") and not hit.get("knockdown", false) \
+			and float(hit.get("stagger", 0.0)) < float(_cfg["super_armor"])
+	if armored and hp > 0:
 		return
 	_interrupt()
 	if status.has("frozen"):
@@ -425,9 +560,29 @@ func _die(hit: Dictionary) -> void:
 	hurtbox.set_deferred("monitorable", false)
 	_release_token()
 	_set_state(State.DEAD)
+	# 좀비: 쓰러진 자리에 예고를 띄우고 잠시 뒤 자폭
+	if _cfg.has("death_blast") and not is_training:
+		_blast_armed = true
+		stage.spawn_fx({"kind": "telegraph", "pos": position, "radius": float(_cfg["death_blast"]["radius"]), "color": Color(1, 0.4, 0.2), "life": 0.9})
+
+
+func _wake() -> void:
+	if _dormant:
+		_dormant = false
+		_cooldown = 0.2
+		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(0, -24), "radius": 18.0, "color": Color(0.8, 0.8, 0.75), "life": 0.25})
 
 
 func _finish_death() -> void:
+	if _blast_armed:
+		_blast_armed = false
+		var b: Dictionary = _cfg["death_blast"]
+		stage.spawn_fx({"kind": "burst", "pos": position, "radius": float(b["radius"]), "color": Color.html(b.get("color", "ff8040")), "life": 0.3})
+		stage.add_shake(2.5)
+		for a: Player in stage.allies():
+			if stage.in_ellipse(a.position, position, float(b["radius"])):
+				stage.enemy_attack(self, a, float(b["coef"]), {"knockback": 90.0 * signf(a.position.x - position.x),
+						"knockdown": true, "stagger": 40.0, "status": b.get("status", [])})
 	# 슬라임: 죽으면 작은 슬라임으로 분열 (풀에 자리가 있을 때만)
 	if _cfg.has("split") and not _split_done and not is_elite and _scale >= 1.0:
 		_split_done = true
@@ -516,5 +671,16 @@ func _animate(delta: float) -> void:
 		_sprite.rotation = 0.0
 	if is_elite:
 		tint = tint * Color(1.15, 0.95, 0.95)
+	if _cfg.has("tint"):
+		tint = tint * Color.html(_cfg["tint"])
+	if _tempo() > 1.0:
+		tint = tint * Color(1.3, 0.75, 0.7)
+	if clock < _buff_until:
+		tint = tint * Color(1.25, 0.85, 0.8)
+	if _dormant:
+		tint = Color(0.65, 0.65, 0.7)
+		pos = Vector2.ZERO
+	if is_stealthed():
+		tint.a = float(_cfg["stealth"].get("alpha", 0.3))
 	_sprite.position = pos.round()
 	_sprite.modulate = Color(2.5, 2.5, 2.5) if _flash > 0.0 else tint

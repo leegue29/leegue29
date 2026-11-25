@@ -65,12 +65,16 @@ func get_row(table_name: String, key_col: String, key: String) -> Dictionary:
 	return {}
 
 
-## 1~5티어 몬스터 표를 모두 뒤져 번호로 찾음
+## 1~5티어 몬스터 표를 모두 뒤져 번호로 찾음.
+## 표에 없는 특수 몬스터(39층 배신한 영주 등)는 조절값 monsters[id].row
 func get_monster(monster_id: String) -> Dictionary:
 	for i: int in range(1, 6):
 		for row: Dictionary in get_table("monsters_tier%d" % i):
 			if row.get("id", "") == monster_id:
 				return row
+	var special: Dictionary = get_tuning()["monsters"].get(monster_id, {})
+	if special.has("row"):
+		return special["row"]
 	push_error("[DataDB] 몬스터 #%s 없음" % monster_id)
 	return {}
 

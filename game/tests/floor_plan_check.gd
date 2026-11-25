@@ -1,5 +1,5 @@
 extends Node
-## 1~20층 설계도 점검 (기획서 4-1, 5-2, 7-1).
+## 1~40층(섹터 1·2) 설계도 점검 (기획서 4-1, 5-2, 7-1).
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . res://tests/floor_plan_check.tscn
 ## 확인: 층 유형이 20층 패턴과 맞는지, 신규 몬이 그 층에 나오는지, 웨이브 4~7마리, 보스 층에 보스,
@@ -20,11 +20,12 @@ func _ok(cond: bool, text: String) -> void:
 
 
 func _ready() -> void:
-	for f: int in range(1, 21):
+	var max_floor: int = int(DataDB.get_tuning()["floors"]["max_floor"])
+	for f: int in range(1, max_floor + 1):
 		var plan: Dictionary = FloorPlan.build(f)
 		var again: Dictionary = FloorPlan.build(f)
 		_ok(JSON.stringify(plan) == JSON.stringify(again), "%d층: 다시 만들면 결과가 다름" % f)
-		var want: String = EXPECTED.get(f, "normal")
+		var want: String = EXPECTED.get((f - 1) % 20 + 1, "normal")
 		_ok(plan["type"] == want, "%d층: 유형 %s (기대 %s)" % [f, plan["type"], want])
 		var seen: Dictionary = {}
 		var elites: int = 0
@@ -54,6 +55,14 @@ func _ready() -> void:
 			_ok(plan["boss_id"] != "", "%d층: 보스 없음" % f)
 		if plan["type"] == "elite_outpost":
 			_ok(elites > 0, "%d층: 정예 개체 없음" % f)
+		for id: String in plan["pool"] + Array(plan["guests"]):
+			_ok(DataDB.get_tuning()["monsters"].has(id), "%d층: 몬스터 #%s 설정 없음" % [f, id])
+		if plan["boss_id"] != "":
+			_ok(ResourceLoader.exists(DataDB.get_tuning()["bosses"][plan["boss_id"]]["texture"]), "%d층: 보스 그림 없음" % f)
+		_ok(tr("SCENE_F%d" % f) != "SCENE_F%d" % f, "%d층: 장면 이름 번역 없음" % f)
+		if plan["boss_id"] != "":
+			var bkey: String = "BOSS_" + String(plan["boss_id"]).to_upper()
+			_ok(tr(bkey) != bkey, "%d층: 보스 이름 번역 없음" % f)
 		print("[PlanCheck] %2d층 %-13s %s %s" % [f, plan["type"], plan["background"], " ".join(wave_texts)])
 	print("[PlanCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)

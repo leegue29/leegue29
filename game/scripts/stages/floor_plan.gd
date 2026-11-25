@@ -4,8 +4,9 @@ extends RefCounted
 ## 같은 층은 언제나 같은 결과가 나오게 층 번호로 난수 씨앗을 정함.
 ##
 ## build(floor) 결과:
-## {floor, sector, type, scene_ko, background, new_monsters[], pool[], boss_id,
+## {floor, sector, type, scene_ko, background, new_monsters[], pool[], boss_id, guests[], branch{},
 ##  zones: [{left, waves: [[{id, elite}, ...], ...], boss: bool}]}
+## guests = 섹터 도입 층의 '큰 적' 연습 상대 (마지막 웨이브에 추가), branch = 스토리 분기 설정 (tuning floors.branches)
 
 const ROLE_ORDER: Array[String] = ["front", "ranged", "mobile", "disrupt", "support"]
 
@@ -38,8 +39,23 @@ static func background_for(floor_num: int) -> String:
 	return "ch01"
 
 
-## 이 층까지 나온 몬스터 (번호 = 첫 등장 층, 기획서 7-1). 19·20번째 몬은 직전 엘리트 층(18번째)에서 나옴
+## 이 층에 나올 몬스터: 이번 섹터에서 지금까지 나온 몬 (번호 = 첫 등장 층, 기획서 7-1).
+## 19·20번째 몬은 직전 엘리트 층(18번째)에서 나옴. 종류가 floors.min_pool보다 적으면 직전 섹터 뒤쪽 몬으로 채움
 static func available_monsters(floor_num: int) -> Array[String]:
+	var all: Array[String] = _introduced_until(floor_num)
+	var sector_first: int = (sector_of(floor_num) - 1) * 20 + 1
+	var out: Array[String] = []
+	var older: Array[String] = []
+	for id: String in all:
+		var first: int = int(DataDB.get_monster(id).get("first_floor", "1"))
+		(out if first >= sector_first else older).append(id)
+	var min_pool: int = int(DataDB.get_tuning()["floors"].get("min_pool", 6))
+	while out.size() < min_pool and not older.is_empty():
+		out.insert(0, older.pop_back())
+	return out
+
+
+static func _introduced_until(floor_num: int) -> Array[String]:
 	var out: Array[String] = []
 	var tuning_monsters: Dictionary = DataDB.get_tuning()["monsters"]
 	var training: Array = DataDB.get_tuning()["floors"]["intro_training"]
@@ -77,7 +93,8 @@ static func build(floor_num: int) -> Dictionary:
 	var plan: Dictionary = {
 		"floor": floor_num, "sector": sector_of(floor_num), "type": base_type, "scene_ko": row.get("scene", ""),
 		"background": background_for(floor_num), "new_monsters": parse_monster_ids(row.get("new_monsters", "")),
-		"pool": available_monsters(floor_num), "boss_id": "", "zones": [],
+		"pool": available_monsters(floor_num), "boss_id": "", "zones": [], "guests": [],
+		"branch": cfg.get("branches", {}).get(str(floor_num), {}) if type.ends_with("_branch") else {},
 	}
 	if base_type in ["elite_boss", "midboss", "dragon_sub", "dragon"]:
 		plan["boss_id"] = boss_for(floor_num)
@@ -92,6 +109,10 @@ static func build(floor_num: int) -> Dictionary:
 			var wave: Array = _make_wave(rng, int(w), plan, elite_ratio, zi == 0 and base_type == "intro")
 			zone["waves"].append(wave)
 		plan["zones"].append(zone)
+	var guest: String = String(cfg.get("intro_guest", {}).get(str(floor_num), ""))
+	if guest != "" and not plan["zones"].is_empty() and not plan["zones"][-1]["waves"].is_empty():
+		plan["zones"][-1]["waves"][-1].append({"id": guest, "elite": false})
+		plan["guests"].append(guest)
 	return plan
 
 

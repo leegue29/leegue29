@@ -1,5 +1,6 @@
 extends Node
-## 몬스터 20종 점검: 하나씩 꺼내서 가만히 서 있는 파티원을 실제로 공격하는지, 특성(분열·재조립·물리 감소)이 되는지.
+## 몬스터 40종 + 영주 점검: 하나씩 꺼내서 가만히 서 있는 파티원을 실제로 공격하는지,
+## 특성(분열·재조립·물리 감소, 섹터 2: 슈퍼아머·방패·재생·자폭·석상·광폭)이 되는지.
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/monster_check.tscn
 
@@ -25,9 +26,11 @@ func _ready() -> void:
 	add_child(_stage)
 	_tank = _stage.party[0]
 	_tank.controls_enabled = false
-	for i: int in range(1, 21):
+	for i: int in range(1, 41):
 		_ids.append(str(i))
-	_extra = [_split_check, _revive_check, _resist_check]
+	_ids.append("lord")
+	_extra = [_split_check, _revive_check, _resist_check, _armor_check, _shield_check, _regen_check, _blast_check,
+			_dormant_check, _berserk_check]
 
 
 func _physics_process(_delta: float) -> void:
@@ -48,7 +51,8 @@ func _physics_process(_delta: float) -> void:
 		_tank.position = Vector2(200, 300)
 		_tank.status.clear_all()
 		_tank._to_idle()
-		_monster = _stage.spawn_monster_at(Vector2(330, 300), 100000, _current)
+		var start_x: float = 270.0 if Monster.config_for(_current).has("dormant") else 330.0
+		_monster = _stage.spawn_monster_at(Vector2(start_x, 300), 100000, _current)
 		_hp_before = _tank.hp
 		_frames = 0
 		return
@@ -112,6 +116,92 @@ func _revive_check() -> void:
 			_fails += 1)
 	_current = "wait"
 	_stage.schedule(2.7, func() -> void: _current = "")
+
+
+func _report(ok: bool, text: String) -> void:
+	print("[MonsterCheck] %s %s" % ["OK  " if ok else "FAIL", text])
+	if not ok:
+		_fails += 1
+
+
+func _hit(m: Monster, dmg: int, from_x: float, stagger: float, extra: Dictionary = {}) -> void:
+	var h: Dictionary = {"damage": dmg, "from_x": from_x, "knockback": 0.0, "stagger": stagger, "element": "physical"}
+	h.merge(extra, true)
+	m.receive_hit(h)
+
+
+func _armor_check() -> void:
+	_clear()
+	var m: Monster = _stage.spawn_monster_at(Vector2(330, 300), 10000, "23")
+	m.ai_enabled = false
+	_hit(m, 10, 300.0, 20.0)
+	var light_ok: bool = m.state != Monster.State.HURT
+	_hit(m, 10, 300.0, 60.0)
+	var heavy_ok: bool = m.state == Monster.State.HURT
+	_report(light_ok and heavy_ok, "오크 전사 슈퍼아머: 약공격엔 안 움찔(%s), 강공격엔 경직(%s)" % [light_ok, heavy_ok])
+
+
+func _shield_check() -> void:
+	_clear()
+	var m: Monster = _stage.spawn_monster_at(Vector2(330, 300), 10000, "39")
+	m.ai_enabled = false
+	m.set_facing(-1)
+	_hit(m, 100, 300.0, 20.0)       # 앞(왼쪽)에서
+	var front: int = 10000 - m.hp
+	m._set_state(Monster.State.APPROACH)
+	m.set_facing(-1)
+	_hit(m, 100, 360.0, 20.0)       # 등 뒤(오른쪽)에서
+	var back: int = 10000 - front - m.hp
+	_report(front <= 20 and back == 100, "방패병: 앞 100 → %d, 등 뒤 100 → %d" % [front, back])
+
+
+func _regen_check() -> void:
+	_clear()
+	var m: Monster = _stage.spawn_monster_at(Vector2(330, 300), 10000, "35")
+	m.ai_enabled = false
+	_hit(m, 5000, 300.0, 80.0)
+	var after_hit: int = m.hp
+	_current = "wait"
+	_stage.schedule(1.5, func() -> void:
+		var regen: int = m.hp - after_hit
+		_hit(m, 100, 300.0, 80.0, {"element": "fire"})
+		var before_fire: int = m.hp
+		_stage.schedule(1.5, func() -> void:
+			_report(regen > 100 and m.hp == before_fire, "트롤 재생: 1.5초에 +%d, 화염 뒤 1.5초 +%d" % [regen, m.hp - before_fire])
+			_current = ""))
+
+
+func _blast_check() -> void:
+	_clear()
+	_tank.position = Vector2(300, 300)
+	_tank.invulnerable_until = 0.0
+	var m: Monster = _stage.spawn_monster_at(Vector2(320, 300), 0, "30")
+	m.ai_enabled = false
+	var before: int = _tank.hp
+	_kill(m)
+	_current = "wait"
+	_stage.schedule(1.2, func() -> void:
+		_report(_tank.hp < before, "좀비 자폭: 쓰러진 뒤 옆 파티원 피해 %d" % (before - _tank.hp))
+		_current = "")
+
+
+func _dormant_check() -> void:
+	_clear()
+	_tank.position = Vector2(100, 300)
+	var m: Monster = _stage.spawn_monster_at(Vector2(400, 300), 10000, "32")
+	var still: bool = m._dormant
+	_hit(m, 100, 380.0, 20.0)
+	var taken: int = 10000 - m.hp
+	_report(still and not m._dormant and taken < 30, "가고일 석상: 대기 %s, 맞으면 깨어남 %s, 받은 피해 100 → %d" % [still, not m._dormant, taken])
+
+
+func _berserk_check() -> void:
+	_clear()
+	var m: Monster = _stage.spawn_monster_at(Vector2(330, 300), 1000, "24")
+	m.ai_enabled = false
+	var calm: float = m._tempo()
+	_hit(m, 600, 300.0, 20.0)
+	_report(calm == 1.0 and m._tempo() > 1.0, "오크 광전사: HP 40%%에서 속도 ×%.1f" % m._tempo())
 
 
 func _resist_check() -> void:

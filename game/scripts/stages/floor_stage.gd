@@ -21,11 +21,16 @@ const HINT_KEYS: Dictionary = {
 	"HINT_COMBO": ["attack_light"], "HINT_HEAVY": ["attack_heavy"], "HINT_JUMP": ["jump", "attack_light"],
 	"HINT_DODGE": ["dodge"], "HINT_GUARD": ["guard"],
 	"HINT_SKILL": ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"], "HINT_SWAP": ["swap_next", "swap_prev"],
+	"HINT_SUPER_ARMOR": ["attack_heavy"], "HINT_ULT": ["ultimate"],
 }
 
 @export var auto_waves: bool = true            # 테스트에서는 끄고 직접 몬스터를 놓음
 @export var roster_override: Array = []        # 테스트용 출진 명단 (비어 있으면 tuning의 party.roster)
 @export var floor_override: int = 0            # 테스트용 층 번호 (0이면 GameState.current_floor)
+@export var fallback_level_override: int = 0   # 테스트용 파티 레벨 (0이면 tuning의 party.fallback_level)
+@export var fallback_grade_override: String = ""  # 테스트용 파티 등급·장비 등급
+
+var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
 
 var party: Array[Player] = []
 var leader: Player
@@ -67,6 +72,11 @@ var auto_battle: bool = false
 var _base_time_scale: float = 1.0
 var _clear_info: Dictionary = {}
 var _hint_timer: float = 0.0
+var _gimmick: Dictionary = {}
+var _gimmick_timer: float = 0.0
+var _wind_left: float = 0.0
+var _wind_dir: float = 0.0
+var _weather: WeatherOverlay
 
 
 func _ready() -> void:
@@ -138,6 +148,7 @@ func _ready() -> void:
 	_hud.set_floor(floor_num)
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
 	_setup_hints()
+	_setup_gimmick()
 
 	_card_screen = CardScreen.new()
 	add_child(_card_screen)
@@ -171,8 +182,9 @@ func _party_builds() -> Array:
 	var roster: Array = roster_override if not roster_override.is_empty() else party_cfg["fallback_roster"]
 	for id: String in roster:
 		var cls: String = Collection.class_of(id)
-		var g: String = party_cfg["fallback_grade"]
-		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": int(party_cfg["fallback_level"]), "grade": g,
+		var g: String = fallback_grade_override if fallback_grade_override != "" else String(party_cfg["fallback_grade"])
+		var lv: int = fallback_level_override if fallback_level_override > 0 else int(party_cfg["fallback_level"])
+		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": lv, "grade": g,
 				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": 0},
 				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": 0}}
 		out.append(b)
@@ -190,7 +202,7 @@ func _pick_floor() -> int:
 
 ## 이 층에 나올 그림을 미리 불러 둠 (전투 중에 불러오지 않게)
 func _preload_textures() -> void:
-	for id: String in plan["pool"] + Array(_tuning["floors"]["intro_training"]):
+	for id: String in plan["pool"] + Array(_tuning["floors"]["intro_training"]) + Array(plan.get("guests", [])):
 		texture(Monster.config_for(id)["texture"])
 	if plan["boss_id"] != "":
 		var b: Dictionary = _tuning["bosses"][plan["boss_id"]]
@@ -215,10 +227,105 @@ func sprite_meta(key: String) -> Dictionary:
 
 func _setup_hints() -> void:
 	_hints = []
-	if plan["type"] == "intro" and floor_num == 1:
-		_hints = ["HINT_MOVE", "HINT_COMBO", "HINT_HEAVY", "HINT_JUMP", "HINT_DODGE", "HINT_GUARD", "HINT_SKILL", "HINT_SWAP"]
+	if plan["type"] == "intro":
+		_hints = Array(_tuning["floors"].get("intro_hints", {}).get(str(floor_num), []))
 	elif plan["type"] == "event":
 		_hud.show_banner(tr("EVENT_F%d" % floor_num), 4.0)
+	# 분기 결과에 따라 달라지는 층 (39층: 33층에서 영주를 믿었는지)
+	for f: String in _tuning["floors"].get("branches", {}):
+		var b: Variant = _tuning["floors"]["branches"][f]
+		if b is Dictionary and b.has("echo_floor") and int(b["echo_floor"]) == floor_num:
+			_hud.show_banner(tr("EVENT_F%d_%s" % [floor_num, GameState.get_flag(String(b["flag"])).to_upper()]), 4.0)
+
+
+# ---------------------------------------------------------------- 층 기믹 (섹터 2: 눈보라·빙판·눈사태·고드름·강풍)
+
+func _setup_gimmick() -> void:
+	_gimmick = _tuning["floors"].get("gimmicks", {}).get(str(floor_num), {})
+	var weather: Dictionary = _tuning["floors"].get("weather", {}).get(str(plan["sector"]), {})
+	if not weather.is_empty() or String(_gimmick.get("kind", "")) in ["blizzard", "wind"]:
+		_weather = WeatherOverlay.new()
+		add_child(_weather)
+		var w: Dictionary = weather.duplicate()
+		if String(_gimmick.get("kind", "")) == "blizzard":
+			w["fog"] = _gimmick.get("fog", 0.7)
+			w["clear_radius"] = _gimmick.get("clear_radius", 150)
+			w["snow"] = true
+		_weather.setup(w)
+	if _gimmick.is_empty():
+		return
+	var kind: String = String(_gimmick["kind"])
+	if kind == "slippery":
+		ground_accel = float(_gimmick["accel"])
+	_gimmick_timer = _next_gimmick_delay() + 2.0
+	_hud.show_hint(tr("GIMMICK_" + kind.to_upper()))
+	print("[FloorStage] 층 기믹: %s" % kind)
+
+
+func _next_gimmick_delay() -> float:
+	var every: Array = _gimmick.get("every", [6.0, 9.0])
+	return randf_range(float(every[0]), float(every[1]))
+
+
+func _update_gimmick(delta: float) -> void:
+	if _weather != null and leader != null and _camera != null:
+		_weather.center = leader.position - Vector2(_camera.position.x - VIEW_W / 2.0, 0.0) + Vector2(0, -24.0 - leader.z)
+	if _wind_left > 0.0:
+		_wind_left -= delta
+		for p: Player in allies():
+			if not p.is_invulnerable():
+				p.position.x += float(_gimmick["push"]) * _wind_dir * delta
+		if _weather != null:
+			_weather.wind = _wind_dir if _wind_left > 0.0 else 0.0
+	if _gimmick.is_empty() or not _gimmick.has("every") or phase != Phase.FIGHT or allies().is_empty():
+		return
+	_gimmick_timer -= delta
+	if _gimmick_timer > 0.0:
+		return
+	_gimmick_timer = _next_gimmick_delay()
+	var warn: float = float(_gimmick.get("warn", 1.0))
+	var left: float = _camera.position.x - VIEW_W / 2.0
+	match String(_gimmick["kind"]):
+		"avalanche":
+			# 아군 한 명이 서 있는 깊이 줄을 화면 끝에서 끝까지 휩쓺
+			var y: float = allies().pick_random().position.y
+			var w: float = float(_gimmick["width"])
+			var from_x: float = left if randf() < 0.5 else left + VIEW_W
+			spawn_fx({"kind": "tele_rect", "pos": Vector2(left, y), "rect": Rect2(0, -w, VIEW_W, w * 2.0), "color": Color(0.9, 0.95, 1), "life": warn})
+			_hud.show_hint(tr("GIMMICK_AVALANCHE_WARN"))
+			schedule(warn, func() -> void:
+				spawn_fx({"kind": "tele_rect", "pos": Vector2(left, y), "rect": Rect2(0, -w, VIEW_W, w * 2.0), "color": Color(1, 1, 1), "life": 0.35, "solid": true})
+				add_shake(4.0)
+				for p: Player in allies():
+					if absf(p.position.y - y) <= w:
+						_environment_hit(p, float(_gimmick["damage"]), from_x, _gimmick.get("knockdown", false), []))
+		"icicles":
+			var targets: Array[Player] = allies()
+			targets.shuffle()
+			var r: float = float(_gimmick["radius"])
+			for i: int in mini(int(_gimmick["count"]), targets.size()):
+				var spot: Vector2 = targets[i].position + Vector2(randf_range(-10, 10), randf_range(-4, 4))
+				spawn_fx({"kind": "telegraph", "pos": spot, "radius": r, "color": Color(0.7, 0.9, 1), "life": warn})
+				schedule(warn, func() -> void:
+					spawn_fx({"kind": "pillar", "pos": spot, "radius": r * 0.5, "color": Color(0.8, 0.95, 1), "life": 0.25})
+					for p: Player in allies():
+						if in_ellipse(p.position, spot, r):
+							_environment_hit(p, float(_gimmick["damage"]), spot.x, false, _gimmick.get("status", [])))
+		"wind":
+			_wind_dir = -1.0 if randf() < 0.5 else 1.0
+			_wind_left = float(_gimmick["duration"])
+			_hud.show_hint(tr("GIMMICK_WIND_LEFT" if _wind_dir < 0.0 else "GIMMICK_WIND_RIGHT"))
+
+
+## 지형 피해 (몬스터가 아닌 것): 최대 HP 비율
+func _environment_hit(p: Player, ratio: float, from_x: float, knockdown: bool, st: Array) -> void:
+	if p.is_dead or p.is_invulnerable():
+		return
+	var hp_before: int = p.hp
+	p.receive_hit({"damage": maxi(1, roundi(float(p.max_hp) * ratio)), "element": "ice", "from_x": from_x, "attacker": null,
+			"knockback": 120.0 * signf(p.position.x - from_x), "knockdown": knockdown, "stagger": 40.0})
+	if st.size() >= 2 and p.hp < hp_before and not p.is_dead:
+		p.status.apply(st[0], int(st[1]))
 
 
 ## 테스트용: 몬스터 하나를 바로 꺼내 놓음
@@ -447,6 +554,7 @@ func _goto_floor(n: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_game_time += delta
+	_update_gimmick(delta)
 	# 예약된 일 처리 (게임 시간 기준이라 히트스톱·배속에 맞춰 늦춰짐)
 	if not _scheduled.is_empty():
 		var due: Array = []
@@ -475,6 +583,8 @@ func _spawn_pending() -> void:
 		var left: float = _zone_left(_zone)
 		var x: float = left - 14.0 if _spawn_side < 0 else left + VIEW_W + 14.0
 		_spawn_side = -_spawn_side
+		if Monster.config_for(e["id"]).has("dormant"):
+			x = left + randf_range(VIEW_W * 0.45, VIEW_W - 60.0)   # 석상은 화면 안에 미리 서 있음
 		m.spawn(e["id"], Vector2(x, randf_range(band.x, band.y)), floor_num,
 				{"elite": e.get("elite", false), "training": e.get("training", false)})
 
@@ -621,6 +731,12 @@ func screen_center() -> Vector2:
 	return Vector2(_camera.position.x, (band.x + band.y) / 2.0)
 
 
+## 지금 화면 안에서 몬스터가 설 수 있는 x 범위
+func screen_x_range() -> Vector2:
+	var left: float = (_camera.position.x if _camera != null else _zone_left(_zone) + VIEW_W / 2.0) - VIEW_W / 2.0
+	return Vector2(left + 16.0, left + VIEW_W - 16.0)
+
+
 # ---------------------------------------------------------------- 피해 (아군 → 적)
 
 ## 공격 한 번을 계산하고 적용. p = {coef, element, status[id,n], knockback, knockdown, launch, stagger, crit, bonus_vs, bonus, hitstop, shake, skill}
@@ -671,7 +787,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 	if randf() < m.status.miss_chance():
 		show_number(p, 0, "miss")
 		return
-	var dmg: int = Combat.calc_damage(m.attack_power, coef, p.effective_defense())
+	var dmg: int = Combat.calc_damage(m.attack_value(), coef, p.effective_defense())
 	var hit: Dictionary = {"damage": dmg, "element": m.element, "from_x": source.position.x, "attacker": source,
 			"knockback": float(opts.get("knockback", 0.0)), "knockdown": opts.get("knockdown", false),
 			"stagger": 0.0 if opts.get("no_flinch", false) else float(opts.get("stagger", 20.0))}
@@ -777,6 +893,15 @@ func _update_camera(delta: float) -> void:
 # ---------------------------------------------------------------- 보상·다음 행동 (저장 데이터가 있을 때)
 
 func _show_rewards() -> void:
+	# 스토리 분기 층 (33층): 처음 깼을 때 한 번 고름 → 저장 플래그
+	var br: Dictionary = plan.get("branch", {})
+	if not br.is_empty() and not GameState.has_flag(String(br["flag"])):
+		var opts: Array = []
+		for v: String in br["options"]:
+			opts.append("branch_" + v)
+		_hud.show_banner(tr("BRANCH_F%d_DESC" % floor_num), 6.0)
+		_card_screen.show_menu(tr("BRANCH_F%d" % floor_num), opts)
+		return
 	var uids: Array = []
 	for p: Player in party:
 		uids.append(p.member_uid)
@@ -816,6 +941,11 @@ func _end_repeat(reason: String) -> void:
 
 
 func _on_menu_chosen(choice: String) -> void:
+	if choice.begins_with("branch_"):
+		GameState.set_flag(String(plan["branch"]["flag"]), choice.trim_prefix("branch_"))
+		print("[FloorStage] 분기 선택: %s = %s" % [plan["branch"]["flag"], choice.trim_prefix("branch_")])
+		_show_rewards()
+		return
 	match choice:
 		"next":
 			_goto_floor(floor_num + 1)

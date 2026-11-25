@@ -248,3 +248,47 @@ CLASS_DESC_ELF,화살과 원소 · 보통,Arrows and elements · Normal,弓箭�
 CLASS_DESC_DWARF,도끼와 화약 · 쉬움,Axe and gunpowder · Easy,巨斧与火药 · 简单
 CLASS_DESC_MAGE,강력한 원소 마법 · 어려움,Powerful elemental magic · Hard,强大的元素魔法 · 困难
 CLASS_DESC_THIEF,빠른 기습과 독 · 어려움,Swift ambush and poison · Hard,迅捷突袭与毒 · 困难
+SCENE_F21,협곡 입구 모닥불,Canyon Gate Campfire,峡谷入口篝火
+SCENE_F22,블리자드 협곡,Blizzard Canyon,暴风雪峡谷
+SCENE_F23,조난한 상단,Stranded Caravan,遇险的商队
+SCENE_F24,얼음 다리,Ice Bridge,冰桥
+SCENE_F25,늑대 굴,Wolf Den,狼穴
+SCENE_F26,눈사태 비탈,Avalanche Slope,雪崩斜坡
+SCENE_F27,얼어붙은 폭포,Frozen Falls,冰封瀑布
+SCENE_F28,성채 아래 마을,Village Below the Citadel,城寨下的村庄
+SCENE_F29,성채 진입로,Citadel Approach,城寨入口
+SCENE_F30,거인의 문,Giant's Gate,巨人之门
+SCENE_F31,성채 안뜰,Citadel Courtyard,城寨庭院
+SCENE_F32,얼음 회랑,Ice Corridor,冰之回廊
+SCENE_F33,영주 알현실,Lord's Audience Hall,领主谒见厅
+SCENE_F34,성채 지하 감옥,Citadel Dungeon,城寨地牢
+SCENE_F35,얼음 동굴,Ice Cave,冰洞
+SCENE_F36,성채 창고,Citadel Storehouse,城寨仓库
+SCENE_F37,성채 첨탑,Citadel Spire,城寨尖塔
+SCENE_F38,첨탑 보루,Spire Bastion,尖塔堡垒
+SCENE_F39,빙하 광장,Glacier Plaza,冰川广场
+SCENE_F40,빙하 둥지,Glacier Nest,冰川巢穴
+BOSS_FROST_WOLF_ALPHA,설원 늑대 우두머리,Snowfield Wolf Alpha,雪原狼王
+BOSS_YOTUN,서리 거인 군장 요툰,Frost Giant Warlord Jotun,霜巨人军长约顿
+BOSS_FROST_TROLL,서리 동굴 트롤,Frost Cave Troll,霜洞巨魔
+BOSS_CRYOS,빙하 골렘 크라이오스,Glacier Golem Cryos,冰川魔像克里奥斯
+BOSS_SILVER_DRAGON,실버 드래곤,Silver Dragon,银龙
+EVENT_F23,눈 속에 조난한 상단을 만났다. 습격하는 무리를 물리치자.,You found a caravan stranded in the snow. Drive off the raiders.,你遇到了被困雪中的商队。击退来袭的敌人吧。
+EVENT_F33,영주의 알현실. 영주는 거인을 몰아내 주면 성배의 행방을 알려 주겠다고 한다.,"The lord's audience hall. He promises to reveal the Grail's whereabouts if you drive out the giants.",领主谒见厅。领主说只要赶走巨人，就会告诉你圣杯的下落。
+BRANCH_F33,누구를 믿을까?,Whom will you trust?,你要相信谁？
+BRANCH_F33_DESC,생존자들은 영주가 거인과 손잡았다고 속삭인다.,The survivors whisper that the lord has sided with the giants.,幸存者们低声说领主早已和巨人勾结。
+MENU_BRANCH_TRUST,영주를 믿는다,Trust the lord,相信领主
+MENU_BRANCH_SURVIVORS,생존자 편에 선다,Side with the survivors,站在幸存者一边
+EVENT_F39_TRUST,영주가 빙하 광장에서 기다리고 있다... 무언가 이상하다.,The lord awaits in the glacier plaza... something feels wrong.,领主在冰川广场等着你……情况有些不对。
+EVENT_F39_SURVIVORS,생존자들이 영주의 함정을 알려 주었다. 크라이오스만 상대하면 된다.,The survivors warned you of the lord's trap. Only Cryos stands in your way.,幸存者告知了领主的陷阱。只需对付克里奥斯。
+HINT_FREEZE,냉기 공격을 맞으면 빙결이 쌓임: 10번 쌓이면 얼어붙으니 회피로 피하자,Cold attacks build Freeze: 10 stacks freezes you solid — dodge them,受到冰冷攻击会累积冰冻：叠满10层会被冻住，用闪避躲开
+HINT_SUPER_ARMOR,큰 적은 약공격에 움찔하지 않음: %s 강공격이나 다운 공격으로 무너뜨리자,Big foes shrug off light hits: break them with %s heavy attacks or knockdowns,大型敌人无视轻攻击：用 %s 重攻击或击倒攻击打破
+HINT_ULT,노란 게이지가 차면 %s: 필살기로 큰 적을 한 번에,When the yellow gauge is full press %s: Ultimate for big foes,黄色能量条满时按 %s：用必杀技对付大型敌人
+GIMMICK_BLIZZARD,눈보라: 리더 주변만 보인다,Blizzard: you can only see around the leader,暴风雪：只能看清队长周围
+GIMMICK_SLIPPERY,얼음 바닥: 미끄러우니 미리 움직이자,Icy floor: it's slippery — move early,冰面：很滑，提前移动
+GIMMICK_AVALANCHE,눈사태 비탈: 하얀 줄이 보이면 위아래로 피하자,Avalanche slope: dodge up or down when the white line appears,雪崩斜坡：出现白线时上下躲避
+GIMMICK_AVALANCHE_WARN,눈사태가 온다!,Avalanche incoming!,雪崩来了！
+GIMMICK_ICICLES,얼음 회랑: 머리 위 고드름을 조심하자,Ice corridor: watch for falling icicles,冰之回廊：小心头顶的冰锥
+GIMMICK_WIND,첨탑의 강풍이 파티를 밀어낸다,The spire's gale pushes the party,尖塔的强风会把队伍吹走
+GIMMICK_WIND_LEFT,← 강풍!,← Gale!,← 强风！
+GIMMICK_WIND_RIGHT,강풍! →,Gale! →,强风！→

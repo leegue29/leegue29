@@ -880,6 +880,468 @@
       ],
       "spin_radius": 44,
       "lunge": 36
+    },
+    "21": {
+      "_name": "홉고블린 전사",
+      "base_hp": 190,
+      "base_attack": 24,
+      "move_speed": [
+        78,
+        46
+      ],
+      "windup": 0.55,
+      "hitbox": [
+        4,
+        -44,
+        34,
+        30
+      ],
+      "hurtbox": [
+        28,
+        58
+      ],
+      "stagger": 35
+    },
+    "22": {
+      "_name": "홉고블린 도끼병",
+      "kind": "ranged",
+      "base_hp": 160,
+      "base_attack": 22,
+      "keep_distance": 120,
+      "windup": 0.6,
+      "attack_cooldown": [
+        1.6,
+        2.4
+      ],
+      "hurtbox": [
+        28,
+        58
+      ],
+      "projectile": {
+        "speed": 220,
+        "shape": "crescent",
+        "color": "d0c8b0",
+        "life": 1.5,
+        "radius": 10
+      }
+    },
+    "23": {
+      "_name": "오크 전사",
+      "base_hp": 230,
+      "base_attack": 30,
+      "move_speed": [
+        66,
+        42
+      ],
+      "windup": 0.7,
+      "hitbox": [
+        4,
+        -46,
+        38,
+        32
+      ],
+      "hurtbox": [
+        30,
+        60
+      ],
+      "knockdown": true,
+      "super_armor": 40,
+      "stagger": 40
+    },
+    "24": {
+      "_name": "오크 광전사",
+      "base_hp": 200,
+      "base_attack": 26,
+      "move_speed": [
+        92,
+        54
+      ],
+      "windup": 0.45,
+      "lunge": 26,
+      "hurtbox": [
+        28,
+        58
+      ],
+      "berserk": [
+        0.5,
+        1.6
+      ],
+      "ignore_token": true
+    },
+    "25": {
+      "_name": "오크 주술사",
+      "kind": "ranged",
+      "base_hp": 150,
+      "base_attack": 22,
+      "keep_distance": 140,
+      "hurtbox": [
+        28,
+        56
+      ],
+      "projectile": {
+        "speed": 230,
+        "shape": "orb",
+        "color": "ff8040",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "burn",
+          1
+        ]
+      },
+      "buff": {
+        "radius": 110,
+        "attack_mult": 1.3,
+        "duration": 6.0,
+        "cooldown": 8.0,
+        "color": "ff6060"
+      }
+    },
+    "26": {
+      "_name": "설원 늑대",
+      "base_hp": 150,
+      "base_attack": 22,
+      "move_speed": [
+        130,
+        66
+      ],
+      "windup": 0.35,
+      "lunge": 40,
+      "attack_range": 44,
+      "hurtbox": [
+        40,
+        28
+      ],
+      "hitbox": [
+        0,
+        -24,
+        40,
+        20
+      ],
+      "ignore_token": true,
+      "attack_status": [
+        "freeze",
+        2
+      ]
+    },
+    "27": {
+      "_name": "아이스 임프",
+      "kind": "caster",
+      "base_hp": 130,
+      "base_attack": 20,
+      "keep_distance": 120,
+      "teleport_every": 4.5,
+      "projectile": {
+        "speed": 210,
+        "shape": "knife",
+        "color": "a0e0ff",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "freeze",
+          3
+        ]
+      }
+    },
+    "28": {
+      "_name": "프로스트 고블린",
+      "kind": "ranged",
+      "base_hp": 130,
+      "base_attack": 22,
+      "keep_distance": 150,
+      "projectile": {
+        "speed": 290,
+        "shape": "arrow",
+        "color": "c0f0ff",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "freeze",
+          2
+        ]
+      },
+      "stealth": {
+        "alpha": 0.3,
+        "reveal_time": 2.5
+      }
+    },
+    "29": {
+      "_name": "구울",
+      "base_hp": 190,
+      "base_attack": 24,
+      "move_speed": [
+        84,
+        50
+      ],
+      "windup": 0.4,
+      "attack_status": [
+        "paralysis",
+        1
+      ]
+    },
+    "30": {
+      "_name": "좀비 보병",
+      "base_hp": 280,
+      "base_attack": 26,
+      "move_speed": [
+        42,
+        28
+      ],
+      "windup": 0.8,
+      "hurtbox": [
+        26,
+        54
+      ],
+      "knock_immune": true,
+      "stagger": 30,
+      "death_blast": {
+        "radius": 44,
+        "coef": 1.4,
+        "color": "90c060",
+        "status": [
+          "poison",
+          2
+        ]
+      }
+    },
+    "31": {
+      "_name": "하피",
+      "base_hp": 140,
+      "base_attack": 22,
+      "move_speed": [
+        130,
+        76
+      ],
+      "hover": 26,
+      "lunge": 44,
+      "attack_range": 40,
+      "hurtbox": [
+        40,
+        34
+      ],
+      "ignore_token": true,
+      "knockdown": true
+    },
+    "32": {
+      "_name": "스톤 가고일",
+      "base_hp": 240,
+      "base_attack": 28,
+      "move_speed": [
+        80,
+        50
+      ],
+      "defense": 20,
+      "hurtbox": [
+        34,
+        50
+      ],
+      "phys_taken_mult": 0.75,
+      "dormant": {
+        "range": 100,
+        "taken_mult": 0.3
+      }
+    },
+    "33": {
+      "_name": "리자드맨 창병",
+      "base_hp": 200,
+      "base_attack": 26,
+      "move_speed": [
+        72,
+        46
+      ],
+      "attack_range": 52,
+      "hitbox": [
+        4,
+        -36,
+        58,
+        16
+      ],
+      "windup": 0.55,
+      "lunge": 22
+    },
+    "34": {
+      "_name": "리자드맨 투사",
+      "base_hp": 190,
+      "base_attack": 26,
+      "move_speed": [
+        96,
+        58
+      ],
+      "lunge": 46,
+      "hop": true,
+      "attack_range": 40,
+      "hitbox": [
+        -20,
+        -30,
+        62,
+        24
+      ],
+      "knockdown": true
+    },
+    "35": {
+      "_name": "동굴 트롤",
+      "base_hp": 420,
+      "base_attack": 32,
+      "move_speed": [
+        46,
+        30
+      ],
+      "windup": 0.9,
+      "hitbox": [
+        4,
+        -60,
+        50,
+        44
+      ],
+      "hurtbox": [
+        44,
+        92
+      ],
+      "knockdown": true,
+      "super_armor": 60,
+      "stagger": 50,
+      "regen": {
+        "per_sec": 0.025,
+        "block_element": "fire",
+        "block_time": 4.0
+      }
+    },
+    "36": {
+      "_name": "스콜피온",
+      "base_hp": 170,
+      "base_attack": 22,
+      "move_speed": [
+        86,
+        52
+      ],
+      "hurtbox": [
+        40,
+        26
+      ],
+      "hitbox": [
+        0,
+        -22,
+        40,
+        20
+      ],
+      "attack_range": 40,
+      "attack_status": [
+        "poison",
+        2
+      ]
+    },
+    "37": {
+      "_name": "위습",
+      "kind": "caster",
+      "base_hp": 120,
+      "base_attack": 22,
+      "keep_distance": 140,
+      "hover": 24,
+      "teleport_every": 5.0,
+      "hurtbox": [
+        24,
+        30
+      ],
+      "projectile": {
+        "speed": 240,
+        "shape": "orb",
+        "color": "f0f070",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "paralysis",
+          1
+        ]
+      }
+    },
+    "38": {
+      "_name": "도적 암살자",
+      "base_hp": 160,
+      "base_attack": 30,
+      "move_speed": [
+        110,
+        64
+      ],
+      "windup": 0.3,
+      "lunge": 30,
+      "stealth": {
+        "alpha": 0.2,
+        "reveal_time": 2.0,
+        "backstab": true,
+        "cooldown": 6.0
+      }
+    },
+    "39": {
+      "_name": "방패병",
+      "base_hp": 240,
+      "base_attack": 24,
+      "move_speed": [
+        58,
+        38
+      ],
+      "windup": 0.6,
+      "front_guard": 0.15,
+      "stagger": 30
+    },
+    "40": {
+      "_name": "폭약병",
+      "kind": "bomber",
+      "base_hp": 140,
+      "base_attack": 26,
+      "keep_distance": 160,
+      "windup": 0.7,
+      "attack_cooldown": [
+        2.6,
+        3.6
+      ],
+      "lob": {
+        "radius": 40,
+        "flight": 0.9,
+        "coef": 1.0,
+        "color": "ff9040",
+        "status": [
+          "burn",
+          1
+        ],
+        "knockdown": false
+      }
+    },
+    "lord": {
+      "_name": "배신한 영주 (39층, 영주를 믿었을 때)",
+      "base_hp": 520,
+      "base_attack": 30,
+      "move_speed": [
+        80,
+        48
+      ],
+      "texture": "res://assets/monsters/mob_039.png",
+      "tint": "b0c8ff",
+      "scale": 1.25,
+      "windup": 0.5,
+      "hitbox": [
+        4,
+        -46,
+        40,
+        30
+      ],
+      "hurtbox": [
+        30,
+        64
+      ],
+      "knockdown": true,
+      "super_armor": 50,
+      "front_guard": 0.3,
+      "attack_status": [
+        "freeze",
+        2
+      ],
+      "row": {
+        "id": "lord",
+        "name": "배신한 영주",
+        "role": "front",
+        "element": "ice",
+        "weakness": "fire"
+      }
     }
   },
   "feel": {
@@ -889,7 +1351,7 @@
     "go_blink": 0.35
   },
   "monster_defaults": {
-    "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진).",
+    "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진), bomber(포물선 폭약: 바닥 예고 후 범위 폭발). 섹터 2 특성: super_armor(이 값보다 약한 경직은 무시), berserk([HP 비율, 속도 배율]), buff(주변 몬 공격 강화), stealth(반투명 + 뒤로 순간이동 기습), dormant(석상으로 대기, 받는 피해 감소), death_blast(죽으면 예고 후 자폭), regen(초당 최대 HP 비율 회복, block_element에 맞으면 block_time초 멈춤), front_guard(앞에서 온 가벼운 공격 피해 배율), tint(그림 색), row(데이터 표에 없는 몬스터의 이름·속성).",
     "base_hp": 120,
     "base_attack": 18,
     "defense": 0,
@@ -1109,20 +1571,108 @@
       "19",
       "20"
     ],
-    "max_floor": 20,
-    "_max_floor": "지금 데이터(몬스터·보스 설정)가 있는 마지막 층. 섹터 2를 넣으면 늘림",
+    "max_floor": 40,
+    "_max_floor": "지금 데이터(몬스터·보스 설정)가 있는 마지막 층. 섹터 3을 넣으면 늘림",
     "party_wave_scale": {
       "_설명": "기획서에 없는 임시 규칙: 웨이브 마리 수 × (파티 인원 + plus) ÷ divisor, 최소 min배. 5명이면 그대로, 2~3명이면 줄어듦",
       "plus": 2,
       "divisor": 7,
       "min": 0.5
-    }
+    },
+    "intro_guest": {
+      "21": "35"
+    },
+    "_intro_guest": "섹터 도입 층 마지막 웨이브에 한 마리 넣는 '큰 적' 연습 상대 (기획서 4-3: 21층 트롤 1체)",
+    "intro_hints": {
+      "1": [
+        "HINT_MOVE",
+        "HINT_COMBO",
+        "HINT_HEAVY",
+        "HINT_JUMP",
+        "HINT_DODGE",
+        "HINT_GUARD",
+        "HINT_SKILL",
+        "HINT_SWAP"
+      ],
+      "21": [
+        "HINT_FREEZE",
+        "HINT_SUPER_ARMOR",
+        "HINT_ULT"
+      ]
+    },
+    "branches": {
+      "33": {
+        "flag": "lord_choice",
+        "options": [
+          "trust",
+          "survivors"
+        ],
+        "default": "survivors",
+        "echo_floor": 39
+      }
+    },
+    "_branches": "스토리 분기 층: 클리어하면 선택지를 보여 주고 저장 플래그(profile.flags)에 기록. 저장 데이터가 없으면(테스트) default",
+    "gimmicks": {
+      "_설명": "층 기믹 (기획서 5-2 섹터 2 내용). 전투 중(웨이브가 있을 때)만 동작. 피해는 최대 HP 비율. blizzard: 시야 제한(리더 주변만 밝음), slippery: 미끄러운 바닥(가속 px/s²), avalanche: 깊이 한 줄을 휩쓰는 눈사태, icicles: 아군 머리 위 고드름 낙하, wind: 강풍이 한쪽으로 밀어냄. every = [최소, 최대] 간격(초)",
+      "22": {
+        "kind": "blizzard",
+        "clear_radius": 150,
+        "fog": 0.7
+      },
+      "24": {
+        "kind": "slippery",
+        "accel": 420
+      },
+      "26": {
+        "kind": "avalanche",
+        "every": [
+          7.0,
+          10.0
+        ],
+        "warn": 1.3,
+        "width": 22,
+        "damage": 0.12,
+        "knockdown": true
+      },
+      "32": {
+        "kind": "icicles",
+        "every": [
+          3.0,
+          5.0
+        ],
+        "count": 2,
+        "radius": 20,
+        "warn": 1.0,
+        "damage": 0.07,
+        "status": [
+          "freeze",
+          2
+        ]
+      },
+      "37": {
+        "kind": "wind",
+        "every": [
+          8.0,
+          11.0
+        ],
+        "duration": 3.0,
+        "push": 50
+      }
+    },
+    "weather": {
+      "_설명": "섹터별 날씨 연출 (눈발). 시야 제한(안개)은 gimmicks의 blizzard",
+      "2": {
+        "snow": true
+      }
+    },
+    "min_pool": 6,
+    "_min_pool": "층 몬스터 종류가 이보다 적으면(섹터 첫 층들) 직전 섹터의 마지막 몬스터들로 채움. 기획서에 없는 임시 규칙"
   },
   "hazard": {
     "tick": 0.5
   },
   "bosses": {
-    "_설명": "보스 (기획서 6-1~6-5). HP 배율·페이즈 수·예고 시간·그로기·광폭화는 data/boss_common_rules.csv. 여기는 그림·크기·패턴. 패턴 kind: combo(앞 연타), charge(돌진), summon(소환), breath(앞쪽 지속 피해), circle(주변 강타), hazard(바닥 장판), volley(투사체 부채꼴), dive(날아올라 내려찍기).",
+    "_설명": "보스 (기획서 6-1~6-5). HP 배율·페이즈 수·예고 시간·그로기·광폭화는 data/boss_common_rules.csv. 여기는 그림·크기·패턴. 패턴 kind: combo(앞 연타), charge(돌진), summon(소환), breath(앞쪽 지속 피해), circle(주변 강타), hazard(바닥 장판), volley(투사체 부채꼴), dive(날아올라 내려찍기). 패턴 공통 옵션: status(맞으면 상태이상), cooldown(다시 쓰기까지 초), if_flag([저장 플래그 이름, 값] — 그 선택을 했을 때만 씀, 예: 33층에서 영주를 믿었으면 39층에 영주 합류). regen은 보스용 재생(원본 몬의 재생 대신 씀).",
     "queen_spider": {
       "floor": 5,
       "category": "elite_boss",
@@ -1490,6 +2040,440 @@
             "kind": "circle",
             "radius": 100,
             "coef": 1.4,
+            "knockdown": true,
+            "weight": 1
+          }
+        ]
+      ]
+    },
+    "frost_wolf_alpha": {
+      "floor": 25,
+      "category": "elite_boss",
+      "texture": "res://assets/bosses/elite_025F.png",
+      "source": "26",
+      "hurtbox": [
+        90,
+        56
+      ],
+      "move_speed": [
+        90,
+        50
+      ],
+      "groggy": 320,
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.25,
+            "rect": [
+              0,
+              -40,
+              70,
+              40
+            ],
+            "coef": 1.0,
+            "status": [
+              "freeze",
+              2
+            ],
+            "weight": 3
+          },
+          {
+            "kind": "charge",
+            "distance": 380,
+            "speed": 420,
+            "width": 22,
+            "coef": 1.2,
+            "knockdown": true,
+            "status": [
+              "freeze",
+              2
+            ],
+            "weight": 2
+          },
+          {
+            "kind": "summon",
+            "monster": "26",
+            "count": 2,
+            "weight": 1,
+            "cooldown": 10
+          }
+        ]
+      ]
+    },
+    "yotun": {
+      "floor": 30,
+      "category": "midboss",
+      "texture": "res://assets/bosses/midboss_frost_giant_ymir.png",
+      "hurtbox": [
+        60,
+        110
+      ],
+      "move_speed": [
+        56,
+        34
+      ],
+      "groggy": 450,
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.4,
+            "rect": [
+              0,
+              -70,
+              80,
+              54
+            ],
+            "coef": 1.2,
+            "knockdown": true,
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 80,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 2
+          },
+          {
+            "kind": "circle",
+            "radius": 150,
+            "coef": 0.4,
+            "status": [
+              "freeze",
+              3
+            ],
+            "weight": 2,
+            "cooldown": 6
+          }
+        ],
+        [
+          {
+            "kind": "combo",
+            "hits": 3,
+            "interval": 0.32,
+            "rect": [
+              0,
+              -70,
+              84,
+              54
+            ],
+            "coef": 1.2,
+            "knockdown": true,
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 90,
+            "coef": 1.4,
+            "knockdown": true,
+            "weight": 2
+          },
+          {
+            "kind": "circle",
+            "radius": 160,
+            "coef": 0.4,
+            "status": [
+              "freeze",
+              3
+            ],
+            "weight": 2,
+            "cooldown": 5
+          },
+          {
+            "kind": "summon",
+            "monster": "28",
+            "count": 2,
+            "weight": 1,
+            "cooldown": 12
+          }
+        ]
+      ]
+    },
+    "frost_troll": {
+      "floor": 35,
+      "category": "elite_boss",
+      "texture": "res://assets/bosses/elite_035F.png",
+      "source": "35",
+      "hurtbox": [
+        70,
+        100
+      ],
+      "move_speed": [
+        48,
+        30
+      ],
+      "groggy": 380,
+      "regen": {
+        "per_sec": 0.006,
+        "block_element": "fire",
+        "block_time": 5.0
+      },
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.45,
+            "rect": [
+              0,
+              -70,
+              80,
+              56
+            ],
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 90,
+            "coef": 1.2,
+            "knockdown": true,
+            "status": [
+              "freeze",
+              2
+            ],
+            "weight": 2
+          },
+          {
+            "kind": "hazard",
+            "count": 3,
+            "radius": 40,
+            "duration": 6,
+            "tick_coef": 0.15,
+            "status": [
+              "freeze",
+              1
+            ],
+            "placement": "targets",
+            "color": "a0d8ff",
+            "weight": 1
+          }
+        ]
+      ]
+    },
+    "cryos": {
+      "floor": 39,
+      "category": "dragon_sub",
+      "texture": "res://assets/bosses/boss_glacier_golem_cryos.png",
+      "hurtbox": [
+        110,
+        130
+      ],
+      "move_speed": [
+        50,
+        30
+      ],
+      "groggy": 650,
+      "phases": [
+        [
+          {
+            "kind": "circle",
+            "radius": 120,
+            "coef": 0.9,
+            "status": [
+              "freeze",
+              3
+            ],
+            "knockdown": true,
+            "weight": 3
+          },
+          {
+            "kind": "volley",
+            "count": 6,
+            "spread_deg": 50,
+            "speed": 230,
+            "coef": 0.55,
+            "status": [
+              "freeze",
+              1
+            ],
+            "shape": "knife",
+            "color": "c0f0ff",
+            "weight": 2
+          },
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.4,
+            "rect": [
+              0,
+              -80,
+              90,
+              60
+            ],
+            "coef": 1.1,
+            "weight": 2
+          }
+        ],
+        [
+          {
+            "kind": "circle",
+            "radius": 130,
+            "coef": 0.9,
+            "status": [
+              "freeze",
+              3
+            ],
+            "knockdown": true,
+            "weight": 3
+          },
+          {
+            "kind": "hazard",
+            "count": 4,
+            "radius": 44,
+            "duration": 7,
+            "tick_coef": 0.18,
+            "status": [
+              "freeze",
+              2
+            ],
+            "placement": "targets",
+            "color": "c0f0ff",
+            "weight": 2
+          },
+          {
+            "kind": "volley",
+            "count": 8,
+            "spread_deg": 60,
+            "speed": 250,
+            "coef": 0.55,
+            "status": [
+              "freeze",
+              1
+            ],
+            "shape": "knife",
+            "color": "c0f0ff",
+            "weight": 2
+          },
+          {
+            "kind": "summon",
+            "monster": "lord",
+            "count": 1,
+            "weight": 9,
+            "cooldown": 999,
+            "if_flag": [
+              "lord_choice",
+              "trust"
+            ]
+          }
+        ]
+      ]
+    },
+    "silver_dragon": {
+      "floor": 40,
+      "category": "dragon",
+      "texture": "res://assets/bosses/boss_silver_dragon.png",
+      "hurtbox": [
+        150,
+        130
+      ],
+      "move_speed": [
+        54,
+        32
+      ],
+      "groggy": 950,
+      "phases": [
+        [
+          {
+            "kind": "breath",
+            "length": 240,
+            "width": 30,
+            "duration": 1.2,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "freeze",
+              2
+            ],
+            "color": "c8f0ff",
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 90,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 2
+          }
+        ],
+        [
+          {
+            "kind": "dive",
+            "repeat": 2,
+            "radius": 56,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 2
+          },
+          {
+            "kind": "hazard",
+            "count": 4,
+            "radius": 40,
+            "duration": 6,
+            "tick_coef": 0.18,
+            "status": [
+              "freeze",
+              2
+            ],
+            "placement": "targets",
+            "color": "e8f8ff",
+            "weight": 2
+          },
+          {
+            "kind": "breath",
+            "length": 260,
+            "width": 32,
+            "duration": 1.2,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "freeze",
+              2
+            ],
+            "color": "c8f0ff",
+            "weight": 3
+          }
+        ],
+        [
+          {
+            "kind": "hazard",
+            "count": 4,
+            "radius": 70,
+            "duration": 9,
+            "tick_coef": 0.2,
+            "status": [
+              "freeze",
+              4
+            ],
+            "placement": "corners",
+            "color": "c8f0ff",
+            "weight": 2
+          },
+          {
+            "kind": "breath",
+            "length": 280,
+            "width": 34,
+            "duration": 1.0,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "freeze",
+              4
+            ],
+            "color": "c8f0ff",
+            "repeat": 2,
+            "weight": 3
+          },
+          {
+            "kind": "dive",
+            "repeat": 3,
+            "radius": 56,
+            "coef": 1.2,
             "knockdown": true,
             "weight": 1
           }

@@ -32,7 +32,7 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 		"chars": [], "items": [], "roster": [],
 		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
 		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
-		"settings": {"speed": 1.0, "pick": "character"},
+		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
 	}
 	var main: Dictionary = Collection.add_char(start_class, start["grade"])
 	var sub_id: String = Collection.sub_of(start_class)
@@ -53,6 +53,30 @@ func load_profile(data: Dictionary) -> void:
 	profile = data
 	difficulty = int(data.get("difficulty", 1)) as Difficulty
 	current_floor = mini(int(data.get("highest", 0)) + 1, int(DataDB.get_tuning()["floors"].get("max_floor", 20)))
+
+
+## 스토리 분기 플래그 (예: lord_choice = trust / survivors). 저장 데이터가 없으면 tuning floors.branches의 default
+func get_flag(flag: String) -> String:
+	var flags: Dictionary = profile.get("flags", {})
+	if flags.has(flag):
+		return String(flags[flag])
+	for f: String in DataDB.get_tuning()["floors"].get("branches", {}):
+		var b: Dictionary = DataDB.get_tuning()["floors"]["branches"][f]
+		if b is Dictionary and String(b.get("flag", "")) == flag:
+			return String(b.get("default", ""))
+	return ""
+
+
+func set_flag(flag: String, value: String) -> void:
+	if profile.is_empty():
+		return
+	if not profile.has("flags"):
+		profile["flags"] = {}
+	profile["flags"][flag] = value
+
+
+func has_flag(flag: String) -> bool:
+	return profile.get("flags", {}).has(flag)
 
 
 func is_cleared(floor_num: int) -> bool:

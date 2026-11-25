@@ -4,6 +4,7 @@ extends Node
 ##   godot --headless --path . --fixed-fps 60 res://tests/autoplay.tscn                    (1층)
 ##   godot --headless --path . --fixed-fps 60 res://tests/autoplay.tscn -- --floors=1-20    (여러 층)
 ##   창 모드 + -- --shots=폴더 면 화면도 캡처
+##   -- --level=20 --grade=B : 테스트 파티 레벨·등급 (없으면 tuning의 party.fallback_level·fallback_grade)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
 const TIME_LIMIT: float = 300.0
@@ -23,6 +24,8 @@ var _shot_dir: String = "-"
 var _shot_next: float = 3.0
 var _shot_phase: int = -1
 var _boss_phase_max: int = 0
+var _level: int = 0
+var _grade: String = ""
 
 
 func _ready() -> void:
@@ -34,6 +37,10 @@ func _ready() -> void:
 			_floors = []
 			for f: int in range(a, b + 1):
 				_floors.append(f)
+		elif arg.begins_with("--level="):
+			_level = int(arg.trim_prefix("--level="))
+		elif arg.begins_with("--grade="):
+			_grade = arg.trim_prefix("--grade=")
 		elif arg.begins_with("--shots=") and DisplayServer.get_name() != "headless":
 			_shot_dir = arg.trim_prefix("--shots=")
 	_start_floor()
@@ -54,6 +61,8 @@ func _start_floor() -> void:
 	GameState.current_floor = _floors[_index]
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = _floors[_index]
+	_stage.fallback_level_override = _level
+	_stage.fallback_grade_override = _grade
 	add_child(_stage)
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
@@ -91,6 +100,15 @@ func _physics_process(_delta: float) -> void:
 	if _time > TIME_LIMIT:
 		_next(false, "시간 초과")
 		return
+	# 오래 끌면 남은 적을 찍어 둠 (못 잡는 적 찾기용)
+	if int(_time * 60.0) % 1200 == 0 and _time > 60.0:
+		var left: Array[String] = []
+		for n: Node in _stage._monster_pool.active_nodes():
+			var m: Monster = n as Monster
+			left.append("#%s %s (%.0f,%.0f) HP %d/%d" % [m.monster_id, Monster.State.keys()[m.state], m.position.x, m.position.y, m.hp, m.max_hp])
+		if not left.is_empty():
+			print("[Autoplay] %.0f초 남은 적: %s, 카메라 %.0f, 리더 (%.0f,%.0f)" % [_time, ", ".join(left), _stage._camera.position.x,
+				_stage.leader.position.x, _stage.leader.position.y])
 	_drive(_stage.leader)
 
 
