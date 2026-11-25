@@ -1,5 +1,5 @@
 extends Node
-## 메뉴 화면 캡처 (창 모드에서만): 타이틀, 직업 고르기, 로비 탭 5개, 캐릭터 장비 고르기, 카드 보상.
+## 메뉴 화면 캡처 (창 모드에서만): 타이틀, 직업 고르기, 로비 탭 5개, 캐릭터 장비 고르기, 카드 보상, 드래곤 도전 조건, 설정 탭, 일시정지.
 ## 실행: godot --path . res://tests/ui_shots.tscn -- --shots=폴더
 ## 실제 저장은 건드리지 않음 (user://test_saves_ui/).
 
@@ -10,6 +10,7 @@ var _node: Node
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # 일시정지 화면도 찍음
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_dir = arg.trim_prefix("--shots=")
@@ -40,6 +41,30 @@ func _ready() -> void:
 		func() -> void: _shot("09_system"),
 		func() -> void: _cards(),
 		func() -> void: _shot("10_cards"),
+		func() -> void: (func() -> void:
+			for c: Node in get_children():
+				if c is CardScreen:
+					c.queue_free()
+			_node.set("_floor", 20)
+			_node.call("_set_tab", "sortie")).call(),
+		func() -> void: _shot("11_sortie_dragon"),
+		func() -> void: (func() -> void:
+			var s: SettingsMenu = SettingsMenu.new()
+			add_child(s)
+			_node = s).call(),
+		func() -> void: _shot("12_settings_game"),
+		func() -> void: _node.call("_set_tab", "controls"),
+		func() -> void: _shot("13_settings_controls"),
+		func() -> void: _node.call("_set_tab", "access"),
+		func() -> void: _shot("14_settings_access"),
+		func() -> void: (func() -> void:
+			_node.queue_free()
+			_node = null
+			GameState.profile = {}
+			GameState.current_floor = 3
+			_show("res://scenes/stages/floor.tscn")).call(),
+		func() -> void: _node.call("open_pause"),
+		func() -> void: _shot("15_pause"),
 	]
 
 

@@ -678,6 +678,12 @@ func _build_system() -> void:
 	var b: Button = UiKit.button(tr("SYS_SAVE"), func() -> void:
 		_say(tr("SYS_SAVED") if SaveManager.save_current() else tr("SYS_SAVE_FAIL")), Vector2(200, 20))
 	v.add_child(b)
+	v.add_child(UiKit.button(tr("SET_TITLE"), func() -> void:
+		var s: SettingsMenu = SettingsMenu.new()
+		add_child(s)
+		s.closed.connect(func() -> void:
+			SaveManager.save_current()
+			get_tree().reload_current_scene()), Vector2(200, 20)))
 	v.add_child(UiKit.button(tr("SYS_TITLE"), func() -> void:
 		SaveManager.save_current()
 		get_tree().change_scene_to_file("res://scenes/ui/title.tscn"), Vector2(200, 20)))

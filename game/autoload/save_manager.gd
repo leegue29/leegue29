@@ -19,7 +19,20 @@ var save_dir: String = SAVE_DIR   # 테스트는 다른 폴더를 써서 실제 
 
 func _ready() -> void:
 	use_dir(SAVE_DIR)
+	GameSettings.apply_all()   # 설정은 계정 데이터에 있음 (기획서 9-6)
 	print("[SaveManager] 준비됨 (저장 버전 %d, 폴더 %s)" % [SAVE_VERSION, ProjectSettings.globalize_path(save_dir)])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		GameSettings.on_focus(false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		GameSettings.on_focus(true)
+
+
+## 계정 데이터만 저장 (설정 바꾼 뒤). 전투 중에도 됨 — 슬롯(진행)은 건드리지 않음
+func save_account() -> void:
+	_write(save_dir + "account.json", account)
 
 
 func use_dir(dir: String) -> void:

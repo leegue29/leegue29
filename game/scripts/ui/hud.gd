@@ -38,6 +38,7 @@ var _banner_time: float = 0.0
 var _hint: Label
 var _hint_time: float = 0.0
 var _run_label: Label
+var _potion_label: Label
 
 
 func _ready() -> void:
@@ -56,6 +57,7 @@ func _ready() -> void:
 		key.size.x = 20
 		key.text = _key_name(SLOT_KEYS[i])
 		_slots.append([bg, cover, key])
+	_potion_label = _label(Vector2(10.0 + SLOT_KEYS.size() * 24.0, 43), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_wave_label = _label(Vector2(10, 58), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_swap_label = _label(Vector2(560, 4), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label = _label(Vector2(540, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
@@ -153,6 +155,22 @@ func set_go_blink(seconds: float) -> void:
 
 func set_wave(zone: int, zone_count: int, wave: int, wave_count: int) -> void:
 	_wave_label.text = tr("UI_WAVE") % [zone, zone_count, wave, wave_count]
+
+
+var _potions: int = 0
+
+
+func set_potions(n: int) -> void:
+	_potions = n
+	_potion_label.text = tr("UI_POTION") % [_key_name("potion"), n]
+	_potion_label.modulate = Color(1, 1, 1) if n > 0 else Color(0.5, 0.5, 0.5)
+
+
+## 키를 바꾼 뒤 화면의 키 글자를 다시 씀
+func refresh_keys() -> void:
+	for i: int in SLOT_KEYS.size():
+		_slots[i][2].text = _key_name(SLOT_KEYS[i])
+	set_potions(_potions)
 
 
 func set_swap_ready(seconds_left: float) -> void:

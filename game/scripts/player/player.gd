@@ -174,9 +174,22 @@ func _human_intent() -> Dictionary:
 	return {
 		"move": Input.get_vector("move_left", "move_right", "move_up", "move_down") if controls_enabled else Vector2.ZERO,
 		"just": just,
-		"guard": controls_enabled and Input.is_action_pressed("guard"),
+		"guard": controls_enabled and _guard_input(),
 		"run": false,
 	}
+
+
+var _guard_latched: bool = false
+
+
+## 가드: 누르고 있기(기본) 또는 토글(설정 '가드 토글', 기획서 9-5)
+func _guard_input() -> bool:
+	if not GameSettings.get_bool("guard_toggle"):
+		_guard_latched = false
+		return Input.is_action_pressed("guard")
+	if Input.is_action_just_pressed("guard"):
+		_guard_latched = not _guard_latched
+	return _guard_latched
 
 
 func _just(action: String) -> bool:
@@ -726,7 +739,8 @@ func _play(anim: String) -> void:
 func _process(_delta: float) -> void:
 	var c: Color = status.tint() if status else Color.WHITE
 	if _flash > 0.0:
-		c = Color(2.2, 2.2, 2.2)
+		var fl: float = 1.3 if GameSettings.get_bool("reduce_flash") else 2.2   # 접근성: 번쩍임 줄이기
+		c = Color(fl, fl, fl)
 	if state == State.DODGE or (is_invulnerable() and state not in [State.DEAD, State.KNOCKDOWN]):
 		c.a = 0.55 if (Time.get_ticks_msec() / 60) % 2 == 0 else 1.0
 	_sprite.modulate = c

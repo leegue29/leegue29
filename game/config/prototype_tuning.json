@@ -1591,6 +1591,7 @@
         "HINT_JUMP",
         "HINT_DODGE",
         "HINT_GUARD",
+        "HINT_POTION",
         "HINT_SKILL",
         "HINT_SWAP"
       ],
@@ -2609,6 +2610,218 @@
       "sub": 1,
       "equip": 3
     }
+  },
+  "settings": {
+    "_설명": "설정 메뉴 (기획서 9-5). 계정 데이터에 저장. type: choice(목록에서 고름) / bool / range(0~10 볼륨). 화면 글자는 SET_<항목>_<값> 번역 키",
+    "tabs": [
+      {
+        "id": "game",
+        "items": [
+          "language",
+          "damage_numbers",
+          "skip_repeat_results"
+        ]
+      },
+      {
+        "id": "graphics",
+        "items": [
+          "window_mode",
+          "window_scale",
+          "vsync",
+          "fps_limit"
+        ]
+      },
+      {
+        "id": "sound",
+        "items": [
+          "vol_master",
+          "vol_music",
+          "vol_sfx",
+          "vol_voice",
+          "mute_unfocused"
+        ]
+      },
+      {
+        "id": "controls",
+        "items": [
+          "guard_toggle"
+        ]
+      },
+      {
+        "id": "access",
+        "items": [
+          "screen_shake",
+          "reduce_flash",
+          "telegraph_bold"
+        ]
+      }
+    ],
+    "items": {
+      "language": {
+        "type": "choice",
+        "options": [
+          "ko",
+          "en",
+          "zh_CN"
+        ],
+        "default": "ko"
+      },
+      "damage_numbers": {
+        "type": "choice",
+        "options": [
+          "on",
+          "reduced",
+          "off"
+        ],
+        "default": "on"
+      },
+      "skip_repeat_results": {
+        "type": "bool",
+        "default": false
+      },
+      "window_mode": {
+        "type": "choice",
+        "options": [
+          "windowed",
+          "fullscreen",
+          "borderless"
+        ],
+        "default": "windowed"
+      },
+      "window_scale": {
+        "type": "choice",
+        "options": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "default": 2
+      },
+      "vsync": {
+        "type": "bool",
+        "default": true
+      },
+      "fps_limit": {
+        "type": "choice",
+        "options": [
+          30,
+          60,
+          120,
+          0
+        ],
+        "default": 60
+      },
+      "vol_master": {
+        "type": "range",
+        "options": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "default": 10
+      },
+      "vol_music": {
+        "type": "range",
+        "options": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "default": 8
+      },
+      "vol_sfx": {
+        "type": "range",
+        "options": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "default": 8
+      },
+      "vol_voice": {
+        "type": "range",
+        "options": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "default": 8
+      },
+      "mute_unfocused": {
+        "type": "bool",
+        "default": true
+      },
+      "guard_toggle": {
+        "type": "bool",
+        "default": false
+      },
+      "screen_shake": {
+        "type": "bool",
+        "default": true
+      },
+      "reduce_flash": {
+        "type": "bool",
+        "default": false
+      },
+      "telegraph_bold": {
+        "type": "bool",
+        "default": false
+      },
+      "keys": {
+        "type": "keys",
+        "default": {}
+      }
+    },
+    "reduced_number_kinds": [
+      "crit",
+      "weak",
+      "heal",
+      "miss"
+    ],
+    "_reduced_number_kinds": "피해 숫자 '줄이기'일 때 보이는 종류 + 리더가 받은 피해",
+    "repeat_result_delay": 0.15,
+    "_repeat_result_delay": "반복 중 결과 연출 생략이면 카드 자동 선택까지 기다리는 초 (보통 0.6초)",
+    "telegraph_bold_mult": 2.0
+  },
+  "potion": {
+    "_설명": "포션 (기획서 9-5 키만 있고 수치는 없음 → 임시값). 층마다 per_floor개, 쓰면 쓴 캐릭터 최대 HP의 heal_ratio 회복. 자동 전투면 리더 HP가 auto_hp_below 아래일 때 자동으로 씀",
+    "per_floor": 3,
+    "heal_ratio": 0.35,
+    "cooldown": 2.0,
+    "auto_hp_below": 0.3
   },
   "difficulty": {
     "_설명": "난이도 3단계 (기획서 8장). 전투 배율·예고·광폭화·금화·카드 등급·조건 미달 패널티는 data/difficulty_combat.csv, 드래곤 도전 조건은 data/difficulty_dragon_requirements.csv. 여기는 표에 없는 값만.",

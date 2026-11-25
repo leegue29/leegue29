@@ -53,7 +53,15 @@ func _show_slots() -> void:
 		_box.add_child(UiKit.label("   " + tr("DIFF_DESC_%d" % d), 7, UiKit.DIM))
 		if first == null and not b.disabled:
 			first = b
+	_box.add_child(UiKit.button(tr("SET_TITLE"), _open_settings, Vector2(300, 18)))
 	first.grab_focus.call_deferred()
+
+
+func _open_settings() -> void:
+	var s: SettingsMenu = SettingsMenu.new()
+	add_child(s)
+	s.closed.connect(func() -> void:
+		get_tree().reload_current_scene())   # 언어가 바뀌었을 수 있으니 다시 그림
 
 
 func _pick_slot(d: int) -> void:

@@ -302,3 +302,74 @@ HARD_UNLOCKED,어려움 난이도가 열렸다!,Hard difficulty unlocked!,困难
 DIFF_DESC_0,스토리 중심: 적이 약하고 금화가 조금 적음,"Story focus: weaker foes, a little less gold",剧情向：敌人较弱，金币略少
 DIFF_DESC_1,기본 균형: 드래곤마다 조건을 채우려면 반복이 필요,Standard: each dragon asks for some grinding,标准：每条龙都需要反复挑战来满足条件
 DIFF_DESC_2,"적이 훨씬 강하고 금화가 많음, 시작 캐릭터 B등급","Much tougher foes, more gold, start at grade B",敌人强得多，金币更多，初始角色B级
+SET_TITLE,설정,Settings,设置
+SET_TAB_GAME,게임,Game,游戏
+SET_TAB_GRAPHICS,그래픽,Graphics,画面
+SET_TAB_SOUND,사운드,Sound,声音
+SET_TAB_CONTROLS,조작,Controls,操作
+SET_TAB_ACCESS,접근성,Accessibility,辅助功能
+SET_LANGUAGE,언어,Language,语言
+SET_LANGUAGE_KO,한국어,한국어,한국어
+SET_LANGUAGE_EN,English,English,English
+SET_LANGUAGE_ZH_CN,简体中文,简体中文,简体中文
+SET_DAMAGE_NUMBERS,피해 숫자,Damage numbers,伤害数字
+SET_DAMAGE_NUMBERS_ON,켜기,On,开启
+SET_DAMAGE_NUMBERS_REDUCED,줄이기,Reduced,精简
+SET_DAMAGE_NUMBERS_OFF,끄기,Off,关闭
+SET_SKIP_REPEAT_RESULTS,반복 중 결과 연출 생략,Skip results while repeating,重复时跳过结算演出
+SET_WINDOW_MODE,창 모드,Window mode,窗口模式
+SET_WINDOW_MODE_WINDOWED,창,Windowed,窗口
+SET_WINDOW_MODE_FULLSCREEN,전체 화면,Fullscreen,全屏
+SET_WINDOW_MODE_BORDERLESS,테두리 없는 창,Borderless,无边框窗口
+SET_WINDOW_SCALE,창 크기,Window size,窗口大小
+SET_WINDOW_SCALE_1,640×360,640×360,640×360
+SET_WINDOW_SCALE_2,1280×720,1280×720,1280×720
+SET_WINDOW_SCALE_3,1920×1080,1920×1080,1920×1080
+SET_WINDOW_SCALE_4,2560×1440,2560×1440,2560×1440
+SET_VSYNC,수직 동기화,V-Sync,垂直同步
+SET_FPS_LIMIT,프레임 제한,Frame limit,帧率上限
+SET_FPS_LIMIT_0,제한 없음,Unlimited,无限制
+SET_VOL_MASTER,전체 볼륨,Master volume,总音量
+SET_VOL_MUSIC,음악,Music,音乐
+SET_VOL_SFX,효과음,Sound effects,音效
+SET_VOL_VOICE,음성,Voice,语音
+SET_MUTE_UNFOCUSED,창을 내리면 소리 끄기,Mute in background,切到后台时静音
+SET_GUARD_TOGGLE,가드 토글 (누를 때마다 켜기·끄기),Toggle guard (press to switch),防御切换（按一下开关）
+SET_SCREEN_SHAKE,화면 흔들림,Screen shake,屏幕震动
+SET_REDUCE_FLASH,번쩍임 줄이기,Reduce flashing,减少闪烁
+SET_TELEGRAPH_BOLD,보스 공격 예고 강조,Bold boss attack warnings,强调首领攻击预警
+SET_PRESS_KEY,[새 키를 누르세요 · Esc 취소],[Press a new key · Esc to cancel],[请按新按键 · Esc取消]
+SET_RESET_KEYS,키 기본값으로 되돌리기,Reset keys to default,恢复默认按键
+SET_KEYS_RESET,키를 기본값으로 되돌렸어요,Keys reset to default,已恢复默认按键
+SET_KEY_SWAPPED,겹친 키는 %s와 서로 바꿨어요,Swapped keys with %s,已与 %s 交换按键
+SET_BACK,돌아가기,Back,返回
+SET_HELP,←→ 또는 누르기로 값 바꾸기 · Esc 닫기,←→ or press to change · Esc to close,←→或按下以更改 · Esc关闭
+ACTION_MOVE_LEFT,왼쪽 이동,Move left,向左移动
+ACTION_MOVE_RIGHT,오른쪽 이동,Move right,向右移动
+ACTION_MOVE_UP,안쪽 이동,Move up,向上移动
+ACTION_MOVE_DOWN,바깥쪽 이동,Move down,向下移动
+ACTION_ATTACK_LIGHT,약공격,Light attack,轻攻击
+ACTION_ATTACK_HEAVY,강공격,Heavy attack,重攻击
+ACTION_JUMP,점프,Jump,跳跃
+ACTION_DODGE,회피,Dodge,闪避
+ACTION_GUARD,가드,Guard,防御
+ACTION_SKILL_1,스킬 1,Skill 1,技能1
+ACTION_SKILL_2,스킬 2,Skill 2,技能2
+ACTION_SKILL_3,스킬 3,Skill 3,技能3
+ACTION_SKILL_4,스킬 4,Skill 4,技能4
+ACTION_ULTIMATE,필살기,Ultimate,必杀技
+ACTION_SWAP_NEXT,리더 교체 (다음),Next leader,切换队长（下一个）
+ACTION_SWAP_PREV,리더 교체 (이전),Previous leader,切换队长（上一个）
+ACTION_POTION,포션,Potion,药水
+ACTION_AUTO_TOGGLE,자동 전투,Auto battle,自动战斗
+ACTION_SPEED_TOGGLE,전투 속도,Battle speed,战斗速度
+ACTION_PAUSE,일시정지,Pause,暂停
+PAUSE_TITLE,일시정지,Paused,暂停
+PAUSE_RESUME,계속하기,Resume,继续
+PAUSE_SETTINGS,설정,Settings,设置
+PAUSE_LOBBY,로비로 돌아가기,Return to lobby,返回大厅
+PAUSE_TITLE_SCREEN,타이틀로,Back to title,返回标题
+PAUSE_CONFIRM,한 번 더 누르면 나가요,Press again to leave,再按一次退出
+PAUSE_LOSE_NOTE,이 층 진행은 사라져요 (전투 중에는 저장하지 않음),Progress on this floor will be lost,本层进度将会丢失（战斗中不存档）
+UI_POTION,%s 포션 ×%d,%s Potion ×%d,%s 药水 ×%d
+HINT_POTION,%s: 포션으로 HP 회복 (층마다 개수 제한),%s: drink a potion to heal (limited per floor),%s：喝药水回复HP（每层数量有限）

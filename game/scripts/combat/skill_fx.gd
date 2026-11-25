@@ -45,6 +45,11 @@ func deactivate() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 
 
+## 접근성 '보스 공격 예고 강조': 예고 선을 굵게
+static func _tele_width() -> float:
+	return float(DataDB.get_tuning()["settings"]["telegraph_bold_mult"]) if GameSettings.get_bool("telegraph_bold") else 1.0
+
+
 func is_finished() -> bool:
 	return _time >= life or (follow != null and not is_instance_valid(follow))
 
@@ -85,7 +90,7 @@ func _draw() -> void:
 				draw_polyline(points, c, 2.0 if kind == "bolt" else 4.0)
 		"telegraph":
 			var blink: float = 0.4 + 0.6 * absf(sin(_time * 12.0))
-			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(c, blink), 1.5)
+			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(c, blink), 1.5 * _tele_width())
 			draw_arc(Vector2.ZERO, radius * t, 0, TAU, 32, Color(c, 0.5), 1.0)
 		"orb":
 			draw_circle(Vector2(0, -40 + sin(_time * 4.0) * 3.0), 4.0, color)
@@ -96,7 +101,7 @@ func _draw() -> void:
 			else:
 				var blink: float = 0.15 + 0.2 * absf(sin(_time * 14.0))
 				draw_rect(rect, Color(color, blink))
-				draw_rect(rect, Color(color, 0.9), false, 1.0)
+				draw_rect(rect, Color(color, 0.9), false, 1.0 * _tele_width())
 				# 예고 시간이 줄어드는 것을 안쪽 막대로 보여 줌
 				var fill: Rect2 = rect
 				fill.size.x = rect.size.x * t

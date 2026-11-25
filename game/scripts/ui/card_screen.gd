@@ -73,7 +73,12 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 		# 자동 반복: 정한 순서로 골라 바로 넘어감 (기획서 3-5)
 		_info.text = tr("CARD_AUTO")
 		var order: String = auto_pick
-		get_tree().create_timer(0.6, true, false, true).timeout.connect(func() -> void:
+		# 설정 '반복 중 결과 연출 생략'이면 반복 도중에는 바로 넘어감
+		var wait: float = 0.6
+		var left: int = int(GameState.run.get("repeat_left", 1))
+		if GameSettings.get_bool("skip_repeat_results") and (left == 0 or left > 1):
+			wait = float(DataDB.get_tuning()["settings"]["repeat_result_delay"])
+		get_tree().create_timer(wait, true, false, true).timeout.connect(func() -> void:
 			var remaining: Array = []
 			for i: int in _cards.size():
 				remaining.append(i)

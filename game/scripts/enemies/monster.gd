@@ -683,4 +683,5 @@ func _animate(delta: float) -> void:
 	if is_stealthed():
 		tint.a = float(_cfg["stealth"].get("alpha", 0.3))
 	_sprite.position = pos.round()
-	_sprite.modulate = Color(2.5, 2.5, 2.5) if _flash > 0.0 else tint
+	var fl: float = 1.4 if GameSettings.get_bool("reduce_flash") else 2.5   # 접근성: 번쩍임 줄이기
+	_sprite.modulate = Color(fl, fl, fl) if _flash > 0.0 else tint

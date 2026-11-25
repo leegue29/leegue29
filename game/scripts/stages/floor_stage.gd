@@ -21,7 +21,7 @@ const HINT_KEYS: Dictionary = {
 	"HINT_COMBO": ["attack_light"], "HINT_HEAVY": ["attack_heavy"], "HINT_JUMP": ["jump", "attack_light"],
 	"HINT_DODGE": ["dodge"], "HINT_GUARD": ["guard"],
 	"HINT_SKILL": ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"], "HINT_SWAP": ["swap_next", "swap_prev"],
-	"HINT_SUPER_ARMOR": ["attack_heavy"], "HINT_ULT": ["ultimate"],
+	"HINT_SUPER_ARMOR": ["attack_heavy"], "HINT_ULT": ["ultimate"], "HINT_POTION": ["potion"],
 }
 
 @export var auto_waves: bool = true            # 테스트에서는 끄고 직접 몬스터를 놓음
@@ -33,6 +33,9 @@ const HINT_KEYS: Dictionary = {
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
 var incoming_damage_mult: float = 1.0          # 파티가 받는 피해 배율 (드래곤 도전 조건 미달, 기획서 3-6·8-2)
 var challenge: Dictionary = {}                 # 드래곤 층: DifficultyRules.penalty() 결과
+var potions_left: int = 0                      # 이번 층에 남은 포션 (tuning potion.per_floor)
+var _potion_ready_at: float = 0.0
+var _pause_menu: PauseMenu
 
 var party: Array[Player] = []
 var leader: Player
@@ -151,6 +154,8 @@ func _ready() -> void:
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
 	_setup_hints()
 	_setup_gimmick()
+	potions_left = int(_tuning["potion"]["per_floor"])
+	_hud.set_potions(potions_left)
 
 	_card_screen = CardScreen.new()
 	add_child(_card_screen)
@@ -517,6 +522,11 @@ func _process(delta: float) -> void:
 			_swap_leader(1)
 		elif Input.is_action_just_pressed("swap_prev"):
 			_swap_leader(-1)
+		if Input.is_action_just_pressed("potion") and not auto_battle:
+			use_potion(leader)
+		elif auto_battle and leader != null and not leader.is_dead \
+				and float(leader.hp) / float(leader.max_hp) < float(_tuning["potion"]["auto_hp_below"]):
+			use_potion(leader)
 	_update_hints(delta)
 
 	match phase:
@@ -552,7 +562,53 @@ func _boss_done_or_none() -> bool:
 	return boss != null and boss.is_dead
 
 
+## 포션 (기획서 9-5): 층마다 정해진 개수, 쓴 캐릭터의 최대 HP 비율만큼 회복. 돌려줌: 썼는지
+func use_potion(p: Player) -> bool:
+	var cfg: Dictionary = _tuning["potion"]
+	if p == null or p.is_dead or potions_left <= 0 or _game_time < _potion_ready_at or p.hp >= p.max_hp:
+		return false
+	potions_left -= 1
+	_potion_ready_at = _game_time + float(cfg["cooldown"])
+	p.heal(maxi(1, roundi(float(p.max_hp) * float(cfg["heal_ratio"]))))
+	spawn_fx({"kind": "ring", "pos": p.position, "radius": 26.0, "color": Color(0.5, 1, 0.6), "life": 0.4})
+	_hud.set_potions(potions_left)
+	print("[FloorStage] 포션 사용 (%s) 남은 %d" % [p.class_id, potions_left])
+	return true
+
+
+## 일시정지 (기획서 9-5 Esc): 싸우는 동안만. 카드·결과 화면에서는 열지 않음
+func open_pause() -> void:
+	if _pause_menu != null or phase not in [Phase.FIGHT, Phase.WAVE_BREAK, Phase.GO]:
+		return
+	_pause_menu = PauseMenu.new()
+	add_child(_pause_menu)
+	_pause_menu.closed.connect(func() -> void:
+		_pause_menu = null
+		_hud.refresh_keys())
+	_pause_menu.retreat.connect(_retreat)
+
+
+## 일시정지 메뉴에서 '로비로 돌아가기': 이 층 진행은 사라짐 (전투 중에는 저장하지 않으니 남는 것 없음)
+func _retreat(to_title: bool) -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	GameState.in_battle = false
+	GameState.run["repeat_left"] = 1   # 반복 멈춤 (0은 무한 반복)
+	print("[FloorStage] 후퇴 → %s" % ("타이틀" if to_title else "로비"))
+	if to_title:
+		get_tree().change_scene_to_file("res://scenes/ui/title.tscn")
+	elif GameState.has_profile():
+		get_tree().change_scene_to_file("res://scenes/ui/lobby.tscn")
+	else:
+		_goto_floor(floor_num)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not event.is_echo():
+		open_pause()
+		get_viewport().set_input_as_handled()
+		return
 	# 디버그: [ ] 로 이전·다음 층
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = (event as InputEventKey).physical_keycode
@@ -852,6 +908,13 @@ func _hitstop(seconds: float) -> void:
 
 ## kind: normal, crit, weak, player, heal, dot, miss
 func show_number(target: Node2D, amount: int, kind: String) -> void:
+	# 설정 '피해 숫자 표시': 끄기 / 줄이기(치명·약점·회복·빗나감과 리더가 받은 피해만)
+	match String(GameSettings.get_value("damage_numbers")):
+		"off":
+			return
+		"reduced":
+			if target != leader and not Array(_tuning["settings"]["reduced_number_kinds"]).has(kind):
+				return
 	var n: DamageNumber = _number_pool.acquire(true) as DamageNumber
 	var z_off: float = (target as BeltActor).z if target is BeltActor else 0.0
 	var top: float = 62.0
@@ -909,7 +972,8 @@ func _update_camera(delta: float) -> void:
 	if boss != null and boss.state != Monster.State.INACTIVE:
 		boss.position.x = clampf(boss.position.x, cam_x - VIEW_W / 2.0 + 40.0, cam_x + VIEW_W / 2.0 - 40.0)
 	if _shake > 0.0:
-		_camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round()
+		var amp: float = _shake if GameSettings.get_bool("screen_shake") else 0.0   # 접근성: 화면 흔들림 끄기
+		_camera.offset = Vector2(randf_range(-amp, amp), randf_range(-amp, amp)).round()
 		_shake = maxf(0.0, _shake - float(_feel["shake_decay"]) * delta)
 	else:
 		_camera.offset = Vector2.ZERO
