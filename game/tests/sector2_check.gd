@@ -1,6 +1,7 @@
 extends Node
 ## 섹터 2 점검 (7단계): 33층 분기 선택 → 저장 플래그, 39층 크라이오스가 '영주를 믿었을 때만' 영주를 부름,
-## 층 기믹(24층 빙판, 26층 눈사태, 32층 고드름, 37층 강풍, 22층 눈보라 화면).
+## 층 기믹(24층 빙판, 26층 눈사태, 32층 고드름, 37층 강풍, 22층 눈보라 화면),
+## 23층 용병 영입(영입·거절), 모닥불(곁에 서면 빙결 해제, 멀면 그대로).
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/sector2_check.tscn
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
@@ -19,7 +20,8 @@ func _ok(cond: bool, text: String) -> void:
 
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
-	_steps = [_branch_check, _lord_check, _gimmick_slippery, _gimmick_avalanche, _gimmick_icicles, _gimmick_wind, _gimmick_blizzard]
+	_steps = [_branch_check, _lord_check, _recruit_check, _recruit_decline, _campfire_check,
+			_gimmick_slippery, _gimmick_avalanche, _gimmick_icicles, _gimmick_wind, _gimmick_blizzard]
 	_next()
 
 
@@ -55,6 +57,72 @@ func _branch_check() -> void:
 	_ok(GameState.get_flag("lord_choice") == "trust", "영주를 믿음 → 플래그 trust")
 	_ok(not cs._cards.is_empty(), "선택한 뒤 카드 보상으로 넘어감")
 	_ok(GameState.is_cleared(33), "33층 클리어 기록")
+	_next()
+
+
+func _recruit_check() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var chars_before: int = GameState.profile["chars"].size()
+	_stage = _make_stage(23)
+	_stage._show_rewards()
+	var cs: CardScreen = _stage._card_screen
+	var recruits: Array = _stage._recruits
+	var classes: Dictionary = {}
+	for r: Dictionary in recruits:
+		classes[r["id"]] = true
+	_ok(cs._root.visible and cs._cards.is_empty() and recruits.size() == 3 and classes.size() == 3,
+			"23층 클리어 → 카드 전에 용병 3명(서로 다른 직업) 선택지")
+	_ok(String(recruits[0]["grade"]) == "B", "용병 등급 = 섹터 카드 등급 C + 1 = %s" % recruits[0]["grade"])
+	_stage._on_menu_chosen("recruit_1")
+	var got: Dictionary = GameState.profile["chars"][-1]
+	_ok(GameState.profile["chars"].size() == chars_before + 1 and got["id"] == recruits[1]["id"] and got["grade"] == recruits[1]["grade"],
+			"고른 용병(%s %s)이 캐릭터 목록에 들어옴" % [got["id"], got["grade"]])
+	_ok(not cs._cards.is_empty() and GameState.get_flag("recruit_f23") == "1", "그다음 카드 보상, 다시는 안 물어봄 (플래그)")
+	var again: FloorStage = _stage
+	_stage = null
+	again.queue_free()
+	_stage = _make_stage(23)
+	_stage._show_rewards()
+	_ok(not _stage._card_screen._cards.is_empty(), "두 번째 클리어는 바로 카드")
+	_next()
+
+
+func _recruit_decline() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var gold: int = int(GameState.profile["gold"])
+	_stage = _make_stage(23)
+	_stage._show_rewards()
+	_stage._on_menu_chosen("recruit_decline")
+	var want: int = int(DataDB.get_tuning()["floors"]["events"]["23"]["decline_gold"])
+	_ok(int(GameState.profile["gold"]) == gold + want and GameState.get_flag("recruit_f23") == "decline", "거절 → 사례금 금화 %d" % want)
+	_next()
+
+
+func _campfire_check() -> void:
+	GameState.profile = {}
+	_stage = _make_stage(21)
+	_ok(_stage._campfires.size() == 1, "21층 모닥불 1개")
+	var fire: Campfire = _stage._campfires[0]
+	var near: Player = _stage.party[0]
+	var far: Player = _stage.party[1]
+	near.position = fire.position + Vector2(10, 2)
+	far.position = fire.position + Vector2(200, 0)
+	for p: Player in [near, far]:
+		p.controls_enabled = false
+		p.status.apply("freeze", 5)
+	_stage._campfire_timer = 0.0
+	_stage._update_campfires(0.016)
+	_ok(not near.status.has("freeze") and far.status.has("freeze"), "모닥불 곁은 빙결 해제, 멀리 있으면 그대로 (%d스택)" % far.status.stacks("freeze"))
+	near.status.apply("freeze", 10)
+	_ok(near.status.has("frozen"), "10스택 → 얼어붙음")
+	_stage._campfire_timer = 0.0
+	_stage._update_campfires(0.016)
+	_ok(not near.status.has("frozen"), "모닥불이 얼어붙음도 풀어 줌")
+	var st22: FloorStage = _stage
+	_stage = null
+	st22.queue_free()
+	_stage = _make_stage(22)
+	_ok(_stage._campfires.is_empty(), "22층엔 모닥불 없음")
 	_next()
 
 

@@ -114,21 +114,24 @@ func _done() -> void:
 	finished.emit(_picked)
 
 
-## options: next / retry / lobby
-func show_menu(title: String, options: Array) -> void:
+## options: next / retry / lobby … (글은 MENU_<선택> 번역 키, labels에 있으면 그 글)
+func show_menu(title: String, options: Array, labels: Dictionary = {}) -> void:
 	_clear()
 	var v: VBoxContainer = UiKit.vbox(6)
-	v.position = Vector2(220, 110)
-	v.custom_minimum_size = Vector2(200, 0)
+	var w: float = 200.0 if labels.is_empty() else 300.0
+	v.position = Vector2((640.0 - w) / 2.0, 110)
+	v.custom_minimum_size = Vector2(w, 0)
 	_root.add_child(v)
 	var t: Label = UiKit.label(title, 12, UiKit.FOCUS)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = w
 	v.add_child(t)
 	var first: Button = null
 	for o: String in options:
-		var b: Button = UiKit.button(tr("MENU_" + o.to_upper()), func() -> void:
+		var b: Button = UiKit.button(String(labels.get(o, tr("MENU_" + o.to_upper()))), func() -> void:
 			_root.visible = false
-			menu_chosen.emit(o), Vector2(200, 20))
+			menu_chosen.emit(o), Vector2(w, 20))
 		v.add_child(b)
 		if first == null:
 			first = b

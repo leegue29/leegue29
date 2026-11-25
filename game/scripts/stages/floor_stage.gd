@@ -36,6 +36,10 @@ var challenge: Dictionary = {}                 # 드래곤 층: DifficultyRules.
 var potions_left: int = 0                      # 이번 층에 남은 포션 (tuning potion.per_floor)
 var _potion_ready_at: float = 0.0
 var _pause_menu: PauseMenu
+var _campfires: Array[Campfire] = []
+var _campfire_timer: float = 0.0
+var _campfire_hinted: bool = false
+var _recruits: Array = []          # 23층 용병 후보 [{id, grade}]
 
 var party: Array[Player] = []
 var leader: Player
@@ -154,6 +158,7 @@ func _ready() -> void:
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
 	_setup_hints()
 	_setup_gimmick()
+	_setup_campfires()
 	potions_left = int(_tuning["potion"]["per_floor"])
 	AudioBus.music("battle")
 	_hud.set_potions(potions_left)
@@ -644,6 +649,7 @@ func _goto_floor(n: int) -> void:
 func _physics_process(delta: float) -> void:
 	_game_time += delta
 	_update_gimmick(delta)
+	_update_campfires(delta)
 	# 예약된 일 처리 (게임 시간 기준이라 히트스톱·배속에 맞춰 늦춰짐)
 	if not _scheduled.is_empty():
 		var due: Array = []
@@ -799,6 +805,45 @@ func enemies_in_front(p: BeltActor, reach: float, include_close: bool = false) -
 
 
 ## 바닥 위 타원 범위 (깊이 방향은 납작하게)
+# ---------------------------------------------------------------- 모닥불 (빙결 해제)
+
+func _setup_campfires() -> void:
+	_campfires.clear()
+	var cfg: Dictionary = _tuning["floors"].get("campfire", {})
+	for e: Variant in _tuning["floors"].get("campfires", {}).get(str(floor_num), []):
+		var zone: int = int(e["zone"])
+		if zone >= _zones.size():
+			continue
+		var c: Campfire = Campfire.new()
+		c.radius = float(cfg.get("radius", 40.0))
+		c.position = Vector2(_zone_left(zone) + float(e["x"]), lerpf(band.x, band.y, float(e.get("depth", 0.4))))
+		_actors.add_child(c)
+		_campfires.append(c)
+	if not _campfires.is_empty():
+		print("[FloorStage] 모닥불 %d개" % _campfires.size())
+
+
+## 곁에 선 아군의 빙결·얼어붙음을 풀어 줌
+func _update_campfires(delta: float) -> void:
+	if _campfires.is_empty():
+		return
+	_campfire_timer -= delta
+	if _campfire_timer > 0.0:
+		return
+	_campfire_timer = float(_tuning["floors"].get("campfire", {}).get("tick", 0.25))
+	for c: Campfire in _campfires:
+		for a: Player in allies():
+			if not in_ellipse(a.position, c.position, c.radius):
+				continue
+			if a.status.has("freeze") or a.status.has("frozen"):
+				a.status.clear("freeze")
+				a.status.clear("frozen")
+				spawn_fx({"kind": "ring", "pos": a.position, "radius": 18.0, "color": Color(1, 0.6, 0.25), "life": 0.35})
+				if a == leader and not _campfire_hinted:
+					_campfire_hinted = true
+					_hud.show_hint(tr("CAMPFIRE_WARM"))
+
+
 func in_ellipse(point: Vector2, center: Vector2, radius: float) -> bool:
 	var dx: float = (point.x - center.x) / radius
 	var dy: float = (point.y - center.y) / maxf(radius * 0.45, depth_tolerance)
@@ -1012,6 +1057,11 @@ func _show_rewards() -> void:
 		_hud.show_banner(tr("BRANCH_F%d_DESC" % floor_num), 6.0)
 		_card_screen.show_menu(tr("BRANCH_F%d" % floor_num), opts)
 		return
+	# 이벤트 층 (23층 조난한 상단): 처음 깼을 때 용병 영입
+	var ev: Dictionary = _tuning["floors"].get("events", {}).get(str(floor_num), {})
+	if String(ev.get("kind", "")) == "recruit" and not GameState.has_flag(String(ev["flag"])):
+		_show_recruit(ev)
+		return
 	var uids: Array = []
 	for p: Player in party:
 		uids.append(p.member_uid)
@@ -1052,7 +1102,53 @@ func _end_repeat(reason: String) -> void:
 	GameState.run["auto"] = false
 
 
+## 용병 후보: 서로 다른 직업 choices명, 등급 = 섹터 카드 등급 + grade_step (카드 최고 등급까지)
+func make_recruits(ev: Dictionary) -> Array:
+	var classes: Array = Collection.class_ids().duplicate()
+	classes.shuffle()
+	var base: String = CardRewards.sector_grade(floor_num)
+	var grade: String = Grades.from_step(mini(Grades.step(base) + int(ev.get("grade_step", 1)), Grades.step(CardRewards.card_max(floor_num))))
+	var out: Array = []
+	for i: int in mini(int(ev.get("choices", 3)), classes.size()):
+		out.append({"id": classes[i], "grade": grade})
+	return out
+
+
+func _show_recruit(ev: Dictionary) -> void:
+	_recruits = make_recruits(ev)
+	var opts: Array = []
+	var labels: Dictionary = {}
+	for i: int in _recruits.size():
+		opts.append("recruit_%d" % i)
+		labels["recruit_%d" % i] = tr("RECRUIT_PICK") % [Collection.char_name(_recruits[i]["id"]), _recruits[i]["grade"]]
+	opts.append("recruit_decline")
+	labels["recruit_decline"] = tr("RECRUIT_DECLINE") % int(ev.get("decline_gold", 0))
+	_hud.show_banner(tr("RECRUIT_DESC"), 6.0)
+	_card_screen.show_menu(tr("RECRUIT_TITLE"), opts, labels)
+
+
+func _on_recruit(choice: String) -> void:
+	var ev: Dictionary = _tuning["floors"]["events"][str(floor_num)]
+	GameState.set_flag(String(ev["flag"]), choice.trim_prefix("recruit_"))
+	if choice == "recruit_decline":
+		var gold: int = int(ev.get("decline_gold", 0))
+		GameState.profile["gold"] = int(GameState.profile["gold"]) + gold
+		_hud.show_banner(tr("RECRUIT_GOLD") % gold, 3.0)
+		AudioBus.sfx("gold")
+		print("[FloorStage] 용병 거절 → 금화 %d" % gold)
+	else:
+		var r: Dictionary = _recruits[int(choice.trim_prefix("recruit_"))]
+		Collection.add_char(String(r["id"]), String(r["grade"]))
+		_hud.show_banner(tr("RECRUIT_JOINED") % Collection.char_name(r["id"]), 3.0)
+		AudioBus.sfx("level_up")
+		print("[FloorStage] 용병 영입: %s %s" % [r["id"], r["grade"]])
+	_show_rewards()
+
+
 func _on_menu_chosen(choice: String) -> void:
+	if choice.begins_with("recruit_"):
+		_on_recruit(choice)
+		return
 	if choice.begins_with("branch_"):
 		GameState.set_flag(String(plan["branch"]["flag"]), choice.trim_prefix("branch_"))
 		print("[FloorStage] 분기 선택: %s = %s" % [plan["branch"]["flag"], choice.trim_prefix("branch_")])

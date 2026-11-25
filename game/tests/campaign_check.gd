@@ -62,6 +62,12 @@ func _physics_process(_delta: float) -> void:
 					var best: int = CardRewards.auto_pick(cards, "character")
 					_stage._card_screen._on_card(best)
 					cards = cards.duplicate()
+			elif _waiting == "" and _stage._card_screen._root.visible and _stage._card_screen._buttons.is_empty():
+				# 카드 전 선택지 (33층 분기·23층 용병): 첫 번째를 고름
+				var b: Button = _first_button(_stage._card_screen._root)
+				if b != null:
+					print("[Campaign] %d층 선택지: %s" % [_floor, b.text])
+					b.pressed.emit()
 			elif _waiting == "menu":
 				_after_clear(true)
 			return
@@ -73,6 +79,16 @@ func _physics_process(_delta: float) -> void:
 		_after_clear(false)
 		return
 	_drive(_stage.leader)
+
+
+func _first_button(n: Node) -> Button:
+	for c: Node in n.get_children():
+		if c is Button:
+			return c
+		var b: Button = _first_button(c)
+		if b != null:
+			return b
+	return null
 
 
 func _after_clear(ok: bool) -> void:

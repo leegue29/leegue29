@@ -383,3 +383,11 @@ FUSION_PACKS,경험치팩,EXP packs,经验包
 PACK_SIZE_S,소,S,小
 PACK_SIZE_M,중,M,中
 PACK_SIZE_L,대,L,大
+HINT_CAMPFIRE,모닥불 곁에 서면 빙결이 풀린다,Stand by the campfire to thaw out Freeze,站在篝火旁可解除冰冻
+CAMPFIRE_WARM,모닥불에 몸을 녹였다,Warmed up by the campfire,在篝火旁取暖
+RECRUIT_TITLE,상단의 용병이 동행을 청한다. 한 명을 영입하자,The caravan's mercenaries offer to join. Recruit one,商队的佣兵请求同行。招募一人吧
+RECRUIT_DESC,영입한 용병은 캐릭터 목록에 들어온다,Recruited mercenaries join your roster,招募的佣兵会加入角色列表
+RECRUIT_PICK,%s  %s등급 영입,Recruit %s (grade %s),招募 %s（%s级）
+RECRUIT_DECLINE,거절하고 사례금 받기 (금화 %d),Decline and take a reward (%d gold),拒绝并领取酬金（金币 %d）
+RECRUIT_JOINED,%s 합류!,%s joined!,%s 加入了！
+RECRUIT_GOLD,사례금 금화 %d,Reward: %d gold,酬金 金币 %d
