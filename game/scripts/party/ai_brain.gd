@@ -94,7 +94,9 @@ func think(delta: float) -> Dictionary:
 			return out
 
 	# 자리 잡기 → 공격
-	var in_line: bool = absf(dy) <= 5.0
+	# 깊이 줄 맞춤: 자기 깊이 줄(_lane_offset)에 선 채로도 칠 수 있게 판정 허용 범위(depth_tolerance ±12) 안쪽이면 공격.
+	# 예전엔 ±5라서 거의 안 움직이는 큰 보스(드래곤) 앞에서 옆 줄 동료가 서 있기만 했음 (7-13)
+	var in_line: bool = absf(dy) <= float(_cfg.get("line_tolerance", 10))
 	var in_range: bool = absf(absf(dx) - want_dist) <= 14.0 or (not _ranged and absf(dx) <= want_dist + 10.0)
 	if in_line and in_range and not low:
 		if (me.facing > 0) != (dx > 0):
@@ -110,9 +112,10 @@ func think(delta: float) -> Dictionary:
 	return out
 
 
-## 동료끼리 겹치지 않게 깊이 방향으로 조금씩 비켜 섬
+## 동료끼리 겹치지 않게 깊이 방향으로 조금씩 비켜 섬 (tuning ai.lane_offsets, 공격 판정 깊이 범위 안쪽으로)
 func _lane_offset() -> float:
-	return float([0, -8, 8, -14, 14][me.party_index % 5])
+	var lanes: Array = _cfg.get("lane_offsets", [0])
+	return float(lanes[me.party_index % lanes.size()])
 
 
 func _follow_leader(out: Dictionary, stage: FloorStage) -> void:

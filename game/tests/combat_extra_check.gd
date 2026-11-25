@@ -21,6 +21,7 @@ func _ready() -> void:
 	_synergy()
 	_stage.free()
 	_parts()
+	_boss_balance()
 	print("[CombatExtra] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -173,3 +174,47 @@ func _parts() -> void:
 	st2.boss.spawn_boss("arachnes", Vector2(400, 290), 19)
 	_ok(st2.boss.parts.size() == 1, "드래곤 하위 보스(아라크네스)는 1곳")
 	st2.free()
+
+
+## 7-13: AI 동료가 깊이 줄에 선 채로 큰 보스를 치는지, 보스 화상·독 배율, 보스별 밸런스 배율
+func _boss_balance() -> void:
+	var st: FloorStage = _make_stage(20)
+	_stage = st
+	st.boss.spawn_boss("green_dragon", Vector2(400, 290), 20)
+	var b: Boss = st.boss
+	var ai_cfg: Dictionary = DataDB.get_tuning()["ai"]
+	var tol: float = float(ai_cfg["line_tolerance"])
+	var widest: float = 0.0
+	for v: Variant in ai_cfg["lane_offsets"]:
+		widest = maxf(widest, absf(float(v)))
+	_ok(widest + 3.0 <= tol and tol < float(DataDB.get_tuning().get("depth_tolerance", 12)),
+			"깊이 줄(최대 %.0f + 멈춤 오차 3) ≤ 공격 줄 맞춤 %.0f < 판정 범위" % [widest, tol])
+	# 가장 바깥 줄에 선 근접 동료도 거의 안 움직이는 보스를 침
+	var p: Player = null
+	for m: Player in st.party:
+		if m != st.leader and not m.brain._ranged:
+			p = m   # 근접 동료 (원거리는 멀리서 스킬 위주)
+	p.controls_enabled = true
+	p.position = b.position + Vector2(-26, -widest - 2.0)
+	p.set_facing(1)
+	p.brain._skill_timer = 99.0
+	var swings: int = 0
+	for i: int in 10:
+		p.brain._attack_timer = 0.0
+		if p.brain.think(0.1)["just"].has("attack_light"):
+			swings += 1
+	_ok(swings > 0, "옆 깊이 줄(%.0fpx)에 선 동료가 드래곤을 침 (%d/10)" % [widest + 2.0, swings])
+	# 보스 화상·독: 최대 HP % 피해에 boss_dot_mult
+	var mult: float = float(DataDB.get_tuning()["status"]["boss_dot_mult"])
+	b.hp = b.max_hp
+	b.invulnerable_until = 0.0
+	b._on_dot(1000, "burn")
+	_ok(b.max_hp - b.hp == roundi(1000.0 * mult), "보스 지속 피해 ×%.2f: 1000 → %d" % [mult, b.max_hp - b.hp])
+	b.hp = 5
+	b._on_dot(1000, "poison")
+	_ok(b.is_dead and b.state == Monster.State.DEAD, "지속 피해로 쓰러져도 보스 쓰러짐 처리(DEAD)")
+	var bal: Dictionary = DataDB.get_tuning()["balance"]
+	var want: float = float(bal["boss_category_attack_mult"]["dragon"]) * float(bal["boss_mult"]["green_dragon"].get("attack", 1.0))
+	_ok(is_equal_approx(b._balance_mult("attack"), want), "그린 드래곤 공격 배율 = 종류 × 보스별 (%.2f)" % want)
+	_stage = null
+	st.free()

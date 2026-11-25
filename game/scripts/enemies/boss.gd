@@ -62,11 +62,11 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	var hp_mult: float = DataDB.parse_multiplier(_rule("hp_mult"), 10.0)
 	var floors: Dictionary = DataDB.get_tuning()["floors"]
 	max_hp = roundi(Combat.monster_hp(float(floors["reference_base_hp"]), floor_num) * hp_mult * Combat.difficulty_mult("monster_hp")
-			* Combat.balance_hp_mult("boss", floor_num))   # 7-9 재조정 배율
+			* Combat.balance_hp_mult("boss", floor_num) 			* _balance_mult("hp"))   # 7-9 재조정 배율, 7-13 보스 종류·보스별
 	hp = max_hp
 	attack_power = Combat.monster_attack(float(DataDB.get_tuning()["monster_defaults"]["base_attack"]) * float(floors["boss_attack_mult"]), floor_num) \
 			* Combat.difficulty_mult("monster_attack") \
-			* float(DataDB.get_tuning()["balance"].get("boss_attack_by_difficulty", {}).get(str(int(GameState.difficulty)), 1.0))   # 7-11 난이도별 보스 보정
+			* float(DataDB.get_tuning()["balance"].get("boss_attack_by_difficulty", {}).get(str(int(GameState.difficulty)), 1.0)) 			* _balance_mult("attack")   # 7-11 난이도별, 7-13 보스 종류·보스별
 	defense = 0.0
 	phase_count = int(DataDB.parse_number_at(_rule("phases"), 0, 1))
 	_thresholds = _phase_thresholds(_rule("phases"), phase_count)
@@ -103,6 +103,14 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	_set_state(State.APPROACH)
 	print("[Boss] %s(%s) HP %d 공격 %.0f 페이즈 %d %s 예고 %.1f~%.1f초 약점 %s" % [
 		id, category, max_hp, attack_power, phase_count, str(_thresholds), _telegraph_range.x, _telegraph_range.y, weakness])
+
+
+## 7-13 밸런스 배율: tuning balance.boss_category_<hp|attack>_mult[종류] × balance.boss_mult[보스 id][hp|attack]
+func _balance_mult(key: String) -> float:
+	var bal: Dictionary = DataDB.get_tuning()["balance"]
+	var by_cat: float = float(bal.get("boss_category_%s_mult" % key, {}).get(category, 1.0))
+	var by_id: float = float(bal.get("boss_mult", {}).get(boss_id, {}).get(key, 1.0))
+	return by_cat * by_id
 
 
 func _rule(item: String) -> String:
@@ -463,6 +471,17 @@ func receive_hit(hit: Dictionary) -> void:
 		phase_changed.emit(phase)
 		AudioBus.sfx("boss_phase")
 		print("[Boss] 페이즈 %d" % (phase + 1))
+
+
+## 화상·독 지속 피해 (최대 HP %): 보스는 tuning status.boss_dot_mult만큼만 받고,
+## receive_hit을 거쳐 방어막·페이즈 전환·쓰러짐이 평소 공격과 같게 처리됨 (7-13)
+func _on_dot(amount: int, _kind: String) -> void:
+	if is_dead or state == State.INACTIVE:
+		return
+	var dmg: int = maxi(1, roundi(float(amount) * float(DataDB.get_tuning()["status"].get("boss_dot_mult", 1.0))))
+	var hit: Dictionary = {"damage": dmg, "stagger": 0.0}
+	receive_hit(hit)
+	stage.show_number(self, int(hit["damage"]), "dot")
 
 
 ## 부위에 피해 쌓기: back = 등 뒤에서 친 공격, air = 점프 공격(공중)이나 스킬
