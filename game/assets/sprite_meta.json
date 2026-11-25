@@ -1,0 +1,2729 @@
+{
+ "backgrounds/ch01/1sky": {
+  "size": [
+   1680,
+   360
+  ]
+ },
+ "backgrounds/ch01/2far": {
+  "size": [
+   1680,
+   360
+  ]
+ },
+ "backgrounds/ch01/3near": {
+  "size": [
+   1680,
+   360
+  ]
+ },
+ "backgrounds/ch01/4ground": {
+  "size": [
+   1680,
+   360
+  ]
+ },
+ "bosses/boss_black_dragon_1": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_black_dragon_2": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_demon_duke_azazel": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_glacier_golem_cryos": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_gold_dragon": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_green_dragon": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_lava_behemoth_magmadon": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_red_dragon": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_shadow_lich_belzebut": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_silver_dragon": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/boss_sun_avatar_solaris": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 24
+ },
+ "bosses/boss_wyvern_arachnes": {
+  "cell": 256,
+  "frames": 1,
+  "foot": [
+   128,
+   250
+  ],
+  "colors": 25
+ },
+ "bosses/elite_005F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_015F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_025F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 24
+ },
+ "bosses/elite_035F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_045F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_055F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_065F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_075F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 24
+ },
+ "bosses/elite_085F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_095F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_105F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/elite_115F": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/midboss_abyss_priest_malkor": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 24
+ },
+ "bosses/midboss_fallen_paladin_morgaz": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/midboss_fire_lord_ignis": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/midboss_frost_giant_ymir": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/midboss_goblin_warlord_grog": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "bosses/midboss_sky_guardian_aurelius": {
+  "cell": 160,
+  "frames": 1,
+  "foot": [
+   80,
+   154
+  ],
+  "colors": 25
+ },
+ "characters/acolyte/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 22,
+  "sprite_frames": "res://assets/characters/acolyte/acolyte_frames.tres"
+ },
+ "characters/acolyte/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/acolyte/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/acolyte/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/acolyte/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/acolyte/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/apprentice_mage/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/apprentice_mage/apprentice_mage_frames.tres"
+ },
+ "characters/apprentice_mage/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/apprentice_mage/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/apprentice_mage/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/apprentice_mage/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/apprentice_mage/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/dwarf/dwarf_frames.tres"
+ },
+ "characters/dwarf/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf_miner/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/dwarf_miner/dwarf_miner_frames.tres"
+ },
+ "characters/dwarf_miner/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf_miner/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf_miner/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf_miner/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/dwarf_miner/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/elf/elf_frames.tres"
+ },
+ "characters/elf/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf_scout/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/elf_scout/elf_scout_frames.tres"
+ },
+ "characters/elf_scout/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf_scout/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf_scout/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf_scout/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/elf_scout/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/fighter/fighter_frames.tres"
+ },
+ "characters/fighter/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/fighter/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/fighter/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/mage/mage_frames.tres"
+ },
+ "characters/mage/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/mage/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24,
+  "sprite_frames": "res://assets/characters/paladin/paladin_frames.tres"
+ },
+ "characters/paladin/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/paladin/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/pickpocket/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/pickpocket/pickpocket_frames.tres"
+ },
+ "characters/pickpocket/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/pickpocket/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/pickpocket/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/pickpocket/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/pickpocket/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/squire/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/squire/squire_frames.tres"
+ },
+ "characters/squire/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/squire/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/squire/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/squire/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/squire/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/thief/thief_frames.tres"
+ },
+ "characters/thief/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/thief/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/thief/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/thief/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/thief/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "items/icon_arcane_staff_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_arcane_staff_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_arcane_staff_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_arcane_staff_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_arcane_staff_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_arcane_staff_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_dual_daggers_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_dual_daggers_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_dual_daggers_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 11
+ },
+ "items/icon_dual_daggers_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 12
+ },
+ "items/icon_elven_blade_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_elven_blade_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_elven_blade_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_elven_blade_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_elven_blade_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_elven_blade_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_engraved_plate_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_great_axe_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_great_axe_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_great_axe_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_great_axe_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_great_axe_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_great_axe_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_holy_plate_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_holy_plate_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_longsword_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_longsword_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_longsword_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_longsword_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_longsword_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_longsword_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_mace_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_mace_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_mace_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_mace_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_mace_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_mace_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_plate_armor_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_plate_armor_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_plate_armor_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ranger_leather_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ring_dark": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_ring_fire": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_ring_holy": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 13
+ },
+ "items/icon_ring_ice": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 12
+ },
+ "items/icon_ring_lightning": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_ring_poison": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
+ "items/icon_shadow_leather_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_silk_robe_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "monsters/mob_001": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_002": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_003": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_004": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_005": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_006": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_007": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_008": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_009": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_010": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_011": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_012": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_013": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_014": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_015": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_016": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_017": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_018": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_019": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_020": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_021": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_022": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_023": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_024": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_025": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_026": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_027": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_028": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_029": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_030": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_031": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_032": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_033": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_034": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_035": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_036": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_037": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_038": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_039": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_040": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_041": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_042": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_043": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_044": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_045": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_046": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_047": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_048": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_049": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_050": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_051": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_052": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_053": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_054": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_055": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_056": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_057": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_058": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_059": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_060": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_061": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 20
+ },
+ "monsters/mob_062": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 22
+ },
+ "monsters/mob_063": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_064": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_065": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_066": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_067": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_068": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_069": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_070": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_071": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_072": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_073": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_074": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_075": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_076": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_077": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_078": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_079": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_080": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_081": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_082": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_083": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 23
+ },
+ "monsters/mob_084": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_085": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_086": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_087": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_088": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_089": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_090": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_091": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_092": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_093": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ },
+ "monsters/mob_094": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_095": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_096": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_097": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_098": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 24
+ },
+ "monsters/mob_099": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   90
+  ],
+  "colors": 25
+ },
+ "monsters/mob_100": {
+  "cell": 128,
+  "frames": 1,
+  "foot": [
+   64,
+   122
+  ],
+  "colors": 25
+ }
+}
