@@ -3,18 +3,21 @@ extends Node2D
 ## - 섹터 1 배경 4장 패럴랙스 (카메라가 천천히 오른쪽으로 감)
 ## - 파이터: 동작을 1.5초마다 바꿔 가며 재생
 ## - 몬스터 1종, 보스 1종: 발밑 원점 확인용
-## 방향키 좌우로 카메라를 직접 움직일 수 있음.
+## 방향키 좌우로 카메라를 직접 움직일 수 있음. Tab(swap_next)으로 챕터 배경 바꾸기.
 
 const META_PATH: String = "res://assets/sprite_meta.json"
-const BG_DIR: String = "res://assets/backgrounds/ch01/"
+const BG_DIR: String = "res://assets/backgrounds/ch%02d/"
 const BG_LAYERS: Array[String] = ["1sky", "2far", "3near", "4ground"]
 const BG_SCROLL: Array[float] = [0.1, 0.35, 0.65, 1.0]
 const FLOOR_Y: float = 300.0
 const AUTO_SCROLL_SPEED: float = 40.0
 const MANUAL_SCROLL_SPEED: float = 160.0
 const ANIM_SWITCH_SEC: float = 1.5
+const CHAPTER_COUNT: int = 12
 
 var _meta: Dictionary = {}
+var _chapter: int = 1
+var _bg_root: Node2D
 var _camera: Camera2D
 var _actors: Node2D
 var _fighter: AnimatedSprite2D
@@ -25,6 +28,8 @@ var _anim_timer: float = 0.0
 
 func _ready() -> void:
 	_meta = _load_meta()
+	_bg_root = Node2D.new()
+	add_child(_bg_root)
 	_build_background()
 	_camera = Camera2D.new()
 	_camera.position = Vector2(320, 180)
@@ -38,6 +43,12 @@ func _ready() -> void:
 	_anim_names = _fighter.sprite_frames.get_animation_names()
 	_play_anim(_anim_names.find("idle"))
 	print("[ArtTest] 동작 %d개: %s" % [_anim_names.size(), ", ".join(_anim_names)])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("swap_next"):
+		_chapter = _chapter % CHAPTER_COUNT + 1
+		_build_background()
 
 
 func _process(delta: float) -> void:
@@ -67,8 +78,12 @@ func _load_meta() -> Dictionary:
 
 
 func _build_background() -> void:
+	for child: Node in _bg_root.get_children():
+		child.queue_free()  # 확인용 씬이라 풀링 규칙 예외
+	var dir: String = BG_DIR % _chapter
+	print("[ArtTest] 배경: %s" % dir)
 	for i: int in BG_LAYERS.size():
-		var tex: Texture2D = load(BG_DIR + BG_LAYERS[i] + ".png")
+		var tex: Texture2D = load(dir + BG_LAYERS[i] + ".png")
 		var parallax: Parallax2D = Parallax2D.new()
 		parallax.scroll_scale = Vector2(BG_SCROLL[i], 1.0)
 		parallax.repeat_size = Vector2(tex.get_width(), 0)
@@ -77,7 +92,7 @@ func _build_background() -> void:
 		sprite.texture = tex
 		sprite.centered = false
 		parallax.add_child(sprite)
-		add_child(parallax)
+		_bg_root.add_child(parallax)
 
 
 ## 발밑 중앙이 노드 원점이 되도록 offset을 맞춤

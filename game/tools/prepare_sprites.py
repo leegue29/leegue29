@@ -312,7 +312,12 @@ def do_backgrounds() -> None:
             left = im.crop((0, 0, 1, im.height)).tobytes()
             right = im.crop((im.width - 1, 0, im.width, im.height)).tobytes()
             if left != right:
-                warn(f"좌우 끝이 이어지지 않을 수 있음: {f.name}")
+                # 섹터 1처럼 원본 + 좌우 뒤집은 원본을 이어 붙여 끝없이 이어지게 만듦
+                mirrored = Image.new("RGBA", (im.width * 2, im.height))
+                mirrored.paste(im, (0, 0))
+                mirrored.paste(im.transpose(Image.FLIP_LEFT_RIGHT), (im.width, 0))
+                im = mirrored
+                print(f"  · 좌우 이음매가 있어 거울 반복으로 {im.width}px로 만듦: {f.name}")
             dst = ASSETS / "backgrounds" / ch / f"{l}.png"
             dst.parent.mkdir(parents=True, exist_ok=True)
             im.save(dst, optimize=True)
