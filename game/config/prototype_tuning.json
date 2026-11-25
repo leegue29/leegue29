@@ -1680,6 +1680,7 @@
     "tick": 0.5
   },
   "bosses": {
+    "_parts": "부위 파괴 (기획서 6-1: 드래곤 하위 보스 1곳, 드래곤 날개·꼬리). rule: back = 등 뒤에서 친 공격, air = 점프 공격·스킬. 부위 HP = 최대 HP × hp_ratio, 부수면 seals 패턴이 봉인되고 그로기가 쌓임. 수치·봉인 패턴은 임시값",
     "_설명": "보스 (기획서 6-1~6-5). HP 배율·페이즈 수·예고 시간·그로기·광폭화는 data/boss_common_rules.csv. 여기는 그림·크기·패턴. 패턴 kind: combo(앞 연타), charge(돌진), summon(소환), breath(앞쪽 지속 피해), circle(주변 강타), hazard(바닥 장판), volley(투사체 부채꼴), dive(날아올라 내려찍기). 패턴 공통 옵션: status(맞으면 상태이상), cooldown(다시 쓰기까지 초), if_flag([저장 플래그 이름, 값] — 그 선택을 했을 때만 씀, 예: 33층에서 영주를 믿었으면 39층에 영주 합류). regen은 보스용 재생(원본 몬의 재생 대신 씀).",
     "queen_spider": {
       "floor": 5,
@@ -1866,6 +1867,7 @@
     "arachnes": {
       "floor": 19,
       "category": "dragon_sub",
+      "parts": [{"id": "abdomen", "rule": "back", "hp_ratio": 0.1, "seals": "volley"}],
       "texture": "res://assets/bosses/boss_wyvern_arachnes.png",
       "hurtbox": [
         110,
@@ -1943,6 +1945,7 @@
     "green_dragon": {
       "floor": 20,
       "category": "dragon",
+      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "hazard"}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
       "texture": "res://assets/bosses/boss_green_dragon.png",
       "hurtbox": [
         150,
@@ -2267,6 +2270,7 @@
     "cryos": {
       "floor": 39,
       "category": "dragon_sub",
+      "parts": [{"id": "core", "rule": "back", "hp_ratio": 0.1, "seals": "hazard"}],
       "texture": "res://assets/bosses/boss_glacier_golem_cryos.png",
       "hurtbox": [
         110,
@@ -2375,6 +2379,7 @@
     "silver_dragon": {
       "floor": 40,
       "category": "dragon",
+      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "dive"}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
       "texture": "res://assets/bosses/boss_silver_dragon.png",
       "hurtbox": [
         150,
@@ -2829,6 +2834,44 @@
     "telegraph_bold_mult": 2.0,
     "deck_defaults": {"window_mode": "fullscreen", "fps_limit": 60},
     "_deck_defaults": "스팀 덱(SteamDeck=1)에서 처음 켤 때의 기본값. 화면 1280×800은 aspect expand로 위아래가 20px씩 더 보임"
+  },
+  "passives": {
+    "_설명": "패시브 스킬 (기획서 1-6, 해금 Lv15, 직업 캐릭터만). 수치는 skills.csv 글을 그대로 옮김. guard_mp·crit_window는 기획서에 없는 임시값",
+    "fighter": {
+      "poise_mult": 1.2,
+      "low_hp_ratio": 0.5,
+      "low_hp_attack": 0.15
+    },
+    "paladin": {
+      "guard_mp": 4,
+      "holy_damage": 0.1
+    },
+    "elf": {
+      "evade_chance": 0.1,
+      "crit_after_dodge": true,
+      "crit_window": 3.0
+    },
+    "dwarf": {
+      "hp_mult": 1.15,
+      "poison_resist": 0.3
+    },
+    "mage": {
+      "mp_regen_mult": 1.5,
+      "cooldown_mult": 0.9
+    },
+    "thief": {
+      "backstab_damage": 0.3,
+      "speed_mult": 1.1
+    }
+  },
+  "synergy": {
+    "_설명": "직업 시너지 (기획서 2-7): 같은 직업(직업 캐릭터 + 하위 캐릭터)이 2명이면 그 직업 스킬 쿨타임 ×0.9, 3명 이상 ×0.8. 5명이 모두 다른 직업이면 받는 속성 피해 ×0.9",
+    "same_class_cooldown": {
+      "2": 0.9,
+      "3": 0.8
+    },
+    "all_different_count": 5,
+    "all_different_element_taken": 0.9
   },
   "audio": {
     "_설명": "소리 (임시: tools/make_placeholder_audio.py가 합성). sfx = 사건 이름 → {file, db(음량), gap(같은 소리 최소 간격 초)}, music = 곡 이름 → 파일. 진짜 소리가 생기면 file만 바꾸면 됨",

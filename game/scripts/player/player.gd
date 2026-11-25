@@ -41,6 +41,10 @@ var status: StatusEffects
 var skill_velocity: Vector2 = Vector2.ZERO
 var elemental_toggle: bool = false
 var grabbed: Monster = null
+var passive: Dictionary = {}      # 열린 패시브 (tuning passives[직업], 기획서 1-6) — 비면 없음
+var cooldown_mult: float = 1.0    # 스킬 쿨타임 배율 (패시브 마력 순환 × 직업 시너지)
+var element_taken_mult: float = 1.0  # 받는 속성 피해 배율 (시너지: 모두 다른 직업)
+var _crit_ready_until: float = -1.0  # 숲의 감각: 회피 뒤 이 시각까지 다음 공격 치명타
 var damage_dealt: int = 0         # 통계 (테스트·결과 화면용)
 var skills_cast: int = 0
 
@@ -119,6 +123,8 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 			skills[row["slot"]] = row
 			cooldowns[row["slot"]] = 0.0
 
+	_setup_passive(unlock_all)
+
 	status = StatusEffects.new()
 	status.dot_damage.connect(_on_dot)
 	var hurt: Array = _cfg["hurtbox"]
@@ -135,6 +141,62 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	print("[Party] %s(%s) %s Lv%d HP %d MP %d 물리 %.0f 마법 %.0f 신성 %.0f 방어 %.0f 강인도 %.0f 반지 %s 스킬 %s" % [
 		char_id, class_id, grade, level, max_hp, max_mp, stats["phys_attack"], stats["magic_attack"], stats["holy_attack"],
 		defense, poise, ring_element if ring_element != "" else "-", ", ".join(skills.keys())])
+
+
+## 패시브 (기획서 1-6): 직업 캐릭터가 해금 레벨(skills.csv passive 행, 15)에 닿으면 열림. 하위 캐릭터는 없음 (2-5)
+func _setup_passive(unlock_all: bool) -> void:
+	passive = {}
+	if is_sub:
+		return
+	for row: Dictionary in DataDB.get_table("skills"):
+		if row["class"] == class_id and row["slot"] == "passive" and (unlock_all or int(row["unlock_level"]) <= level):
+			passive = DataDB.get_tuning()["passives"].get(class_id, {})
+	if passive.is_empty():
+		return
+	max_hp = roundi(float(max_hp) * float(passive.get("hp_mult", 1.0)))
+	hp = max_hp
+	poise *= float(passive.get("poise_mult", 1.0))
+	_mp_regen *= float(passive.get("mp_regen_mult", 1.0))
+	_speed *= float(passive.get("speed_mult", 1.0))
+	cooldown_mult *= float(passive.get("cooldown_mult", 1.0))
+
+
+func has_passive() -> bool:
+	return not passive.is_empty()
+
+
+## 내가 때릴 때 피해 배율 (백전노장 HP 50% 이하 공격 +15%, 신앙의 방패 신성 +10%, 그림자 걸음 백어택 +30%)
+func passive_damage_mult(target: Node2D, element: String) -> float:
+	if passive.is_empty():
+		return 1.0
+	var m: float = 1.0
+	if passive.has("low_hp_attack") and float(hp) <= float(max_hp) * float(passive["low_hp_ratio"]):
+		m += float(passive["low_hp_attack"])
+	if passive.has("holy_damage") and element == "holy":
+		m += float(passive["holy_damage"])
+	if passive.has("backstab_damage") and target is BeltActor and is_behind(target as BeltActor):
+		m += float(passive["backstab_damage"])
+	return m
+
+
+## 대상의 등 뒤에 있는지 (대상이 보는 쪽의 반대편)
+func is_behind(target: BeltActor) -> bool:
+	return (position.x - target.position.x) * float(target.facing) < 0.0
+
+
+## 숲의 감각: 회피한 뒤 다음 공격 한 번은 치명타 (쓰면 사라짐)
+func consume_dodge_crit() -> bool:
+	if clock <= _crit_ready_until:
+		_crit_ready_until = -1.0
+		return true
+	return false
+
+
+## 상태이상 걸기 (강철 체질: 중독 저항)
+func try_apply_status(id: String, stacks: int) -> void:
+	if id == "poison" and randf() < float(passive.get("poison_resist", 0.0)):
+		return
+	status.apply(id, stacks)
 
 
 ## 스킬 계수 배율: 하위 캐릭터 70% (2-5), 등급 보너스 (2-1: A 4번째 스킬 +15%, SS 필살기 +30%, SSS 전 스킬 +15%)
@@ -498,6 +560,8 @@ func _start_dodge(input: Vector2) -> void:
 	_attack_name = ""
 	_combo_queued = ""
 	_sound("dodge")
+	if passive.get("crit_after_dodge", false):
+		_crit_ready_until = clock + float(passive.get("crit_window", 3.0))
 	_set_state(State.DODGE)
 	_play("dodge")
 
@@ -528,7 +592,7 @@ func try_skill(slot: String) -> bool:
 		ult = 0.0
 	else:
 		mp -= float(row.get("mp", 0))
-		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0)
+		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0) * cooldown_mult
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""
@@ -631,6 +695,11 @@ func _release_grab() -> void:
 func receive_hit(hit: Dictionary) -> void:
 	if is_invulnerable() or state == State.VICTORY:
 		return
+	# 숲의 감각: 적 공격을 일정 확률로 흘림 (지형 피해는 못 피함)
+	if hit.get("attacker", null) != null and randf() < float(passive.get("evade_chance", 0.0)):
+		hit["evaded"] = true
+		stage.show_number(self, 0, "miss")
+		return
 	var from_front: bool = signf(float(hit["from_x"]) - position.x) == float(facing) or float(hit["from_x"]) == position.x
 	var attacker: Node2D = hit.get("attacker", null)
 	# 반격 자세 (패리 카운터·이지스 리플렉트)
@@ -650,6 +719,8 @@ func receive_hit(hit: Dictionary) -> void:
 		_velocity = Vector2(float(hit.get("knockback", 0.0)) * 0.3, 0)
 		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(10 * facing, 0), "radius": 10.0, "color": Color(0.7, 0.85, 1), "life": 0.15})
 		_sound("guard")
+		if passive.has("guard_mp"):
+			mp = minf(float(max_mp), mp + float(passive["guard_mp"]))   # 신앙의 방패: 가드하면 MP 회복
 		if guard_gauge <= 0.0:
 			guard_gauge = 0.0
 			_sound("guard_break")

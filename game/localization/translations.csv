@@ -391,3 +391,27 @@ RECRUIT_PICK,%s  %s등급 영입,Recruit %s (grade %s),招募 %s（%s级）
 RECRUIT_DECLINE,거절하고 사례금 받기 (금화 %d),Decline and take a reward (%d gold),拒绝并领取酬金（金币 %d）
 RECRUIT_JOINED,%s 합류!,%s joined!,%s 加入了！
 RECRUIT_GOLD,사례금 금화 %d,Reward: %d gold,酬金 金币 %d
+PART_WING,날개,Wing,翅膀
+PART_TAIL,꼬리,Tail,尾巴
+PART_ABDOMEN,복부,Abdomen,腹部
+PART_CORE,얼음 핵,Ice core,冰核
+PART_BROKEN,%s 파괴! 패턴 하나가 봉인됐다,%s broken! One attack is sealed,%s 被破坏！封印了一个招式
+PART_HINT,"부위 파괴: 날개는 점프 공격·스킬, 꼬리·약점은 등 뒤에서","Part break: hit wings with jump attacks or skills, tails and weak spots from behind",部位破坏：翅膀用跳跃攻击或技能，尾巴和弱点从背后攻击
+SYNERGY_TITLE,시너지,Synergy,协同
+SYNERGY_CLASS,%s ×%d: 스킬 쿨타임 -%d%%,%s ×%d: skill cooldown -%d%%,%s ×%d：技能冷却 -%d%%
+SYNERGY_ALL,모두 다른 직업: 받는 속성 피해 -%d%%,All different classes: elemental damage taken -%d%%,职业各不相同：受到属性伤害 -%d%%
+UI_EVADE,회피,EVADE,闪避
+SKILL_VETERAN,백전노장,Battle-Hardened,百战老将
+SKILL_SHIELD_OF_FAITH,신앙의 방패,Shield of Faith,信仰之盾
+SKILL_FOREST_SENSE,숲의 감각,Forest Sense,森林感知
+SKILL_IRON_BODY,강철 체질,Iron Constitution,钢铁体质
+SKILL_MANA_FLOW,마력 순환,Mana Flow,魔力循环
+SKILL_SHADOW_WALK,그림자 걸음,Shadow Step,暗影步
+PASSIVE_DESC_VETERAN,"강인도 +20%, HP 50% 이하일 때 공격 +15%","Poise +20%, +15% attack below 50% HP",韧性+20%，HP低于50%时攻击+15%
+PASSIVE_DESC_SHIELD_OF_FAITH,"가드하면 MP 회복, 신성 피해 +10%","Guarding restores MP, holy damage +10%",防御时回复MP，神圣伤害+10%
+PASSIVE_DESC_FOREST_SENSE,"적 공격 10% 회피, 회피 뒤 다음 공격 치명타","Evade 10% of attacks, next hit after a dodge crits",10%几率闪避攻击，闪避后下一击必定暴击
+PASSIVE_DESC_IRON_BODY,"HP +15%, 중독 저항 +30%","HP +15%, poison resistance +30%",HP+15%，中毒抗性+30%
+PASSIVE_DESC_MANA_FLOW,"MP 재생 +50%, 쿨타임 -10%","MP regen +50%, cooldowns -10%",MP回复+50%，冷却-10%
+PASSIVE_DESC_SHADOW_WALK,"백어택 피해 +30%, 이동 +10%","Back attack damage +30%, move speed +10%",背后攻击伤害+30%，移动+10%
+CHAR_PASSIVE,패시브 %s: %s,Passive %s: %s,被动 %s：%s
+CHAR_PASSIVE_LOCKED,(Lv%d에 열림),(unlocks at Lv%d),（Lv%d解锁）

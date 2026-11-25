@@ -155,6 +155,15 @@ func _build_sortie() -> void:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			mid.add_child(b)
 		mid.add_child(UiKit.label(tr("SORTIE_HINT"), 7, UiKit.DIM))
+		# 직업 시너지 (기획서 2-7)
+		var classes: Array = []
+		for uid: Variant in roster:
+			classes.append(Collection.class_of(Collection.char_by_uid(int(uid))["id"]))
+		var syn: Dictionary = Synergy.compute(classes)
+		if not syn["lines"].is_empty():
+			mid.add_child(UiKit.label(tr("SYNERGY_TITLE"), 8, UiKit.FOCUS))
+			for line: String in syn["lines"]:
+				mid.add_child(UiKit.label("· " + line, 7, Color(0.6, 1, 0.7)))
 	# 층 정보·설정·출진
 	var right: VBoxContainer = UiKit.vbox(3)
 	right.custom_minimum_size = Vector2(190, 0)
@@ -395,6 +404,19 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	info.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(c["level"]), Grades.level_cap(c["grade"])], 8))
 	info.add_child(UiKit.bar(float(c["exp"]) / float(Collection.level_need(int(c["level"]))), 120, Color(0.4, 0.8, 1)))
 	info.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(c["fusion"]) * 100.0), 8, UiKit.DIM))
+	# 패시브 (기획서 1-6): 직업 캐릭터만, 해금 레벨 전엔 잠김 표시
+	if not Collection.is_sub(c["id"]):
+		for row: Dictionary in DataDB.get_table("skills"):
+			if row["class"] == c["id"] and row["slot"] == "passive":
+				var pid: String = String(row["id"]).to_upper()
+				var text: String = tr("CHAR_PASSIVE") % [tr("SKILL_" + pid), tr("PASSIVE_DESC_" + pid)]
+				var open: bool = int(c["level"]) >= int(row["unlock_level"])
+				if not open:
+					text += " " + tr("CHAR_PASSIVE_LOCKED") % int(row["unlock_level"])
+				var pl: Label = UiKit.label(text, 7, Color(0.6, 1, 0.7) if open else UiKit.DIM)
+				pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				pl.custom_minimum_size.x = 230
+				info.add_child(pl)
 	var build: Dictionary = Collection.member_build(c)
 	var s: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", build["class"]), build)
 	box.add_child(UiKit.label(tr("CHAR_STATS") % [int(s["max_hp"]), int(s["max_mp"]), roundi(s["phys_attack"]),

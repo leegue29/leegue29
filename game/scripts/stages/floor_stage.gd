@@ -128,6 +128,7 @@ func _ready() -> void:
 		p.died.connect(_on_member_died)
 		party.append(p)
 	_set_leader(party[0])
+	_apply_synergy()
 
 	# 오브젝트 풀: 층에 들어갈 때 미리 만들어 둠 (기획서 9-4)
 	var make_monster: Callable = func() -> Node:
@@ -484,8 +485,30 @@ func _start_boss() -> void:
 	_hud.set_boss(boss, tr("BOSS_" + String(plan["boss_id"]).to_upper()))
 	AudioBus.music("boss")
 	AudioBus.sfx("boss_phase")
+	if not boss.parts.is_empty():
+		_hud.show_hint(tr("PART_HINT"))
 	_hud.set_wave(_zone + 1, _zones.size(), 1, 1)
 	add_shake(5.0)
+
+
+## 보스 부위가 부서짐 (Boss._break_part가 부름)
+func on_part_broken(_b: Boss, pt: Dictionary) -> void:
+	_hud.show_banner(tr("PART_BROKEN") % tr("PART_" + String(pt["id"]).to_upper()), 3.0)
+	AudioBus.sfx("guard_break")
+	_hitstop(0.12)
+
+
+## 직업 시너지 (기획서 2-7): 같은 직업 수만큼 그 직업 쿨타임 감소, 모두 다르면 속성 피해 감소
+func _apply_synergy() -> void:
+	var classes: Array = []
+	for p: Player in party:
+		classes.append(p.class_id)
+	var syn: Dictionary = Synergy.compute(classes)
+	for p: Player in party:
+		p.cooldown_mult *= float(syn["cooldown"].get(p.class_id, 1.0))
+		p.element_taken_mult = float(syn["element_taken"])
+	if not syn["lines"].is_empty():
+		print("[FloorStage] 시너지: %s" % ", ".join(syn["lines"]))
 
 
 ## 드래곤 도전 조건 (기획서 3-6, 8-3): 출진한 파티로 확인하고 미달이면 보호막·받는 피해 증가
@@ -890,11 +913,12 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	if p.has("bonus_vs") and String(p["bonus_vs"]) in m.element.split("|"):
 		emult *= float(p.get("bonus", 1.5))
 	emult *= m.status.consume_freeze_bonus()
-	var crit: bool = bool(p.get("crit", false)) or Combat.roll_crit(atk_member.stats["crit_rate"])
+	emult *= atk_member.passive_damage_mult(m, element)   # 패시브 (기획서 1-6)
+	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.stats["crit_rate"])
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
 	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense, emult, Combat.CRIT_MULT if crit else 1.0)
 	var hit: Dictionary = {
-		"damage": dmg, "crit": crit, "element": element, "from_x": attacker.position.x, "attacker": attacker,
+		"damage": dmg, "crit": crit, "element": element, "from_x": attacker.position.x, "attacker": attacker, "skill": p.get("skill", ""),
 		"knockback": float(p.get("knockback", 0.0)), "knockdown": p.get("knockdown", false),
 		"launch": p.get("launch", false), "stagger": float(p.get("stagger", 20)),
 	}
@@ -931,7 +955,8 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 	if randf() < m.status.miss_chance():
 		show_number(p, 0, "miss")
 		return
-	var dmg: int = roundi(float(Combat.calc_damage(m.attack_value(), coef, p.effective_defense())) * incoming_damage_mult)
+	var taken: float = incoming_damage_mult * (p.element_taken_mult if m.element != "physical" else 1.0)   # 시너지: 속성 피해 감소
+	var dmg: int = roundi(float(Combat.calc_damage(m.attack_value(), coef, p.effective_defense())) * taken)
 	var hit: Dictionary = {"damage": dmg, "element": m.element, "from_x": source.position.x, "attacker": source,
 			"knockback": float(opts.get("knockback", 0.0)), "knockdown": opts.get("knockdown", false),
 			"stagger": 0.0 if opts.get("no_flinch", false) else float(opts.get("stagger", 20.0))}
@@ -939,7 +964,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 	p.receive_hit(hit)
 	var st: Array = opts.get("status", [])
 	if st.size() >= 2 and p.hp < hp_before and not p.is_dead:
-		p.status.apply(st[0], int(st[1]))
+		p.try_apply_status(st[0], int(st[1]))
 	if p == leader and p.hp < hp_before:
 		_hitstop(0.04)
 		_shake = maxf(_shake, 2.0)

@@ -8,7 +8,8 @@ extends Monster
 ## 패턴의 if_flag = [플래그, 값]이면 그 선택을 한 저장 데이터에서만 씀 (39층 배신한 영주).
 ## 난이도 (8-2): 예고 시간 ± (difficulty_combat boss_telegraph), 드래곤 광폭화 시간 (dragon_enrage).
 ## 드래곤 도전 조건 미달 (3-6): shield_active면 '속성 보호막'으로 받는 피해가 줄어듦 (FloorStage가 켬).
-## 부위 파괴는 아직 없음.
+## 부위 파괴 (6-1): bosses[id].parts. 등 뒤(back)·점프 공격/스킬(air)로 친 피해가 부위에 쌓이고,
+## 부수면 그 부위의 패턴(seals)이 봉인되고 그로기가 쌓임.
 
 ## 원본 몬스터에서 물려받지 않는 특성 (보스는 자기 규칙을 씀)
 const DROP_TRAITS: Array[String] = ["regen", "stealth", "dormant", "death_blast", "berserk", "buff", "front_guard",
@@ -24,6 +25,8 @@ var groggy: float = 0.0
 var groggy_max: float = 300.0
 var enraged: bool = false
 var shield_active: bool = false
+var parts: Array = []             # [{id, rule, hp, max_hp, seals, broken}]
+var _sealed: Dictionary = {}      # 봉인된 패턴 kind
 
 var _bcfg: Dictionary = {}
 var _thresholds: Array[float] = []
@@ -75,6 +78,12 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	var tel_add: float = DifficultyRules.telegraph_offset()
 	_telegraph_range = Vector2(maxf(0.3, _telegraph_range.x + tel_add), maxf(0.3, _telegraph_range.y + tel_add))
 	shield_active = false
+	parts = []
+	_sealed = {}
+	for pc: Dictionary in _bcfg.get("parts", []):
+		var php: float = float(max_hp) * float(pc.get("hp_ratio", 0.1))
+		parts.append({"id": String(pc["id"]), "rule": String(pc.get("rule", "back")), "hp": php, "max_hp": php,
+				"seals": String(pc.get("seals", "")), "broken": false})
 	groggy_max = float(_bcfg.get("groggy", 300))
 
 	# 속성·약점: 정예는 원본 몬, 나머지는 보스 표
@@ -214,6 +223,8 @@ func _pick_pattern() -> void:
 			continue
 		if p.has("if_flag") and GameState.get_flag(String(p["if_flag"][0])) != String(p["if_flag"][1]):
 			continue
+		if _sealed.has(String(p.get("kind", ""))):
+			continue   # 부위 파괴로 봉인된 패턴
 		options.append(p)
 		total += float(p.get("weight", 1))
 	var roll: float = randf() * total
@@ -416,6 +427,7 @@ func receive_hit(hit: Dictionary) -> void:
 		if randf() < 0.25:
 			stage.spawn_fx({"kind": "ring", "pos": position + Vector2(0, -40), "radius": 50.0, "color": Color(0.6, 0.8, 1, 0.8), "life": 0.25})
 	hp = maxi(0, hp - dmg)
+	_damage_parts(hit, dmg)
 	_flash = 0.08
 	if _cfg.has("regen") and String(hit.get("element", "physical")) == String(_cfg["regen"].get("block_element", "fire")):
 		_regen_block_until = clock + float(_cfg["regen"].get("block_time", 4.0))
@@ -451,6 +463,46 @@ func receive_hit(hit: Dictionary) -> void:
 		phase_changed.emit(phase)
 		AudioBus.sfx("boss_phase")
 		print("[Boss] 페이즈 %d" % (phase + 1))
+
+
+## 부위에 피해 쌓기: back = 등 뒤에서 친 공격, air = 점프 공격(공중)이나 스킬
+func _damage_parts(hit: Dictionary, dmg: int) -> void:
+	var attacker: BeltActor = hit.get("attacker", null) as BeltActor
+	if attacker == null or parts.is_empty() or is_dead:
+		return
+	var behind: bool = (attacker.position.x - position.x) * float(facing) < 0.0
+	var air: bool = attacker.z > 4.0 or String(hit.get("skill", "")) != ""
+	for pt: Dictionary in parts:
+		if pt["broken"]:
+			continue
+		if (pt["rule"] == "back" and behind) or (pt["rule"] == "air" and air):
+			pt["hp"] = float(pt["hp"]) - float(dmg)
+			if float(pt["hp"]) <= 0.0:
+				_break_part(pt)
+			return   # 한 번에 한 부위만
+
+
+func _break_part(pt: Dictionary) -> void:
+	pt["broken"] = true
+	pt["hp"] = 0.0
+	if String(pt["seals"]) != "":
+		_sealed[String(pt["seals"])] = true
+	if state != State.DOWN:
+		groggy = minf(groggy_max - 1.0, groggy + groggy_max * 0.5)
+	if String(_pattern.get("kind", "")) == String(pt["seals"]) and state == State.APPROACH:
+		_pick_pattern()
+	stage.spawn_fx({"kind": "burst", "pos": position + Vector2(0, -50), "radius": 50.0, "color": Color(1, 0.9, 0.5), "life": 0.5})
+	stage.add_shake(5.0)
+	stage.on_part_broken(self, pt)
+	print("[Boss] 부위 파괴: %s → %s 봉인" % [pt["id"], pt["seals"]])
+
+
+func parts_text() -> String:
+	var out: PackedStringArray = []
+	for pt: Dictionary in parts:
+		var name: String = TranslationServer.translate("PART_" + String(pt["id"]).to_upper())
+		out.append(name + (" ✓" if pt["broken"] else " %d%%" % ceili(100.0 * float(pt["hp"]) / maxf(1.0, float(pt["max_hp"])))))
+	return "  ".join(out)
 
 
 func _animate(delta: float) -> void:
