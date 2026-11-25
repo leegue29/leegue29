@@ -5,6 +5,9 @@ extends Node
 
 enum Difficulty { EASY, NORMAL, HARD }
 
+## 마지막으로 쓴 입력 기기가 바뀜 (keyboard / xbox / playstation / deck) → 화면의 버튼 이름을 다시 씀
+signal input_device_changed(device: String)
+
 const PROFILE_VERSION: int = 1
 
 var difficulty: Difficulty = Difficulty.NORMAL
@@ -15,7 +18,13 @@ var run: Dictionary = {"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # 일시정지 중에도 입력 기기를 알아챔
 	print("[GameState] 준비됨")
+
+
+func _input(event: InputEvent) -> void:
+	if GameInput.note_event(event):
+		input_device_changed.emit(GameInput.device)
 
 
 func has_profile() -> bool:

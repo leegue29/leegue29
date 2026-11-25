@@ -14,7 +14,9 @@ func _ready() -> void:
 	GameState.in_battle = false
 	var bg: TextureRect = TextureRect.new()
 	bg.texture = load("res://assets/backgrounds/ch01/1sky.png")
-	bg.position = Vector2(0, 0)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # 16:10·21:9에서도 빈칸 없이
 	add_child(bg)
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.45)

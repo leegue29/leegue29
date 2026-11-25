@@ -2,6 +2,7 @@ class_name SettingsMenu
 extends CanvasLayer
 ## 설정 화면 (기획서 9-5). 타이틀·로비·일시정지 어디서나 띄움. 닫으면 계정 데이터에 저장.
 ## 항목을 누르거나 ←/→로 값을 바꿈. 조작 탭: 동작을 누른 뒤 새 키를 누르면 바뀜(Esc는 취소, 겹치면 서로 바꿈).
+## 조작 탭 위쪽 '바꿀 기기'로 키보드 / 컨트롤러를 고름 (처음 값은 마지막으로 쓴 기기).
 ## 일시정지 중에도 움직이도록 process_mode = ALWAYS.
 
 signal closed
@@ -15,6 +16,7 @@ var _tab: String = "game"
 var _waiting_action: String = ""
 var _msg: Label
 var _focus_id: String = ""
+var _pad_mode: bool = GameInput.using_pad()
 
 
 func _ready() -> void:
@@ -68,9 +70,23 @@ func _build() -> void:
 			if id == _focus_id:
 				focus_btn = b
 	if _tab == "controls":
-		for a: String in GameSettings.REBINDABLE:
-			var text: String = "%s    %s" % [tr("ACTION_" + a.to_upper()),
-					tr("SET_PRESS_KEY") if a == _waiting_action else GameSettings.key_label(GameSettings.key_of(a))]
+		var dev: Button = UiKit.button("%s    %s" % [tr("SET_REBIND_DEVICE"), tr("SET_DEVICE_PAD" if _pad_mode else "SET_DEVICE_KEYBOARD")],
+				func() -> void:
+					_pad_mode = not _pad_mode
+					_waiting_action = ""
+					_focus_id = "device"
+					_build(), Vector2(W - 20, 16))
+		dev.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(dev)
+		if _focus_id == "device":
+			focus_btn = dev
+		var pad_dev: String = GameInput.device if GameInput.using_pad() else "xbox"
+		if _pad_mode:
+			list.add_child(UiKit.label(tr("SET_PAD_COMBO_HELP") % [GameInput.pad_name("skill_modifier", pad_dev),
+					GameInput.prompt("skill_1", pad_dev), GameInput.prompt("ultimate", pad_dev)], 7, UiKit.DIM))
+		for a: String in (GameSettings.PAD_REBINDABLE if _pad_mode else GameSettings.REBINDABLE):
+			var current: String = GameInput.pad_label(GameSettings.pad_of(a), pad_dev) if _pad_mode else GameSettings.key_label(GameSettings.key_of(a))
+			var text: String = "%s    %s" % [tr("ACTION_" + a.to_upper()), tr("SET_PRESS_KEY") if a == _waiting_action else current]
 			var b: Button = UiKit.button(text, _start_rebind.bind(a), Vector2(W - 20, 15))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			list.add_child(b)
@@ -136,17 +152,22 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# 키 바꾸기 대기 중: 다음 키보드 키를 그 동작에 줌 (Esc = 취소)
-	if _waiting_action == "" or not (event is InputEventKey) or not event.pressed or event.is_echo():
+	# 키 바꾸기 대기 중: 다음 키(또는 컨트롤러 버튼)를 그 동작에 줌 (키보드 Esc = 취소)
+	if _waiting_action == "":
+		return
+	var is_esc: bool = event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE
+	var pad: Dictionary = GameSettings.pad_from_event(event) if _pad_mode else {}
+	var key_ok: bool = not _pad_mode and event is InputEventKey and event.pressed and not event.is_echo()
+	if not is_esc and pad.is_empty() and not key_ok:
 		return
 	get_viewport().set_input_as_handled()
-	var code: int = int((event as InputEventKey).physical_keycode)
 	var action: String = _waiting_action
 	_waiting_action = ""
-	if code == KEY_ESCAPE:
+	if is_esc:
 		_build()
 		return
-	var swapped: String = GameSettings.bind_key(action, code)
+	var swapped: String = GameSettings.bind_pad(action, pad) if _pad_mode \
+			else GameSettings.bind_key(action, int((event as InputEventKey).physical_keycode))
 	_build()
 	if swapped != "":
 		_msg_text(tr("SET_KEY_SWAPPED") % tr("ACTION_" + swapped.to_upper()))

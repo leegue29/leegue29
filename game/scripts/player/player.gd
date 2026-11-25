@@ -169,7 +169,7 @@ func _human_intent() -> Dictionary:
 	var just: Dictionary = {}
 	if controls_enabled:
 		for a: String in ACTIONS:
-			if Input.is_action_just_pressed(a):
+			if GameInput.just(a):   # 컨트롤러 LB 조합 = 스킬·필살기
 				just[a] = true
 	return {
 		"move": Input.get_vector("move_left", "move_right", "move_up", "move_down") if controls_enabled else Vector2.ZERO,

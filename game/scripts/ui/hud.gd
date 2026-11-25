@@ -7,6 +7,7 @@ extends CanvasLayer
 ## - 위쪽 가운데: 보스 이름·HP·페이즈·그로기 게이지 / 층 제목·이벤트 배너 / 아래쪽: 튜토리얼 힌트
 
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
+const SLOT_W: float = 30.0   # 스킬 칸 너비 (컨트롤러 이름 "LB+RB"가 들어가게)
 
 var _party: Array[Player] = []
 var _leader: Player
@@ -50,14 +51,14 @@ func _ready() -> void:
 	_ult = _bar(Vector2(10, 28), 120, 3, Color(1.0, 0.8, 0.2))
 	_guard = _bar(Vector2(10, 33), 60, 2, Color(0.7, 0.85, 1.0))
 	for i: int in SLOT_KEYS.size():
-		var x: float = 10.0 + i * 24.0
-		var bg: ColorRect = _rect(Vector2(x, 40), Vector2(20, 14), Color(0.1, 0.08, 0.12, 0.85))
-		var cover: ColorRect = _rect(Vector2(x, 40), Vector2(20, 14), Color(0, 0, 0, 0.6))
+		var x: float = 10.0 + i * (SLOT_W + 3.0)
+		var bg: ColorRect = _rect(Vector2(x, 40), Vector2(SLOT_W, 14), Color(0.1, 0.08, 0.12, 0.85))
+		var cover: ColorRect = _rect(Vector2(x, 40), Vector2(SLOT_W, 14), Color(0, 0, 0, 0.6))
 		var key: Label = _label(Vector2(x, 41), 7, HORIZONTAL_ALIGNMENT_CENTER)
-		key.size.x = 20
+		key.size.x = SLOT_W
 		key.text = _key_name(SLOT_KEYS[i])
 		_slots.append([bg, cover, key])
-	_potion_label = _label(Vector2(10.0 + SLOT_KEYS.size() * 24.0, 43), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_potion_label = _label(Vector2(10.0 + SLOT_KEYS.size() * (SLOT_W + 3.0), 43), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_wave_label = _label(Vector2(10, 58), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_swap_label = _label(Vector2(560, 4), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label = _label(Vector2(540, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
@@ -82,15 +83,13 @@ func _ready() -> void:
 	_run_label = _label(Vector2(560, 72), 8, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint = _label(Vector2(0, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.size.x = 640
+	GameState.input_device_changed.connect(_on_device_changed)
 
 
 ## Input Map에 등록된 첫 키보드 키 이름 (키를 바꾸면 화면 글자도 따라 바뀜)
+## 키보드면 키 이름, 컨트롤러면 그 기기의 버튼 이름 (스킬은 "LB+X"처럼)
 static func key_name(action: String) -> String:
-	for ev: InputEvent in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			var code: Key = (ev as InputEventKey).physical_keycode
-			return "`" if code == KEY_QUOTELEFT else OS.get_keycode_string(code)
-	return "?"
+	return GameInput.prompt(action)
 
 
 func _key_name(action: String) -> String:
@@ -166,7 +165,11 @@ func set_potions(n: int) -> void:
 	_potion_label.modulate = Color(1, 1, 1) if n > 0 else Color(0.5, 0.5, 0.5)
 
 
-## 키를 바꾼 뒤 화면의 키 글자를 다시 씀
+func _on_device_changed(_device: String) -> void:
+	refresh_keys()
+
+
+## 키를 바꾸거나 입력 기기가 바뀐 뒤 화면의 키 글자를 다시 씀
 func refresh_keys() -> void:
 	for i: int in SLOT_KEYS.size():
 		_slots[i][2].text = _key_name(SLOT_KEYS[i])

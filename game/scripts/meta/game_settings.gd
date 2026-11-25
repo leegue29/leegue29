@@ -6,7 +6,7 @@ extends RefCounted
 ## 지금 들어간 탭: 게임(언어·피해 숫자·반복 중 결과 생략), 그래픽(창 모드·창 크기·수직 동기화·프레임 제한),
 ## 사운드(전체·음악·효과음·음성 볼륨, 창을 내리면 소리 끄기), 조작(키보드 키 바꾸기·가드 토글·기본값),
 ## 접근성(화면 흔들림 끄기·번쩍임 줄이기·보스 공격 예고 강조).
-## 아직 없음: 이펙트 품질, UI 글자 크기, 등급 이펙트 밝기, 컨트롤러 키 바꾸기·진동 (컨트롤러 조각에서).
+## 조작 탭은 컨트롤러 버튼 바꾸기(pad_keys)와 진동도 있음. 아직 없음: 이펙트 품질, UI 글자 크기, 등급 이펙트 밝기.
 
 const AUDIO_BUSES: Array[String] = ["Music", "SFX", "Voice"]
 
@@ -15,8 +15,13 @@ const REBINDABLE: Array[String] = ["move_left", "move_right", "move_up", "move_d
 		"jump", "dodge", "guard", "skill_1", "skill_2", "skill_3", "skill_4", "ultimate", "swap_next", "swap_prev",
 		"potion", "auto_toggle", "speed_toggle", "pause"]
 
+## 컨트롤러로 바꿀 수 있는 동작 (이동은 스틱·방향 패드 고정, 스킬 1~4·필살기는 LB 조합이라 따로 없음)
+const PAD_REBINDABLE: Array[String] = ["attack_light", "attack_heavy", "jump", "dodge", "guard", "skill_modifier",
+		"swap_next", "swap_prev", "potion", "auto_toggle", "speed_toggle", "pause"]
+
 static var _defaults_saved: bool = false
 static var _default_keys: Dictionary = {}   # 동작 -> 처음 Input Map의 키보드 physical_keycode
+static var _default_pads: Dictionary = {}   # 동작 -> 처음 Input Map의 컨트롤러 입력 (GameInput.pad_binding 형식)
 
 
 static func items() -> Dictionary:
@@ -44,6 +49,10 @@ static func get_value(id: String) -> Variant:
 	var s: Dictionary = _store()
 	if s.has(id):
 		return _norm(s[id])
+	# 스팀 덱은 기본값이 다름 (전체 화면 등, tuning settings.deck_defaults)
+	var deck: Dictionary = DataDB.get_tuning()["settings"].get("deck_defaults", {})
+	if GameInput.is_steam_deck() and deck.has(id):
+		return _norm(deck[id])
 	return _norm(items().get(id, {}).get("default", null))
 
 
@@ -177,6 +186,8 @@ static func _save_default_keys() -> void:
 	_defaults_saved = true
 	for a: String in REBINDABLE:
 		_default_keys[a] = key_of_map(a)
+	for a: String in PAD_REBINDABLE:
+		_default_pads[a] = GameInput.pad_binding(a)
 
 
 ## Input Map에서 이 동작의 첫 키보드 키 (없으면 0)
@@ -215,12 +226,29 @@ static func bind_key(action: String, keycode: int) -> String:
 
 static func reset_keys() -> void:
 	_store().erase("keys")
+	_store().erase("pad_keys")
 	apply_keys()
 
 
-## 저장된 키보드 키로 Input Map을 다시 씀 (컨트롤러 버튼은 그대로)
+## 저장된 키보드 키·컨트롤러 버튼으로 Input Map을 다시 씀
 static func apply_keys() -> void:
 	_save_default_keys()
+	for a: String in PAD_REBINDABLE:
+		if not InputMap.has_action(a):
+			continue
+		for ev: InputEvent in InputMap.action_get_events(a):
+			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				InputMap.action_erase_event(a, ev)
+		var b: Dictionary = pad_of(a)
+		if b.get("type", "") == "button":
+			var e: InputEventJoypadButton = InputEventJoypadButton.new()
+			e.button_index = int(b["index"]) as JoyButton
+			InputMap.action_add_event(a, e)
+		elif b.get("type", "") == "axis":
+			var m: InputEventJoypadMotion = InputEventJoypadMotion.new()
+			m.axis = int(b["axis"]) as JoyAxis
+			m.axis_value = 1.0 if int(b["sign"]) > 0 else -1.0
+			InputMap.action_add_event(a, m)
 	for a: String in REBINDABLE:
 		if not InputMap.has_action(a):
 			continue
@@ -232,6 +260,57 @@ static func apply_keys() -> void:
 			var k: InputEventKey = InputEventKey.new()
 			k.physical_keycode = code as Key
 			InputMap.action_add_event(a, k)
+
+
+# ---------------------------------------------------------------- 버튼 바꾸기 (컨트롤러)
+
+static func default_pad(action: String) -> Dictionary:
+	_save_default_keys()
+	return _default_pads.get(action, {})
+
+
+## 저장된 컨트롤러 입력 (바꾸지 않았으면 기본). JSON에서 읽은 숫자는 정수로
+static func pad_of(action: String) -> Dictionary:
+	var pads: Dictionary = get_value("pad_keys") if get_value("pad_keys") is Dictionary else {}
+	var b: Dictionary = pads.get(action, default_pad(action))
+	var out: Dictionary = {}
+	for k: String in b:
+		out[k] = _norm(b[k])
+	return out
+
+
+static func _same_pad(a: Dictionary, b: Dictionary) -> bool:
+	if a.is_empty() or b.is_empty() or a.get("type") != b.get("type"):
+		return false
+	if a["type"] == "button":
+		return int(a["index"]) == int(b["index"])
+	return int(a["axis"]) == int(b["axis"]) and int(a["sign"]) == int(b["sign"])
+
+
+## 컨트롤러 입력 하나를 동작에 줌. 겹치면 서로 바꿈. 돌려줌: 맞바꾼 동작
+static func bind_pad(action: String, binding: Dictionary) -> String:
+	var pads: Dictionary = (get_value("pad_keys") as Dictionary).duplicate() if get_value("pad_keys") is Dictionary else {}
+	var old: Dictionary = pad_of(action)
+	var swapped: String = ""
+	for a: String in PAD_REBINDABLE:
+		if a != action and _same_pad(pad_of(a), binding):
+			pads[a] = old
+			swapped = a
+	pads[action] = binding
+	_store()["pad_keys"] = pads
+	apply_keys()
+	return swapped
+
+
+## 입력 이벤트 → 컨트롤러 입력 ({} = 컨트롤러 입력 아님). 스틱 축은 이동용이라 받지 않고 트리거(4·5)만
+static func pad_from_event(event: InputEvent) -> Dictionary:
+	if event is InputEventJoypadButton and event.pressed:
+		return {"type": "button", "index": int((event as InputEventJoypadButton).button_index)}
+	if event is InputEventJoypadMotion:
+		var m: InputEventJoypadMotion = event
+		if int(m.axis) in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and m.axis_value > 0.6:
+			return {"type": "axis", "axis": int(m.axis), "sign": 1}
+	return {}
 
 
 static func key_label(code: int) -> String:

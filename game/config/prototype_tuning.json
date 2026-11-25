@@ -2644,7 +2644,8 @@
       {
         "id": "controls",
         "items": [
-          "guard_toggle"
+          "guard_toggle",
+          "vibration"
         ]
       },
       {
@@ -2788,6 +2789,10 @@
         "type": "bool",
         "default": false
       },
+      "vibration": {
+        "type": "bool",
+        "default": true
+      },
       "screen_shake": {
         "type": "bool",
         "default": true
@@ -2814,7 +2819,83 @@
     "_reduced_number_kinds": "피해 숫자 '줄이기'일 때 보이는 종류 + 리더가 받은 피해",
     "repeat_result_delay": 0.15,
     "_repeat_result_delay": "반복 중 결과 연출 생략이면 카드 자동 선택까지 기다리는 초 (보통 0.6초)",
-    "telegraph_bold_mult": 2.0
+    "telegraph_bold_mult": 2.0,
+    "deck_defaults": {"window_mode": "fullscreen", "fps_limit": 60},
+    "_deck_defaults": "스팀 덱(SteamDeck=1)에서 처음 켤 때의 기본값. 화면 1280×800은 aspect expand로 위아래가 20px씩 더 보임"
+  },
+  "input": {
+    "_설명": "컨트롤러 (기획서 9-5). pad_labels = 기기별 버튼 이름 (b숫자 = 버튼 번호, a축+/- = 트리거·스틱). rumble = [약한 모터, 강한 모터, 초] 임시값",
+    "pad_labels": {
+      "xbox": {
+        "b0": "A",
+        "b1": "B",
+        "b2": "X",
+        "b3": "Y",
+        "b4": "View",
+        "b5": "Guide",
+        "b6": "Menu",
+        "b7": "LS",
+        "b8": "RS",
+        "b9": "LB",
+        "b10": "RB",
+        "b11": "↑",
+        "b12": "↓",
+        "b13": "←",
+        "b14": "→",
+        "a4+": "LT",
+        "a5+": "RT"
+      },
+      "playstation": {
+        "b0": "✕",
+        "b1": "○",
+        "b2": "□",
+        "b3": "△",
+        "b4": "Create",
+        "b5": "PS",
+        "b6": "Options",
+        "b7": "L3",
+        "b8": "R3",
+        "b9": "L1",
+        "b10": "R1",
+        "b11": "↑",
+        "b12": "↓",
+        "b13": "←",
+        "b14": "→",
+        "a4+": "L2",
+        "a5+": "R2"
+      },
+      "deck": {
+        "b0": "A",
+        "b1": "B",
+        "b2": "X",
+        "b3": "Y",
+        "b4": "View",
+        "b5": "Steam",
+        "b6": "Menu",
+        "b7": "L3",
+        "b8": "R3",
+        "b9": "L1",
+        "b10": "R1",
+        "b11": "↑",
+        "b12": "↓",
+        "b13": "←",
+        "b14": "→",
+        "a4+": "L2",
+        "a5+": "R2"
+      }
+    },
+    "rumble": {
+      "hurt": [
+        0.2,
+        0.45,
+        0.12
+      ],
+      "heavy": [
+        0.6,
+        0.9,
+        0.3
+      ]
+    }
   },
   "potion": {
     "_설명": "포션 (기획서 9-5 키만 있고 수치는 없음 → 임시값). 층마다 per_floor개, 쓰면 쓴 캐릭터 최대 HP의 heal_ratio 회복. 자동 전투면 리더 HP가 auto_hp_below 아래일 때 자동으로 씀",

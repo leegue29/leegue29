@@ -1,9 +1,11 @@
 class_name StageBackground
 extends Node2D
 ## 챕터 배경 4장 패럴랙스 (assets/backgrounds/chNN/1sky~4ground.png)
+## 16:10(스팀 덱 640×400)처럼 화면이 360보다 높으면 위·아래가 비지 않게 하늘 맨 윗줄·땅 맨 아랫줄을 늘여 이어 붙임.
 
 const LAYERS: Array[String] = ["1sky", "2far", "3near", "4ground"]
 const SCROLL: Array[float] = [0.1, 0.35, 0.65, 1.0]
+const EDGE_EXTEND: float = 80.0   # 위·아래로 늘일 높이 (16:10은 20씩이면 충분, 더 높은 화면 대비)
 
 
 func build(chapter: String) -> void:
@@ -22,4 +24,20 @@ func build(chapter: String) -> void:
 		sprite.texture = tex
 		sprite.centered = false
 		parallax.add_child(sprite)
+		if i == 0:
+			parallax.add_child(_edge(tex, 0, -EDGE_EXTEND))
+		elif i == LAYERS.size() - 1:
+			parallax.add_child(_edge(tex, tex.get_height() - 1, float(tex.get_height())))
 		add_child(parallax)
+
+
+## 그림의 한 줄(row)을 EDGE_EXTEND 높이로 늘인 띠
+func _edge(tex: Texture2D, row: int, y: float) -> Sprite2D:
+	var s: Sprite2D = Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(0, row, tex.get_width(), 1)
+	s.scale = Vector2(1, EDGE_EXTEND)
+	s.position = Vector2(0, y)
+	return s

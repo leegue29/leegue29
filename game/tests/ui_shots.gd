@@ -14,6 +14,12 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--device="):
+			GameInput.device = arg.trim_prefix("--device=")   # 버튼 이름 확인용 (xbox / playstation / deck)
+		elif arg.begins_with("--window="):
+			# 다른 화면 비율 확인용 (예: 스팀 덱 1280x800)
+			var wh: PackedStringArray = arg.trim_prefix("--window=").split("x")
+			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
 	SaveManager.use_dir("user://test_saves_ui/")
 	SaveManager.delete_slot(1)
 	_steps = [

@@ -518,11 +518,11 @@ func _process(delta: float) -> void:
 			else:
 				_hud.show_hint(tr("UI_AUTO_LOCKED"))
 			_hud.set_run_state(float(GameState.run.get("speed", 1.0)) > 1.0, auto_battle)
-		if Input.is_action_just_pressed("swap_next"):
+		if GameInput.just("swap_next"):
 			_swap_leader(1)
-		elif Input.is_action_just_pressed("swap_prev"):
+		elif GameInput.just("swap_prev"):
 			_swap_leader(-1)
-		if Input.is_action_just_pressed("potion") and not auto_battle:
+		if GameInput.just("potion") and not auto_battle:
 			use_potion(leader)
 		elif auto_battle and leader != null and not leader.is_dead \
 				and float(leader.hp) / float(leader.max_hp) < float(_tuning["potion"]["auto_hp_below"]):
@@ -880,6 +880,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 	if p == leader and p.hp < hp_before:
 		_hitstop(0.04)
 		_shake = maxf(_shake, 2.0)
+		GameInput.rumble("heavy" if opts.get("knockdown", false) else "hurt")   # 컨트롤러 진동
 
 
 func on_player_hit(target: BeltActor) -> void:
