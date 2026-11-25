@@ -23,6 +23,270 @@
    360
   ]
  },
+ "backgrounds/ch02/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch02/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch02/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch02/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch03/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch03/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch03/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch03/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch04/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch04/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch04/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch04/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch05/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch05/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch05/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch05/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch06/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch06/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch06/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch06/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch07/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch07/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch07/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch07/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch08/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch08/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch08/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch08/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch09/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch09/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch09/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch09/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch10/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch10/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch10/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch10/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch11/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch11/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch11/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch11/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch12/1sky": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch12/2far": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch12/3near": {
+  "size": [
+   840,
+   360
+  ]
+ },
+ "backgrounds/ch12/4ground": {
+  "size": [
+   840,
+   360
+  ]
+ },
  "bosses/boss_black_dragon_1": {
   "cell": 256,
   "frames": 1,
@@ -1466,6 +1730,15 @@
   ],
   "colors": 11
  },
+ "items/icon_dual_daggers_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_dual_daggers_SS": {
   "cell": 32,
   "frames": 1,
@@ -1474,6 +1747,15 @@
    31
   ],
   "colors": 12
+ },
+ "items/icon_dual_daggers_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
  },
  "items/icon_elven_blade_A": {
   "cell": 32,
@@ -1529,7 +1811,52 @@
   ],
   "colors": 17
  },
+ "items/icon_engraved_plate_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_engraved_plate_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_engraved_plate_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_engraved_plate_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_engraved_plate_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_engraved_plate_SSS": {
   "cell": 32,
   "frames": 1,
   "foot": [
@@ -1601,7 +1928,43 @@
   ],
   "colors": 17
  },
+ "items/icon_holy_plate_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
  "items/icon_holy_plate_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_holy_plate_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_holy_plate_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_holy_plate_SSS": {
   "cell": 32,
   "frames": 1,
   "foot": [
@@ -1718,6 +2081,15 @@
   ],
   "colors": 16
  },
+ "items/icon_plate_armor_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_plate_armor_B": {
   "cell": 32,
   "frames": 1,
@@ -1736,6 +2108,15 @@
   ],
   "colors": 16
  },
+ "items/icon_plate_armor_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_plate_armor_SS": {
   "cell": 32,
   "frames": 1,
@@ -1745,7 +2126,61 @@
   ],
   "colors": 17
  },
+ "items/icon_plate_armor_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ranger_leather_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_ranger_leather_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_ranger_leather_C": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ranger_leather_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ranger_leather_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_ranger_leather_SSS": {
   "cell": 32,
   "frames": 1,
   "foot": [
@@ -1808,6 +2243,24 @@
   ],
   "colors": 14
  },
+ "items/icon_shadow_leather_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_shadow_leather_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 14
+ },
  "items/icon_shadow_leather_C": {
   "cell": 32,
   "frames": 1,
@@ -1817,6 +2270,51 @@
   ],
   "colors": 16
  },
+ "items/icon_shadow_leather_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 15
+ },
+ "items/icon_shadow_leather_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_shadow_leather_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_silk_robe_A": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 16
+ },
+ "items/icon_silk_robe_B": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
  "items/icon_silk_robe_C": {
   "cell": 32,
   "frames": 1,
@@ -1825,6 +2323,33 @@
    31
   ],
   "colors": 16
+ },
+ "items/icon_silk_robe_S": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_silk_robe_SS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
+ },
+ "items/icon_silk_robe_SSS": {
+  "cell": 32,
+  "frames": 1,
+  "foot": [
+   16,
+   31
+  ],
+  "colors": 17
  },
  "monsters/mob_001": {
   "cell": 96,
