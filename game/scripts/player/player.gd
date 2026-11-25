@@ -15,6 +15,7 @@ const ACTIONS: Array[String] = ["move_left", "move_right", "attack_light", "atta
 var class_id: String = "fighter"   # 직업 (하위 캐릭터도 직업으로 묶임)
 var char_id: String = "fighter"    # 캐릭터 그림·이름 (squire 등)
 var is_sub: bool = false
+var stance: String = "attack"     # AI 성향 (공격형·방어형·지원형, 기획서 2-7) — 동료·자동 전투일 때
 var member_uid: int = 0
 var grade: String = "C"
 var ring_element: String = ""
@@ -80,6 +81,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	member_uid = int(build.get("uid", 0))
 	level = int(build.get("level", 1))
 	grade = String(build.get("grade", "C"))
+	stance = String(build.get("stance", DataDB.get_tuning()["ai_stances"]["default"]))
 	party_index = index
 	stage = owner_stage
 	var tuning: Dictionary = DataDB.get_tuning()

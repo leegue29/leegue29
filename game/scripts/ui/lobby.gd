@@ -148,12 +148,21 @@ func _build_sortie() -> void:
 		mid.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
 		for i: int in int(DataDB.get_tuning()["party"]["max_members"]):
 			var text: String = tr("SORTIE_EMPTY")
-			if i < roster.size():
+			var row: HBoxContainer = UiKit.hbox(3)
+			mid.add_child(row)
+			var has: bool = i < roster.size()
+			if has:
 				var c: Dictionary = Collection.char_by_uid(int(roster[i]))
 				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label(c["grade"], false), int(c["level"])]
-			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(205, 20))
+			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(150 if has else 205, 20))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			mid.add_child(b)
+			row.add_child(b)
+			if has:
+				# AI 성향 (기획서 2-7): 눌러서 공격형 → 방어형 → 지원형
+				var c2: Dictionary = Collection.char_by_uid(int(roster[i]))
+				var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(c2).to_upper()), _cycle_stance.bind(int(roster[i])), Vector2(52, 20))
+				sb.tooltip_text = tr("STANCE_HINT")
+				row.add_child(sb)
 		mid.add_child(UiKit.label(tr("SORTIE_HINT"), 7, UiKit.DIM))
 		# 직업 시너지 (기획서 2-7)
 		var classes: Array = []
@@ -218,6 +227,15 @@ func _add_challenge(box: VBoxContainer) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(185, 0)
 		box.add_child(l)
+
+
+func _cycle_stance(uid: int) -> void:
+	var c: Dictionary = Collection.char_by_uid(uid)
+	if c.is_empty():
+		return
+	Collection.cycle_stance(c)
+	_save()
+	_refresh()
 
 
 func _select_floor(f: int) -> void:

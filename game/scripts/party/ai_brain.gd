@@ -1,6 +1,8 @@
 class_name AiBrain
 extends RefCounted
-## AI 동료 (기획서 2-7). 사람과 같은 '입력'을 만들어 Player에 넘긴다. 성향은 3단계 중 '공격형'만.
+## AI 동료 (기획서 2-7). 사람과 같은 '입력'을 만들어 Player에 넘긴다.
+## 성향 (me.stance, 수치는 tuning ai_stances): 공격형(attack) 가까운 적부터 몰아침 / 방어형(defend) 리더 곁을 지키며
+## 리더에게 붙은 적을 노리고 가드·회피 많음, HP 낮으면 물러남 / 지원형(support) 떨어져서 회복·버프 스킬 먼저, 필살기는 아낌.
 ## - 적이 없으면 리더 뒤 자리로 따라감
 ## - 근접 직업은 가까이 붙어 콤보, 원거리 직업(마법사·엘프)은 거리를 두고 스킬 위주
 ## - 스킬은 몇 초에 한 번, 필살기는 적이 여럿일 때. 적이 공격 예고를 하면 가끔 가드·회피
@@ -11,6 +13,7 @@ var _ranged: bool = false
 var _skill_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _react: Dictionary = {}   # 반응한 적 -> true (한 번 예고에 한 번만)
+var _st: Dictionary = {}      # 성향 수치
 
 
 func _init(owner: Player) -> void:
@@ -18,6 +21,23 @@ func _init(owner: Player) -> void:
 	_cfg = DataDB.get_tuning()["ai"]
 	_ranged = owner.class_id in DataDB.get_tuning()["ranged_classes"]
 	_skill_timer = randf_range(0.5, 1.5)
+	set_stance(owner.stance)
+
+
+func set_stance(stance: String) -> void:
+	var all: Dictionary = DataDB.get_tuning()["ai_stances"]
+	_st = all.get(stance, all[String(all["default"])])
+
+
+## 노릴 적: 방어·지원형은 리더에게 가장 가까운 적, 리더에게서 leash 밖이면 안 쫓음
+func _pick_target(stage: FloorStage) -> Monster:
+	var leader: Player = stage.leader
+	var from: Vector2 = leader.position if _st.get("protect_leader", false) and leader != null and leader != me else me.position
+	var t: Monster = stage.nearest_enemy(from, 9999.0) as Monster
+	var leash: float = float(_st.get("leash", 0))
+	if t != null and leash > 0.0 and leader != null and leader != me and t.position.distance_to(leader.position) > leash:
+		return null
+	return t
 
 
 func _empty() -> Dictionary:
@@ -31,7 +51,7 @@ func think(delta: float) -> Dictionary:
 		return out
 	_skill_timer -= delta
 	_attack_timer -= delta
-	var target: Monster = stage.nearest_enemy(me.position, 9999.0) as Monster
+	var target: Monster = _pick_target(stage)
 	if target == null:
 		_follow_leader(out, stage)
 		return out
@@ -39,7 +59,11 @@ func think(delta: float) -> Dictionary:
 	var dx: float = target.position.x - me.position.x
 	var dy: float = target.position.y - me.position.y
 	var side: float = -signf(dx) if dx != 0.0 else -1.0
-	var want_dist: float = float(_cfg["ranged_distance"] if _ranged else _cfg["melee_distance"])
+	var want_dist: float = float(_cfg["ranged_distance"] if _ranged else _cfg["melee_distance"]) + float(_st.get("distance_add", 0))
+	# HP가 낮으면 물러남 (방어·지원형): 적 반대쪽으로 거리를 벌리고 스킬만
+	var low: bool = float(me.hp) < float(me.max_hp) * float(_st.get("retreat_hp", 0.0))
+	if low:
+		want_dist = maxf(want_dist, float(_cfg["ranged_distance"]))
 	var goal: Vector2 = Vector2(target.position.x + want_dist * side, target.position.y + _lane_offset())
 	var diff: Vector2 = goal - me.position
 
@@ -47,11 +71,11 @@ func think(delta: float) -> Dictionary:
 	if target.state == Monster.State.WINDUP and absf(dx) < 50.0 and not _react.has(target):
 		_react[target] = true
 		var roll: float = randf()
-		if roll < float(_cfg["dodge_chance"]):
+		if roll < float(_st["dodge_chance"]):
 			out["just"]["dodge"] = true
 			out["move"] = Vector2(-signf(dx), 0)
 			return out
-		elif roll < float(_cfg["dodge_chance"]) + float(_cfg["guard_chance"]):
+		elif roll < float(_st["dodge_chance"]) + float(_st["guard_chance"]):
 			out["guard"] = true
 	if target.state != Monster.State.WINDUP:
 		_react.erase(target)
@@ -64,7 +88,7 @@ func think(delta: float) -> Dictionary:
 		var slot: String = _pick_skill(stage, target, absf(dx), absf(dy))
 		if slot != "":
 			out["just"][slot] = true
-			var iv: Array = _cfg["skill_interval"]
+			var iv: Array = _st["skill_interval"]
 			_skill_timer = randf_range(float(iv[0]), float(iv[1]))
 			out["move"] = Vector2(signf(dx), 0)   # 적 쪽을 보게
 			return out
@@ -72,7 +96,7 @@ func think(delta: float) -> Dictionary:
 	# 자리 잡기 → 공격
 	var in_line: bool = absf(dy) <= 5.0
 	var in_range: bool = absf(absf(dx) - want_dist) <= 14.0 or (not _ranged and absf(dx) <= want_dist + 10.0)
-	if in_line and in_range:
+	if in_line and in_range and not low:
 		if (me.facing > 0) != (dx > 0):
 			out["move"] = Vector2(signf(dx), 0)
 		elif not _ranged or absf(dx) < 50.0:
@@ -115,9 +139,10 @@ func _follow_leader(out: Dictionary, stage: FloorStage) -> void:
 
 func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> String:
 	var near: int = stage.enemies_in_circle(me.position, 120.0).size()
-	if me.can_use_skill("ultimate") and near >= int(_cfg["ult_min_enemies"]):
+	if me.can_use_skill("ultimate") and near >= int(_st["ult_min_enemies"]):
 		return "ultimate"
 	var options: Array[String] = []
+	var support: Array[String] = []
 	for slot: String in Player.SKILL_SLOTS:
 		if not me.can_use_skill(slot):
 			continue
@@ -139,4 +164,8 @@ func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> 
 				ok = target.state == Monster.State.WINDUP and adx <= 50.0
 		if ok:
 			options.append(slot)
+			if kind in ["heal", "buff"]:
+				support.append(slot)
+	if _st.get("support_first", false) and not support.is_empty():
+		return support.pick_random()
 	return options.pick_random() if not options.is_empty() else ""

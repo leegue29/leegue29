@@ -415,3 +415,9 @@ PASSIVE_DESC_MANA_FLOW,"MP 재생 +50%, 쿨타임 -10%","MP regen +50%, cooldown
 PASSIVE_DESC_SHADOW_WALK,"백어택 피해 +30%, 이동 +10%","Back attack damage +30%, move speed +10%",背后攻击伤害+30%，移动+10%
 CHAR_PASSIVE,패시브 %s: %s,Passive %s: %s,被动 %s：%s
 CHAR_PASSIVE_LOCKED,(Lv%d에 열림),(unlocks at Lv%d),（Lv%d解锁）
+STANCE_ATTACK,공격형,Aggressive,进攻型
+STANCE_DEFEND,방어형,Defensive,防守型
+STANCE_SUPPORT,지원형,Support,支援型
+STANCE_HINT,성향: 눌러서 공격형 → 방어형 → 지원형,Stance: press to cycle Aggressive → Defensive → Support,性格：按下切换 进攻型 → 防守型 → 支援型
+BREAK_POTION,상자에서 포션을 찾았다! (+1),Found a potion in the crate! (+1),在箱子里找到了药水！（+1）
+BREAK_HEAL,상자 속 약초로 회복했다,Healed with herbs from the crate,用箱子里的草药恢复了

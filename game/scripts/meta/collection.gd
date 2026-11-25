@@ -245,12 +245,29 @@ static func party_avg_grade() -> String:
 ## Player.setup에 넘길 출진 정보
 static func member_build(c: Dictionary) -> Dictionary:
 	var b: Dictionary = {"uid": c["uid"], "id": c["id"], "class": class_of(c["id"]), "sub": is_sub(c["id"]),
-			"level": int(c["level"]), "grade": c["grade"]}
+			"level": int(c["level"]), "grade": c["grade"], "stance": String(c.get("stance", stance_default()))}
 	for slot: String in SLOTS:
 		var it: Dictionary = equipped(int(c["uid"]), slot)
 		if not it.is_empty():
 			b[slot] = {"kind": it["kind"], "grade": it["grade"], "enh": int(it["enh"]), "element": it.get("element", "")}
 	return b
+
+
+## AI 성향 (기획서 2-7): 캐릭터마다 저장 (char.stance), 없으면 기본(공격형)
+static func stance_default() -> String:
+	return String(tuning()["ai_stances"]["default"])
+
+
+static func stance_of(c: Dictionary) -> String:
+	return String(c.get("stance", stance_default()))
+
+
+## 다음 성향으로 (공격형 → 방어형 → 지원형 → …)
+static func cycle_stance(c: Dictionary) -> String:
+	var order: Array = tuning()["ai_stances"]["order"]
+	var i: int = order.find(stance_of(c))
+	c["stance"] = String(order[(i + 1) % order.size()])
+	return c["stance"]
 
 
 ## 장비 수치 = 기본 × 등급 배율 × (1 + 강화 × 4%) (기획서 2-1)

@@ -505,6 +505,109 @@
     "paralysis_stagger": 0.15,
     "blind_miss": 0.5
   },
+  "breakables": {
+    "_설명": "파괴 오브젝트 (기획서 4-1 일반 전투 '파괴 오브젝트'). 수치는 모두 임시값. 일반·이벤트·도입 층 구역마다 per_zone개, 종류는 weights 비율. crate = 두 번 쳐서 부숨 → drops 확률로 금화(gold_base + gold_per_floor×층)·회복(주변 아군 최대 HP heal_ratio)·포션 +1, barrel = 한 번에 터져 radius 안의 적에게 coef 화염 피해",
+    "floor_types": [
+      "normal",
+      "event",
+      "intro"
+    ],
+    "per_zone": [
+      1,
+      2
+    ],
+    "x_range": [
+      170,
+      560
+    ],
+    "depth": [
+      0.15,
+      0.85
+    ],
+    "weights": {
+      "crate": 3,
+      "barrel": 1
+    },
+    "types": {
+      "crate": {
+        "hits": 2,
+        "size": [
+          22,
+          20
+        ],
+        "drops": {
+          "gold": 0.5,
+          "heal": 0.35,
+          "potion": 0.15
+        },
+        "gold_base": 10,
+        "gold_per_floor": 2,
+        "heal_ratio": 0.12,
+        "heal_radius": 90
+      },
+      "barrel": {
+        "hits": 1,
+        "size": [
+          18,
+          24
+        ],
+        "radius": 70,
+        "coef": 2.5,
+        "element": "fire"
+      }
+    }
+  },
+  "ai_stances": {
+    "_설명": "AI 동료 성향 (기획서 2-7, 3-5 자동 전투도 같음). 수치는 기획서에 없는 임시값. leash = 리더에게서 이 거리 안의 적만 쫓음(0 = 제한 없음), retreat_hp = HP가 이 비율 아래면 물러나 스킬만, distance_add = 적과 더 떨어져 섬, protect_leader = 리더에게 가장 가까운 적을 노림, support_first = 회복·버프 스킬을 먼저",
+    "order": [
+      "attack",
+      "defend",
+      "support"
+    ],
+    "default": "attack",
+    "attack": {
+      "guard_chance": 0.3,
+      "dodge_chance": 0.2,
+      "skill_interval": [
+        1.5,
+        3.0
+      ],
+      "ult_min_enemies": 2,
+      "leash": 0,
+      "retreat_hp": 0.0,
+      "distance_add": 0,
+      "protect_leader": false,
+      "support_first": false
+    },
+    "defend": {
+      "guard_chance": 0.6,
+      "dodge_chance": 0.3,
+      "skill_interval": [
+        2.5,
+        4.0
+      ],
+      "ult_min_enemies": 3,
+      "leash": 150,
+      "retreat_hp": 0.35,
+      "distance_add": 0,
+      "protect_leader": true,
+      "support_first": false
+    },
+    "support": {
+      "guard_chance": 0.3,
+      "dodge_chance": 0.4,
+      "skill_interval": [
+        1.2,
+        2.5
+      ],
+      "ult_min_enemies": 3,
+      "leash": 200,
+      "retreat_hp": 0.5,
+      "distance_add": 40,
+      "protect_leader": true,
+      "support_first": true
+    }
+  },
   "ai": {
     "melee_distance": 26,
     "ranged_distance": 110,
@@ -2767,7 +2870,8 @@
       "crit",
       "weak",
       "heal",
-      "miss"
+      "miss",
+      "gold"
     ],
     "_reduced_number_kinds": "피해 숫자 '줄이기'일 때 보이는 종류 + 리더가 받은 피해",
     "repeat_result_delay": 0.15,

@@ -1,0 +1,70 @@
+class_name Breakable
+extends BeltActor
+## 파괴 오브젝트 (기획서 4-1 '일반 전투: 파괴 오브젝트', 4-4 2층 '불타는 수레 파괴').
+## 아군의 기본 공격으로 부숨 (적은 못 부숨, 스킬·AI는 노리지 않음). 수치·종류는 tuning breakables.
+##  - crate(나무 상자): 부수면 금화 / 회복 / 포션 +1 중 하나
+##  - barrel(화약통): 부수면 터져서 주변 적에게 화염 피해
+## 층에 들어갈 때 미리 만들어 두고, 부서지면 숨기기만 함 (전투 중 만들거나 지우지 않음, CLAUDE.md 성능 규칙).
+
+signal smashed(b: Breakable, attacker: Node2D)
+
+var kind: String = "crate"
+var cfg: Dictionary = {}
+var _shake: float = 0.0
+var _stage: FloorStage
+
+
+func setup(stage: FloorStage, k: String, pos: Vector2) -> void:
+	_stage = stage
+	kind = k
+	cfg = DataDB.get_tuning()["breakables"]["types"][k]
+	position = pos
+	max_hp = int(cfg.get("hits", 1))
+	hp = max_hp
+	var sz: Array = cfg.get("size", [24, 24])
+	setup_body(Vector2(float(sz[0]), float(sz[1])), LAYER_ENEMY_HURT, 0)
+	_shadow_size = Vector2(float(sz[0]) * 0.55, 4)
+
+
+## 아군에게 한 대 맞음 (FloorStage.deal_hit). 부서지면 true
+func take_hit(attacker: Node2D) -> bool:
+	if is_dead:
+		return false
+	hp -= 1
+	_shake = 0.15
+	AudioBus.sfx("hit_light")
+	if hp > 0:
+		return false
+	is_dead = true
+	hurtbox.set_deferred("monitorable", false)
+	visible = false
+	smashed.emit(self, attacker)
+	return true
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	_shake = maxf(0.0, _shake - delta)
+	if body != null:
+		body.position = Vector2(randf_range(-1.5, 1.5) if _shake > 0.0 else 0.0, -z)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var sz: Array = cfg.get("size", [24, 24])
+	var w: float = float(sz[0])
+	var h: float = float(sz[1])
+	var off: Vector2 = body.position if body != null else Vector2.ZERO
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
+	draw_set_transform(off, 0.0, Vector2.ONE)
+	if kind == "barrel":
+		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.55, 0.22, 0.12))
+		draw_rect(Rect2(-w / 2.0, -h * 0.8, w, 3), Color(0.25, 0.2, 0.18))
+		draw_rect(Rect2(-w / 2.0, -h * 0.3, w, 3), Color(0.25, 0.2, 0.18))
+		draw_rect(Rect2(-3, -h * 0.62, 6, 6), Color(1, 0.8, 0.2))   # 위험 표시
+	else:
+		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.6, 0.42, 0.22))
+		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.35, 0.22, 0.1), false, 2.0)
+		draw_line(Vector2(-w / 2.0, -h), Vector2(w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)
+		draw_line(Vector2(w / 2.0, -h), Vector2(-w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)

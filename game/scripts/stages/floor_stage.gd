@@ -40,6 +40,7 @@ var _campfires: Array[Campfire] = []
 var _campfire_timer: float = 0.0
 var _campfire_hinted: bool = false
 var _recruits: Array = []          # 23층 용병 후보 [{id, grade}]
+var breakables: Array[Breakable] = []
 
 var party: Array[Player] = []
 var leader: Player
@@ -160,6 +161,7 @@ func _ready() -> void:
 	_setup_hints()
 	_setup_gimmick()
 	_setup_campfires()
+	_setup_breakables()
 	potions_left = int(_tuning["potion"]["per_floor"])
 	AudioBus.music("battle")
 	_hud.set_potions(potions_left)
@@ -828,6 +830,76 @@ func enemies_in_front(p: BeltActor, reach: float, include_close: bool = false) -
 
 
 ## 바닥 위 타원 범위 (깊이 방향은 납작하게)
+# ---------------------------------------------------------------- 파괴 오브젝트 (상자·화약통)
+
+func _setup_breakables() -> void:
+	breakables.clear()
+	var cfg: Dictionary = _tuning["breakables"]
+	if not plan["type"] in Array(cfg["floor_types"]):
+		return
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = floor_num * 7919   # 같은 층은 늘 같은 자리
+	var kinds: Array = []
+	for k: String in cfg["weights"]:
+		for i: int in int(cfg["weights"][k]):
+			kinds.append(k)
+	for z: int in _zones.size():
+		if _zones[z]["boss"]:
+			continue
+		var n: int = rng.randi_range(int(cfg["per_zone"][0]), int(cfg["per_zone"][1]))
+		for i: int in n:
+			var b: Breakable = Breakable.new()
+			var x: float = _zone_left(z) + rng.randf_range(float(cfg["x_range"][0]), float(cfg["x_range"][1]))
+			var y: float = lerpf(band.x, band.y, rng.randf_range(float(cfg["depth"][0]), float(cfg["depth"][1])))
+			b.setup(self, kinds[rng.randi() % kinds.size()], Vector2(x, y))
+			_actors.add_child(b)
+			b.smashed.connect(_on_smashed)
+			breakables.append(b)
+
+
+func _on_smashed(b: Breakable, attacker: Node2D) -> void:
+	spawn_fx({"kind": "burst", "pos": b.position, "radius": 22.0, "color": Color(0.8, 0.6, 0.3), "life": 0.3})
+	var c: Dictionary = b.cfg
+	var who: Player = attacker as Player
+	if b.kind == "barrel":
+		var r: float = float(c["radius"])
+		spawn_fx({"kind": "ring", "pos": b.position, "radius": r, "color": Color(1, 0.5, 0.15), "life": 0.4})
+		add_shake(4.0)
+		AudioBus.sfx("explosion")
+		if who != null:
+			for m: Node2D in enemies_in_circle(b.position, r):
+				deal_hit(who, m, {"coef": float(c["coef"]), "element": String(c.get("element", "fire")), "knockdown": true,
+						"knockback": 120.0 * signf(m.position.x - b.position.x), "stagger": 60.0, "shake": 3.0})
+		return
+	# 상자: 금화·회복·포션 중 하나
+	var roll: float = randf()
+	var drop: String = "gold"
+	for k: String in c["drops"]:
+		roll -= float(c["drops"][k])
+		if roll <= 0.0:
+			drop = k
+			break
+	match drop:
+		"gold":
+			var g: int = int(c["gold_base"]) + int(c["gold_per_floor"]) * floor_num
+			if GameState.has_profile():
+				GameState.profile["gold"] = int(GameState.profile["gold"]) + g
+			show_number(b, g, "gold")
+			AudioBus.sfx("gold")
+		"heal":
+			for p: Player in allies():
+				if p.position.distance_to(b.position) <= float(c["heal_radius"]) or p == who:
+					p.heal(maxi(1, roundi(float(p.max_hp) * float(c["heal_ratio"]))))
+			_hud.show_hint(tr("BREAK_HEAL"))
+			AudioBus.sfx("potion")
+		"potion":
+			potions_left += 1
+			_hud.set_potions(potions_left)
+			_hud.show_hint(tr("BREAK_POTION"))
+			AudioBus.sfx("level_up")
+	print("[FloorStage] 상자 부숨 → %s" % drop)
+
+
 # ---------------------------------------------------------------- 모닥불 (빙결 해제)
 
 func _setup_campfires() -> void:
@@ -904,6 +976,9 @@ func screen_x_range() -> Vector2:
 
 ## 공격 한 번을 계산하고 적용. p = {coef, element, status[id,n], knockback, knockdown, launch, stagger, crit, bonus_vs, bonus, hitstop, shake, skill}
 func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
+	if target is Breakable:
+		(target as Breakable).take_hit(attacker)   # 파괴 오브젝트: 피해 대신 한 대씩
+		return 0
 	var m: Monster = target as Monster
 	if m == null or m.is_dead or m.state == Monster.State.INACTIVE or attacker == null:
 		return 0

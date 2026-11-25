@@ -11,6 +11,7 @@ const STYLES: Dictionary = {
 	"heal": [Color(0.4, 1, 0.5), 10],
 	"dot": [Color(0.8, 0.6, 1), 8],
 	"miss": [Color(0.7, 0.7, 0.7), 8],
+	"gold": [Color(1, 0.85, 0.3), 10],
 }
 
 var _time: float = 0.0
@@ -34,7 +35,15 @@ func _init() -> void:
 
 
 func show_number(world_pos: Vector2, amount: int, kind: String, life: float, rise: float) -> void:
-	text = "MISS" if kind == "miss" else ("+%d" % amount if kind == "heal" else str(amount))
+	match kind:
+		"miss":
+			text = tr("UI_EVADE")
+		"heal":
+			text = "+%d" % amount
+		"gold":
+			text = tr("UI_GOLD_AMOUNT") % amount
+		_:
+			text = str(amount)
 	label_settings = _settings.get(kind, _settings["normal"])
 	_start = world_pos - Vector2(size.x / 2.0, size.y)
 	position = _start
