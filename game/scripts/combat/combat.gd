@@ -109,11 +109,9 @@ static func monster_attack(base_attack: float, floor_num: int) -> float:
 	return base_attack * (1.0 + 0.03 * float(floor_num - 1))
 
 
-## 난이도 배율 (data/difficulty_combat.csv, item = monster_hp / monster_attack)
+## 난이도 배율 (data/difficulty_combat.csv, item = monster_hp / monster_attack / gold_reward)
 static func difficulty_mult(item: String) -> float:
-	var key: String = ["easy", "normal", "hard"][GameState.difficulty]
-	var row: Dictionary = DataDB.get_row("difficulty_combat", "item", item)
-	return DataDB.parse_multiplier(row.get(key, ""), 1.0)
+	return DifficultyRules.mult(item)
 
 
 ## 스킬 표 '계수·효과'에서 계수와 타수 읽기: "90% × 5회, 광역" -> {coef 0.9, hits 5}

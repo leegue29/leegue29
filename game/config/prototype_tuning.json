@@ -2610,6 +2610,21 @@
       "equip": 3
     }
   },
+  "difficulty": {
+    "_설명": "난이도 3단계 (기획서 8장). 전투 배율·예고·광폭화·금화·카드 등급·조건 미달 패널티는 data/difficulty_combat.csv, 드래곤 도전 조건은 data/difficulty_dragon_requirements.csv. 여기는 표에 없는 값만.",
+    "class_groups": {
+      "화염 직업": ["mage", "dwarf"],
+      "냉기 직업": ["mage", "elf"],
+      "중갑 직업": ["fighter", "dwarf", "paladin"]
+    },
+    "_class_groups": "조건 글자의 직업 묶음 이름 → 직업 id (기획서 3-6 괄호 안)",
+    "shield_damage_mult": 0.25,
+    "_shield_damage_mult": "기획서에 없는 임시값: 속성 보호막이 있는 드래곤이 받는 피해 배율 (약점 직업 조건 미달 시)",
+    "hard_unlock_floor": 120,
+    "_hard_unlock_floor": "보통 이 층을 깨면 어려움이 열림 (8-1). 층이 덜 열린 버전(앞서 해보기 40층)은 마지막 층",
+    "hard_start": {"grade": "B", "bonus_gold": 5000},
+    "_hard_start": "어려움 시작 보너스 (8-1): 시작 직업 캐릭터 B, 금화 +5,000"
+  },
   "start": {
     "_설명": "새로 시작 (기획서 2-5): 고른 직업의 C 직업 캐릭터 1명 + 같은 직업 C 하위 캐릭터 2장(1장 출진)",
     "grade": "C",

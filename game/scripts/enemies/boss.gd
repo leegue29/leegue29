@@ -6,6 +6,8 @@ extends Monster
 ## 패턴은 tuning의 bosses[id].phases. 모든 공격은 예고(바닥 표시)를 먼저 보여 준 뒤 들어감.
 ## 흐름: APPROACH(패턴 고르고 자리 잡기) → WINDUP(예고) → ATTACK(실행) → RECOVER → …
 ## 패턴의 if_flag = [플래그, 값]이면 그 선택을 한 저장 데이터에서만 씀 (39층 배신한 영주).
+## 난이도 (8-2): 예고 시간 ± (difficulty_combat boss_telegraph), 드래곤 광폭화 시간 (dragon_enrage).
+## 드래곤 도전 조건 미달 (3-6): shield_active면 '속성 보호막'으로 받는 피해가 줄어듦 (FloorStage가 켬).
 ## 부위 파괴는 아직 없음.
 
 ## 원본 몬스터에서 물려받지 않는 특성 (보스는 자기 규칙을 씀)
@@ -21,6 +23,7 @@ var phase_count: int = 1
 var groggy: float = 0.0
 var groggy_max: float = 300.0
 var enraged: bool = false
+var shield_active: bool = false
 
 var _bcfg: Dictionary = {}
 var _thresholds: Array[float] = []
@@ -67,6 +70,11 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	_groggy_time = DataDB.parse_number_at(DataDB.get_row("boss_common_rules", "item", "groggy").get("dragon", ""), 0, 4.0)
 	var limit: String = _rule("time_limit")
 	_time_limit = DataDB.parse_number_at(limit, 0, 0.0) * 60.0 if limit.contains("분") else 0.0
+	if category == "dragon":
+		_time_limit = DifficultyRules.dragon_enrage_seconds()
+	var tel_add: float = DifficultyRules.telegraph_offset()
+	_telegraph_range = Vector2(maxf(0.3, _telegraph_range.x + tel_add), maxf(0.3, _telegraph_range.y + tel_add))
+	shield_active = false
 	groggy_max = float(_bcfg.get("groggy", 300))
 
 	# 속성·약점: 정예는 원본 몬, 나머지는 보스 표
@@ -401,6 +409,11 @@ func receive_hit(hit: Dictionary) -> void:
 	if state == State.INACTIVE or is_dead or is_invulnerable():
 		return
 	var dmg: int = int(hit["damage"])
+	if shield_active:
+		dmg = maxi(1, roundi(float(dmg) * float(DifficultyRules.cfg().get("shield_damage_mult", 0.25))))
+		hit["damage"] = dmg
+		if randf() < 0.25:
+			stage.spawn_fx({"kind": "ring", "pos": position + Vector2(0, -40), "radius": 50.0, "color": Color(0.6, 0.8, 1, 0.8), "life": 0.25})
 	hp = maxi(0, hp - dmg)
 	_flash = 0.08
 	if _cfg.has("regen") and String(hit.get("element", "physical")) == String(_cfg["regen"].get("block_element", "fire")):

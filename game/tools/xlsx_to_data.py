@@ -237,6 +237,9 @@ TABLE_SCHEMAS: dict[str, dict] = {
                             "섹터 카드 등급 (섹터 1~6)": "sector_card_grade",
                             "신화 세트 조각 (드래곤 재도전)": "mythic_set_pieces", "최고 등급": "max_grade"}},
     },
+    "difficulty_dragon_requirements": {
+        "columns": {"드래곤": "dragon", "쉬움": "easy", "보통": "normal", "어려움": "hard"},
+    },
     **{f"monsters_tier{i}": MONSTER_SCHEMA for i in range(1, 6)},
 }
 

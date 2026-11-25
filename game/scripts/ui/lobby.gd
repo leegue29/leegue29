@@ -163,6 +163,8 @@ func _build_sortie() -> void:
 	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
 	if plan["boss_id"] != "":
 		right.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 8, Color(1, 0.5, 0.45)))
+	if plan["type"] == "dragon":
+		_add_challenge(right)
 	var cleared: bool = GameState.is_cleared(_floor)
 	var run: Dictionary = GameState.run
 	var speed_fast: bool = float(GameState.profile["settings"].get("speed", 1.0)) > 1.0
@@ -182,6 +184,27 @@ func _build_sortie() -> void:
 	right.add_child(go)
 	if first_btn != null and _picker == "":
 		first_btn.grab_focus.call_deferred()
+
+
+## 드래곤 도전 조건 (기획서 3-6 출진 화면): 조건마다 충족 여부 체크, 미달이면 패널티 안내
+func _add_challenge(box: VBoxContainer) -> void:
+	var pen: Dictionary = DifficultyRules.penalty(_floor, DifficultyRules.roster_members())
+	var c: Dictionary = pen["check"]
+	if not c["has_req"]:
+		return
+	box.add_child(UiKit.label(tr("REQ_TITLE"), 8, UiKit.FOCUS))
+	for s: Dictionary in c["slots"]:
+		var ok: bool = bool(s["met"])
+		box.add_child(UiKit.label(("✓ " if ok else "✗ ") + DifficultyRules.slot_label(s), 7,
+				Color(0.55, 1, 0.55) if ok else Color(1, 0.5, 0.45)))
+	if not c["all_ok"]:
+		var text: String = tr("REQ_UNMET_DAMAGE") % roundi(float(pen["damage_taken"]) * 100.0)
+		if pen["shield"]:
+			text = tr("REQ_UNMET_SHIELD") + " / " + text
+		var l: Label = UiKit.label(text, 7, UiKit.DIM)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(185, 0)
+		box.add_child(l)
 
 
 func _select_floor(f: int) -> void:

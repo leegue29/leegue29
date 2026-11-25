@@ -239,7 +239,7 @@ SYS_SAVE_PATH,저장 위치: %s,Save folder: %s,存档位置：%s
 TITLE_PICK_SLOT,저장 슬롯 (난이도별),Save slots (one per difficulty),存档栏位（按难度）
 TITLE_NEW,새로 시작,New game,新游戏
 TITLE_SLOT_INFO,최고 %d층 · 금화 %s · 캐릭터 %d,Best F%d · %s Gold · %d chars,最高 %d 层 · 金币 %s · 角色 %d
-TITLE_HARD_LOCKED,보통 120층을 깨면 열려요,Unlocks after clearing Normal Floor 120,通关普通第120层后开启
+TITLE_HARD_LOCKED,보통 %d층을 깨면 열려요,Unlocks after clearing Normal Floor %d,通关普通第%d层后开启
 TITLE_PICK_CLASS,시작할 직업을 고르세요 (하위 캐릭터 2장도 함께 받아요),Choose your starting class (you also get 2 support characters),请选择初始职业（同时获得2张辅助角色）
 TITLE_BACK_HINT,Esc: 뒤로,Esc: Back,Esc：返回
 CLASS_DESC_FIGHTER,튼튼한 근접 전사 · 쉬움,Sturdy melee warrior · Easy,坚韧的近战战士 · 简单
@@ -292,3 +292,13 @@ GIMMICK_ICICLES,얼음 회랑: 머리 위 고드름을 조심하자,Ice corridor
 GIMMICK_WIND,첨탑의 강풍이 파티를 밀어낸다,The spire's gale pushes the party,尖塔的强风会把队伍吹走
 GIMMICK_WIND_LEFT,← 강풍!,← Gale!,← 强风！
 GIMMICK_WIND_RIGHT,강풍! →,Gale! →,强风！→
+REQ_TITLE,도전 조건,Challenge requirements,挑战条件
+REQ_ANY_CLASS,아무 직업 %s,Any class %s,任意职业 %s
+REQ_ANY_MEMBER,아무 직업 캐릭터,Any class character,任意职业角色
+REQ_UNMET_DAMAGE,조건 미달: 받는 피해 +%d%%,Requirements unmet: damage taken +%d%%,未满足条件：受到伤害 +%d%%
+REQ_UNMET_SHIELD,약점 직업이 없어 속성 보호막이 깨지지 않음,No weakness class: the elemental shield holds,缺少弱点职业：属性护盾无法击破
+BOSS_SHIELD,보호막,SHIELD,护盾
+HARD_UNLOCKED,어려움 난이도가 열렸다!,Hard difficulty unlocked!,困难难度已解锁！
+DIFF_DESC_0,스토리 중심: 적이 약하고 금화가 조금 적음,"Story focus: weaker foes, a little less gold",剧情向：敌人较弱，金币略少
+DIFF_DESC_1,기본 균형: 드래곤마다 조건을 채우려면 반복이 필요,Standard: each dragon asks for some grinding,标准：每条龙都需要反复挑战来满足条件
+DIFF_DESC_2,"적이 훨씬 강하고 금화가 많음, 시작 캐릭터 B등급","Much tougher foes, more gold, start at grade B",敌人强得多，金币更多，初始角色B级

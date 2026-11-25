@@ -11,16 +11,26 @@ static func _cfg() -> Dictionary:
 	return DataDB.get_tuning()["cards"]
 
 
+## 섹터 카드 등급과 최고 등급. 표(card_grade_caps)는 보통 기준이고, 난이도별 섹터 카드 등급(8-2)만큼 최고 등급도 같이 옮김
 static func _caps(floor_num: int) -> Dictionary:
 	var sector: int = FloorPlan.sector_of(floor_num)
+	var base: Dictionary = {"sector_grade": "C", "card_max": "B", "dragon_max": "A"}
 	for row: Dictionary in DataDB.get_table("card_grade_caps"):
 		var nums: Array[float] = []
 		var re: RegEx = RegEx.create_from_string("[0-9]+")
 		for m: RegExMatch in re.search_all(String(row["sectors"]).split("(")[0]):
 			nums.append(float(m.get_string()))
 		if nums.size() >= 1 and sector >= int(nums[0]) and sector <= int(nums[nums.size() - 1]):
-			return row
-	return {"sector_grade": "C", "card_max": "B", "dragon_max": "A"}
+			base = row
+			break
+	var g: String = DifficultyRules.sector_card_grade(sector, String(base["sector_grade"]))
+	var shift: int = Grades.step(g) - Grades.step(String(base["sector_grade"]))
+	return {"sector_grade": g, "card_max": Grades.from_step(Grades.step(String(base["card_max"])) + shift),
+			"dragon_max": Grades.from_step(Grades.step(String(base["dragon_max"])) + shift)}
+
+
+static func card_max(floor_num: int) -> String:
+	return _caps(floor_num)["card_max"]
 
 
 static func sector_grade(floor_num: int) -> String:
@@ -110,7 +120,7 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 		"gold":
 			var plan_type: String = FloorPlan.build(floor_num)["type"]
 			var mult: float = float(_cfg()["boss_gold_mult"]) if plan_type in ["elite_boss", "midboss", "dragon_sub", "dragon"] else 1.0
-			c["amount"] = roundi((float(_cfg()["gold_base"]) + float(_cfg()["gold_per_floor"]) * floor_num) * mult)
+			c["amount"] = roundi((float(_cfg()["gold_base"]) + float(_cfg()["gold_per_floor"]) * floor_num) * mult * Combat.difficulty_mult("gold_reward"))
 			c["grade"] = "C"
 		"char_pack", "equip_pack":
 			c["size"] = pack_size(floor_num)

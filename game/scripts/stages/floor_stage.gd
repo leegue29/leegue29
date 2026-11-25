@@ -31,6 +31,8 @@ const HINT_KEYS: Dictionary = {
 @export var fallback_grade_override: String = ""  # 테스트용 파티 등급·장비 등급
 
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
+var incoming_damage_mult: float = 1.0          # 파티가 받는 피해 배율 (드래곤 도전 조건 미달, 기획서 3-6·8-2)
+var challenge: Dictionary = {}                 # 드래곤 층: DifficultyRules.penalty() 결과
 
 var party: Array[Player] = []
 var leader: Player
@@ -464,9 +466,32 @@ func _start_boss() -> void:
 	var left: float = _zone_left(_zone)
 	boss.spawn_boss(plan["boss_id"], Vector2(left + VIEW_W - 110.0, (band.x + band.y) / 2.0), floor_num)
 	boss.set_facing(-1)
+	_apply_challenge()
 	_hud.set_boss(boss, tr("BOSS_" + String(plan["boss_id"]).to_upper()))
 	_hud.set_wave(_zone + 1, _zones.size(), 1, 1)
 	add_shake(5.0)
+
+
+## 드래곤 도전 조건 (기획서 3-6, 8-3): 출진한 파티로 확인하고 미달이면 보호막·받는 피해 증가
+func _apply_challenge() -> void:
+	challenge = {}
+	incoming_damage_mult = 1.0
+	if plan["type"] != "dragon":
+		return
+	var members: Array = []
+	for p: Player in party:
+		members.append({"class": p.class_id, "grade": p.grade, "sub": p.is_sub})
+	challenge = DifficultyRules.penalty(floor_num, members)
+	boss.shield_active = bool(challenge["shield"])
+	incoming_damage_mult = 1.0 + float(challenge["damage_taken"])
+	var c: Dictionary = challenge["check"]
+	print("[FloorStage] 드래곤 도전 조건 (%s): %s → %s, 보호막 %s, 받는 피해 ×%.2f" % [DifficultyRules.key(),
+			DifficultyRules.requirement_text(floor_num), "충족" if c["all_ok"] else "미달", str(boss.shield_active), incoming_damage_mult])
+	if not c["all_ok"]:
+		var text: String = tr("REQ_UNMET_DAMAGE") % roundi(float(challenge["damage_taken"]) * 100.0)
+		if boss.shield_active:
+			text = tr("REQ_UNMET_SHIELD") + "  " + text
+		_hud.show_banner(text, 4.0)
 
 
 func _process(delta: float) -> void:
@@ -787,7 +812,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 	if randf() < m.status.miss_chance():
 		show_number(p, 0, "miss")
 		return
-	var dmg: int = Combat.calc_damage(m.attack_value(), coef, p.effective_defense())
+	var dmg: int = roundi(float(Combat.calc_damage(m.attack_value(), coef, p.effective_defense())) * incoming_damage_mult)
 	var hit: Dictionary = {"damage": dmg, "element": m.element, "from_x": source.position.x, "attacker": source,
 			"knockback": float(opts.get("knockback", 0.0)), "knockdown": opts.get("knockdown", false),
 			"stagger": 0.0 if opts.get("no_flinch", false) else float(opts.get("stagger", 20.0))}
@@ -906,6 +931,8 @@ func _show_rewards() -> void:
 	for p: Player in party:
 		uids.append(p.member_uid)
 	_clear_info = GameState.on_floor_cleared(floor_num, uids)
+	if bool(_clear_info.get("hard_unlocked", false)):
+		_hud.show_banner(tr("HARD_UNLOCKED"), 5.0)
 	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
 	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
 	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)

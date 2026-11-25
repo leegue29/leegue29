@@ -1,6 +1,6 @@
 extends Control
 ## 타이틀: 저장 슬롯 3개(난이도별, 기획서 9-6·8-1) 고르기 → 이어하기 / 새로 시작(직업 고르기, 2-5) → 로비.
-## 어려움은 보통 120층을 한 번 깨야 열림 (기획서 8-1) — 지금은 잠김 표시만.
+## 어려움은 보통 120층(앞서 해보기는 마지막 층)을 한 번 깨야 열림 (기획서 8-1, DifficultyRules.hard_unlock_floor).
 
 var _box: VBoxContainer
 var _mode: String = "slots"
@@ -46,10 +46,11 @@ func _show_slots() -> void:
 			text += tr("TITLE_SLOT_INFO") % [int(s["highest"]), UiKit.num(int(s["gold"])), int(s["chars"])]
 		var b: Button = UiKit.button(text, _pick_slot.bind(d), Vector2(300, 24))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if d == GameState.Difficulty.HARD and s.is_empty() and not SaveManager.account.get("hard_unlocked", false):
+		if d == GameState.Difficulty.HARD and s.is_empty() and not DifficultyRules.is_hard_unlocked():
 			b.disabled = true
-			b.text = tr("DIFF_2") + "  —  " + tr("TITLE_HARD_LOCKED")
+			b.text = tr("DIFF_2") + "  —  " + tr("TITLE_HARD_LOCKED") % DifficultyRules.hard_unlock_floor()
 		_box.add_child(b)
+		_box.add_child(UiKit.label("   " + tr("DIFF_DESC_%d" % d), 7, UiKit.DIM))
 		if first == null and not b.disabled:
 			first = b
 	first.grab_focus.call_deferred()

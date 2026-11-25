@@ -34,7 +34,13 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
 		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
 	}
-	var main: Dictionary = Collection.add_char(start_class, start["grade"])
+	# 어려움 시작 보너스 (기획서 8-1): 시작 직업 캐릭터 B, 금화 +5,000
+	var main_grade: String = start["grade"]
+	if diff == Difficulty.HARD:
+		var bonus: Dictionary = DataDB.get_tuning().get("difficulty", {}).get("hard_start", {})
+		main_grade = String(bonus.get("grade", main_grade))
+		profile["gold"] = int(profile["gold"]) + int(bonus.get("bonus_gold", 0))
+	var main: Dictionary = Collection.add_char(start_class, main_grade)
 	var sub_id: String = Collection.sub_of(start_class)
 	var subs: Array = []
 	for i: int in int(start["sub_copies"]):
@@ -84,7 +90,7 @@ func is_cleared(floor_num: int) -> bool:
 
 
 ## 층을 깼을 때: 출진한 전원 경험치(같은 양, 기획서 2-7), 클리어 기록, 상점 단계
-## 돌려줌: {first: 처음 클리어인지, exp: 받은 경험치, levels: {uid: 오른 레벨}}
+## 돌려줌: {first: 처음 클리어인지, exp: 받은 경험치, levels: {uid: 오른 레벨}, hard_unlocked: 어려움이 막 열렸는지}
 func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	var prog: Dictionary = DataDB.get_tuning()["progression"]
 	var first: bool = not is_cleared(floor_num)
@@ -98,4 +104,5 @@ func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	profile["highest"] = maxi(int(profile.get("highest", 0)), floor_num)
 	if first:
 		Shop.on_floor_first_clear(floor_num)
-	return {"first": first, "exp": exp, "levels": levels}
+	var unlocked: bool = DifficultyRules.on_floor_cleared(floor_num)
+	return {"first": first, "exp": exp, "levels": levels, "hard_unlocked": unlocked}

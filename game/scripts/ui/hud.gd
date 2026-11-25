@@ -219,7 +219,8 @@ func _process(delta: float) -> void:
 	if _boss != null:
 		_set_bar(_boss_hp, float(_boss.hp) / float(maxi(_boss.max_hp, 1)))
 		_set_bar(_boss_groggy, _boss.groggy / maxf(_boss.groggy_max, 1.0))
-		_boss_phase.text = "%d/%d" % [_boss.phase + 1, _boss.phase_count] + (" !" if _boss.enraged else "")
+		_boss_phase.text = "%d/%d" % [_boss.phase + 1, _boss.phase_count] + (" !" if _boss.enraged else "") \
+				+ ("  " + tr("BOSS_SHIELD") if _boss.shield_active else "")
 	if _skill_time > 0.0:
 		_skill_time -= delta
 		_skill_label.modulate.a = clampf(_skill_time * 2.0, 0.0, 1.0)

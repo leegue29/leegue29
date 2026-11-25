@@ -105,7 +105,7 @@ static func draw(times: int) -> Dictionary:
 	GameState.profile["gold"] = int(GameState.profile["gold"]) - price
 	var floor_num: int = maxi(1, int(GameState.profile.get("highest", 1)))
 	var base: String = CardRewards.sector_grade(floor_num)
-	var cap: String = DataDB.get_row("card_grade_caps", "sector_grade", base).get("card_max", "B")
+	var cap: String = CardRewards.card_max(floor_num)
 	var cards: Array = []
 	for i: int in times:
 		var type: String = "character" if randf() < 0.5 else "equip"
