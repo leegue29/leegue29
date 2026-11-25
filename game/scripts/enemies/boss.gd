@@ -106,11 +106,15 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 
 
 ## 7-13 밸런스 배율: tuning balance.boss_category_<hp|attack>_mult[종류] × balance.boss_mult[보스 id][hp|attack]
+## × (7-14) balance.boss_difficulty_mult[난이도][종류 또는 보스 id][hp|attack]
 func _balance_mult(key: String) -> float:
 	var bal: Dictionary = DataDB.get_tuning()["balance"]
 	var by_cat: float = float(bal.get("boss_category_%s_mult" % key, {}).get(category, 1.0))
 	var by_id: float = float(bal.get("boss_mult", {}).get(boss_id, {}).get(key, 1.0))
-	return by_cat * by_id
+	var by_diff: Dictionary = bal.get("boss_difficulty_mult", {}).get(str(int(GameState.difficulty)), {})
+	var d_cat: float = float(by_diff.get(category, {}).get(key, 1.0))
+	var d_id: float = float(by_diff.get(boss_id, {}).get(key, 1.0))
+	return by_cat * by_id * d_cat * d_id
 
 
 func _rule(item: String) -> String:

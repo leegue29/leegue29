@@ -216,5 +216,13 @@ func _boss_balance() -> void:
 	var bal: Dictionary = DataDB.get_tuning()["balance"]
 	var want: float = float(bal["boss_category_attack_mult"]["dragon"]) * float(bal["boss_mult"]["green_dragon"].get("attack", 1.0))
 	_ok(is_equal_approx(b._balance_mult("attack"), want), "그린 드래곤 공격 배율 = 종류 × 보스별 (%.2f)" % want)
+	# 7-14 어려움 추가 배율: 종류 × 보스별 × 난이도 종류별 × 난이도 보스별
+	var old_diff: GameState.Difficulty = GameState.difficulty
+	GameState.difficulty = GameState.Difficulty.HARD
+	st.boss.spawn_boss("frost_troll", Vector2(400, 290), 35)
+	var hard: Dictionary = bal["boss_difficulty_mult"]["2"]
+	var want_hp: float = float(bal["boss_category_hp_mult"]["elite_boss"]) * float(bal["boss_mult"].get("frost_troll", {}).get("hp", 1.0)) 			* float(hard["elite_boss"].get("hp", 1.0)) * float(hard["frost_troll"].get("hp", 1.0))
+	_ok(is_equal_approx(st.boss._balance_mult("hp"), want_hp) and want_hp > 1.0, "어려움 프로스트 트롤 HP 배율 %.2f" % want_hp)
+	GameState.difficulty = old_diff
 	_stage = null
 	st.free()

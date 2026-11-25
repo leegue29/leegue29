@@ -2906,6 +2906,20 @@
       "cryos": {"attack": 1.3},
       "silver_dragon": {"attack": 0.72}
     },
+    "boss_difficulty_mult": {
+      "2": {
+        "elite_boss": {"hp": 4.0, "attack": 2.5},
+        "midboss": {"hp": 1.6, "attack": 1.8},
+        "queen_spider": {"attack": 2.2},
+        "spore_lord": {"attack": 0.55},
+        "frost_wolf_alpha": {"attack": 4.2},
+        "yotun": {"hp": 1.2, "attack": 5.0},
+        "frost_troll": {"hp": 0.8, "attack": 3.2},
+        "cryos": {"attack": 1.75},
+        "silver_dragon": {"attack": 0.85}
+      }
+    },
+    "_boss_difficulty_mult": "7-14 난이도별 보스 추가 배율 {난이도: {종류 또는 보스 id: {hp, attack}}}. 어려움 정예·중간보스가 AI 동료 수정(7-13) 뒤 권장 레벨에서도 100%라 다시 맞춤. 측정 기준: 섹터 1은 레벨 +2(반복 전제), 섹터 2는 권장 레벨",
     "_boss_mult": "7-13 보스별 추가 배율 (종류별 배율 위에 곱함). 같은 종류라도 패턴에 따라 위협이 달라서 따로 맞춤",
     "_boss_category": "7-13 보스 종류별 HP·공격 배율 (위 boss_hp_mult·난이도 배율 위에 곱함). AI 동료가 거의 안 움직이는 큰 보스를 못 치던 버그를 고친 뒤 보스전이 3배 빨라져서 다시 맞춤",
     "boss_attack_by_difficulty": {"0": 1.0, "1": 1.0, "2": 0.7},
