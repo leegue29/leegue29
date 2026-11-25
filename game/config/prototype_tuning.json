@@ -2823,6 +2823,34 @@
     "deck_defaults": {"window_mode": "fullscreen", "fps_limit": 60},
     "_deck_defaults": "스팀 덱(SteamDeck=1)에서 처음 켤 때의 기본값. 화면 1280×800은 aspect expand로 위아래가 20px씩 더 보임"
   },
+  "fonts": {
+    "_설명": "글꼴 (Fusion Pixel Font 10px, SIL OFL 1.1). primary = 언어별 주 글꼴(나머지는 대체 글꼴), size_steps = [요청 크기 이하, 실제 크기] — 픽셀 글꼴이라 10의 배수만 씀",
+    "primary": {
+      "ko": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
+      "zh_CN": "res://assets/fonts/fusion-pixel-10px-proportional-zh_hans.ttf.woff2",
+      "en": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
+      "default": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2"
+    },
+    "all": [
+      "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
+      "res://assets/fonts/fusion-pixel-10px-proportional-zh_hans.ttf.woff2"
+    ],
+    "base_size": 10,
+    "size_steps": [
+      [
+        12,
+        10
+      ],
+      [
+        24,
+        20
+      ],
+      [
+        99,
+        30
+      ]
+    ]
+  },
   "input": {
     "_설명": "컨트롤러 (기획서 9-5). pad_labels = 기기별 버튼 이름 (b숫자 = 버튼 번호, a축+/- = 트리거·스틱). rumble = [약한 모터, 강한 모터, 초] 임시값",
     "pad_labels": {

@@ -379,3 +379,7 @@ SET_DEVICE_KEYBOARD,키보드,Keyboard,键盘
 SET_DEVICE_PAD,컨트롤러,Controller,手柄
 SET_PAD_COMBO_HELP,"%s를 누른 채 약공격·강공격·점프·회피 = 스킬 1~4 (예: %s), %s = 필살기","Hold %s + light/heavy/jump/dodge = skills 1-4 (e.g. %s), %s = ultimate",按住 %s + 轻攻击/重攻击/跳跃/闪避 = 技能1~4（例：%s），%s = 必杀技
 ACTION_SKILL_MODIFIER,스킬 조합 (누른 채),Skill modifier (hold),技能组合键（按住）
+FUSION_PACKS,경험치팩,EXP packs,经验包
+PACK_SIZE_S,소,S,小
+PACK_SIZE_M,중,M,中
+PACK_SIZE_L,대,L,大

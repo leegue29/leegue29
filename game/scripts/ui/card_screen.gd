@@ -27,7 +27,7 @@ func _ready() -> void:
 func _clear() -> void:
 	UiKit.clear(_root)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0, 0, 0, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 	_root.visible = true

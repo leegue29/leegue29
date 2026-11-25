@@ -70,7 +70,7 @@ func _ready() -> void:
 	_sub_label.size.x = 640
 	_skill_label = _label(Vector2(0, 96), 12, HORIZONTAL_ALIGNMENT_CENTER)
 	_skill_label.size.x = 640
-	_floor_label = _label(Vector2(10, 68), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_floor_label = _label(Vector2(10, 71), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_boss_name = _label(Vector2(170, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_name.size.x = 300
 	_boss_hp = _bar(Vector2(180, 18), 280, 6, Color(0.8, 0.15, 0.25))
@@ -80,7 +80,7 @@ func _ready() -> void:
 	_banner = _label(Vector2(0, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.size.x = 640
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_run_label = _label(Vector2(560, 72), 8, HORIZONTAL_ALIGNMENT_LEFT)
+	_run_label = _label(Vector2(540, 84), 8, HORIZONTAL_ALIGNMENT_LEFT)
 	_hint = _label(Vector2(0, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.size.x = 640
 	GameState.input_device_changed.connect(_on_device_changed)
@@ -122,7 +122,7 @@ func _label(pos: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
 	l.position = pos
 	l.horizontal_alignment = align
 	var s: LabelSettings = LabelSettings.new()
-	s.font_size = font_size
+	s.font_size = GameFonts.px(font_size)
 	s.outline_size = 3
 	s.outline_color = Color(0, 0, 0)
 	l.label_settings = s
@@ -133,11 +133,11 @@ func _label(pos: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
 func bind_party(members: Array[Player]) -> void:
 	_party = members
 	for i: int in members.size():
-		var y: float = 16.0 + i * 11.0
-		var name_l: Label = _label(Vector2(540, y - 3), 7, HORIZONTAL_ALIGNMENT_LEFT)
+		var y: float = 18.0 + i * 13.0   # 10px 글꼴 줄 높이
+		var name_l: Label = _label(Vector2(524, y - 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
 		name_l.text = tr("CLASS_" + members[i].class_id.to_upper())
-		var bar: Array[ColorRect] = _bar(Vector2(586, y), 46, 3, Color(0.85, 0.25, 0.25))
-		var mark: Label = _label(Vector2(530, y - 3), 7, HORIZONTAL_ALIGNMENT_LEFT)
+		var bar: Array[ColorRect] = _bar(Vector2(588, y), 44, 3, Color(0.85, 0.25, 0.25))
+		var mark: Label = _label(Vector2(514, y - 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
 		mark.text = "▶"
 		_party_rows.append([name_l, bar, mark])
 

@@ -26,7 +26,7 @@ static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t: Theme = Theme.new()
-	t.default_font_size = 8
+	t.default_font_size = 10   # 픽셀 글꼴 기본 크기 (GameFonts가 글꼴과 같이 다시 정함)
 	t.set_stylebox("normal", "Button", box(PANEL, BORDER))
 	t.set_stylebox("hover", "Button", box(Color(0.2, 0.17, 0.27), FOCUS))
 	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), FOCUS, 1))
@@ -47,7 +47,7 @@ static func label(text: String, size: int = 8, color: Color = TEXT) -> Label:
 	var l: Label = Label.new()
 	l.text = text
 	var s: LabelSettings = LabelSettings.new()
-	s.font_size = size
+	s.font_size = GameFonts.px(size)
 	s.font_color = color
 	s.outline_size = 2
 	s.outline_color = Color(0, 0, 0, 0.8)
@@ -55,11 +55,24 @@ static func label(text: String, size: int = 8, color: Color = TEXT) -> Label:
 	return l
 
 
+## 상자 안 글줄(Label)을 이 너비에서 줄바꿈 (번역이 길어도 배치가 밀리지 않게)
+static func wrap_labels(box: Container, width: float) -> void:
+	for c: Node in box.get_children():
+		if c is Label:
+			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(c as Label).custom_minimum_size.x = width
+
+
 static func button(text: String, on_press: Callable, min_size: Vector2 = Vector2.ZERO) -> Button:
 	var b: Button = Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = min_size
+	if min_size.x > 0.0:
+		# 너비를 정한 버튼은 긴 번역(영어 층 이름 등)이 배치를 밀어내지 않게 잘라서 … 표시
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = text
 	b.pressed.connect(on_press)
 	return b
 

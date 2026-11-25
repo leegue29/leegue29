@@ -7,6 +7,7 @@ var _dir: String = ""
 var _steps: Array[Callable] = []
 var _wait: int = 0
 var _node: Node
+var _lang: String = ""
 
 
 func _ready() -> void:
@@ -14,6 +15,8 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--lang="):
+			_lang = arg.trim_prefix("--lang=")   # 번역·글꼴 넘침 확인용 (저장 안 함)
 		elif arg.begins_with("--device="):
 			GameInput.device = arg.trim_prefix("--device=")   # 버튼 이름 확인용 (xbox / playstation / deck)
 		elif arg.begins_with("--window="):
@@ -21,6 +24,8 @@ func _ready() -> void:
 			var wh: PackedStringArray = arg.trim_prefix("--window=").split("x")
 			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
 	SaveManager.use_dir("user://test_saves_ui/")
+	if _lang != "":
+		GameSettings.set_value("language", _lang)
 	SaveManager.delete_slot(1)
 	_steps = [
 		func() -> void: _show("res://scenes/ui/title.tscn"),

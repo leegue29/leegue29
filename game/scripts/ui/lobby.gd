@@ -182,6 +182,9 @@ func _build_sortie() -> void:
 	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 26))
 	go.disabled = GameState.profile["roster"].is_empty()
 	right.add_child(go)
+	# 긴 번역(영어 등)이 옆 칸을 밀어내지 않게 글줄을 칸 너비에서 줄바꿈
+	UiKit.wrap_labels(mid, 205.0)
+	UiKit.wrap_labels(right, 185.0)
 	if first_btn != null and _picker == "":
 		first_btn.grab_focus.call_deferred()
 
@@ -495,7 +498,10 @@ func _build_fusion() -> void:
 	modes.add_child(b1)
 	modes.add_child(b2)
 	(b2 if _fusion_items else b1).add_theme_color_override("font_color", UiKit.FOCUS)
-	modes.add_child(UiKit.label(tr("FUSION_HELP"), 7, UiKit.DIM))
+	var help: Label = UiKit.label(tr("FUSION_HELP"), 7, UiKit.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size = Vector2(420, 0)
+	modes.add_child(help)
 	var h: HBoxContainer = UiKit.hbox(10)
 	v.add_child(h)
 	# 대상 목록
@@ -540,10 +546,12 @@ func _build_fusion() -> void:
 	# 경험치팩
 	var packs: HBoxContainer = UiKit.hbox(4)
 	right.add_child(packs)
+	packs.add_child(UiKit.label(tr("FUSION_PACKS"), 8, UiKit.DIM))
 	for size: String in ["S", "M", "L"]:
 		var key: String = ("equip_" if _fusion_items else "char_") + size
 		var n: int = int(GameState.profile["packs"].get(key, 0))
-		var pb: Button = UiKit.button(tr("PACK_" + key.to_upper()) + " ×%d" % n, _use_pack.bind(key), Vector2(118, 16))
+		var pb: Button = UiKit.button(tr("PACK_SIZE_" + size) + " ×%d" % n, _use_pack.bind(key), Vector2(70, 16))
+		pb.tooltip_text = tr("PACK_" + key.to_upper())
 		pb.disabled = n <= 0
 		packs.add_child(pb)
 	right.add_child(UiKit.label(tr("FUSION_MATERIALS"), 8, UiKit.FOCUS))

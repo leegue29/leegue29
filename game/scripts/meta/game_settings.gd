@@ -121,6 +121,7 @@ static func apply(id: String) -> void:
 	match id:
 		"language":
 			TranslationServer.set_locale(String(v))
+			GameFonts.use_locale(String(v))   # 한자 모양이 언어에 맞는 글꼴로
 		"window_mode":
 			if DisplayServer.get_name() == "headless":
 				return

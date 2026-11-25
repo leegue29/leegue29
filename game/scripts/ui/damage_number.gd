@@ -27,7 +27,7 @@ func _init() -> void:
 	for kind: String in STYLES:
 		var s: LabelSettings = LabelSettings.new()
 		s.font_color = STYLES[kind][0]
-		s.font_size = STYLES[kind][1]
+		s.font_size = GameFonts.px(int(STYLES[kind][1]))   # 픽셀 글꼴 크기 (치명은 20)
 		s.outline_size = 3
 		s.outline_color = Color(0, 0, 0)
 		_settings[kind] = s
