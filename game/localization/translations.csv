@@ -1,3 +1,8 @@
 keys,ko,en,zh_CN
 UI_TITLE,웜스파이어,Wyrmspire,Wyrmspire
 UI_START,시작,Start,开始
+UI_GO,GO →,GO →,GO →
+UI_WAVE,구역 %d/%d · 웨이브 %d/%d,Area %d/%d · Wave %d/%d,区域 %d/%d · 波次 %d/%d
+UI_STAGE_CLEAR,%d층 클리어!,Floor %d Clear!,第%d层 通关！
+UI_GAME_OVER,쓰러졌다…,You Fell…,你倒下了……
+UI_RETRY_HINT,약공격 키로 다시 시작,Press Light Attack to retry,按轻攻击键重新开始

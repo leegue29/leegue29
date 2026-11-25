@@ -1,0 +1,79 @@
+{
+  "_설명": "3단계 프로토타입용 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준).",
+
+  "depth_tolerance": 12,
+  "floor_band": [258, 344],
+
+  "weapons": {
+    "longsword": { "attack": 20 }
+  },
+  "class_weapon": { "fighter": "longsword" },
+
+  "player": {
+    "class": "fighter",
+    "level": 1,
+    "defense": 10,
+    "walk_speed": [110, 70],
+    "jump_velocity": 250,
+    "gravity": 900,
+    "dodge_speed": 230,
+    "dodge_time": 0.3,
+    "dodge_invuln_fallback": 0.25,
+    "dodge_cooldown_fallback": 0.8,
+    "hurt_stun": 0.3,
+    "invuln_after_hurt": 0.4,
+    "combo_reset": 0.5,
+    "hurtbox": [22, 58]
+  },
+
+  "attacks": {
+    "attack_1":    { "coef": "light_combo:0", "hit_frame": 1, "hitbox": [10, -40, 40, 24], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0 },
+    "attack_2":    { "coef": "light_combo:1", "hit_frame": 1, "hitbox": [10, -40, 42, 26], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0 },
+    "attack_3":    { "coef": "light_combo:2", "hit_frame": 2, "hitbox": [10, -40, 46, 24], "knockback": 40,  "lunge": 14, "hitstop": 0.055, "shake": 1.5 },
+    "attack_4":    { "coef": "light_combo:3", "hit_frame": 3, "hitbox": [0, -46, 54, 40],  "knockback": 150, "lunge": 18, "hitstop": 0.09,  "shake": 3.0, "knockdown": true },
+    "heavy":       { "coef": "heavy",         "hit_frame": 3, "hitbox": [4, -44, 48, 44],  "knockback": 120, "lunge": 12, "hitstop": 0.1,   "shake": 4.0, "knockdown": true },
+    "jump_attack": { "coef": "jump_attack",   "hit_frame": 1, "hitbox": [4, -40, 44, 40],  "knockback": 60,  "lunge": 0,  "hitstop": 0.06,  "shake": 2.0 }
+  },
+
+  "monsters": {
+    "1": {
+      "texture": "res://assets/monsters/mob_001.png",
+      "base_hp": 120,
+      "base_attack": 18,
+      "defense": 0,
+      "move_speed": [88, 52],
+      "attack_range": 30,
+      "windup": 0.45,
+      "attack_time": 0.18,
+      "recover": 0.5,
+      "attack_cooldown": [1.0, 1.8],
+      "lunge": 16,
+      "hitbox": [6, -32, 30, 20],
+      "hurtbox": [24, 50],
+      "hitstun": 0.35,
+      "knockdown_time": 0.7,
+      "max_attackers": 2
+    }
+  },
+
+  "feel": {
+    "shake_decay": 18.0,
+    "damage_number_rise": 18,
+    "damage_number_time": 0.6,
+    "go_blink": 0.35
+  },
+
+  "stages": {
+    "floor_01": {
+      "floor": 1,
+      "background": "ch01",
+      "monster": "1",
+      "zones": [
+        { "left": 0,    "waves": [2, 3, 4] },
+        { "left": 640,  "waves": [3, 4, 5] }
+      ],
+      "wave_delay": 0.8,
+      "pool_size": 7
+    }
+  }
+}

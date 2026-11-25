@@ -54,3 +54,67 @@ func get_table(table_name: String) -> Array[Dictionary]:
 
 func get_table_names() -> Array:
 	return _tables.keys()
+
+
+## key_col 열의 값이 key인 첫 행. 없으면 빈 Dictionary.
+func get_row(table_name: String, key_col: String, key: String) -> Dictionary:
+	for row: Dictionary in get_table(table_name):
+		if str(row.get(key_col, "")) == key:
+			return row
+	push_error("[DataDB] %s 표에서 %s=%s 행을 찾지 못함" % [table_name, key_col, key])
+	return {}
+
+
+## 1~5티어 몬스터 표를 모두 뒤져 번호로 찾음
+func get_monster(monster_id: String) -> Dictionary:
+	for i: int in range(1, 6):
+		for row: Dictionary in get_table("monsters_tier%d" % i):
+			if row.get("id", "") == monster_id:
+				return row
+	push_error("[DataDB] 몬스터 #%s 없음" % monster_id)
+	return {}
+
+
+# ---------------------------------------------------------------- 프로토타입 조절값
+
+const TUNING_PATH: String = "res://config/prototype_tuning.json"
+var _tuning: Dictionary = {}
+
+
+## config/prototype_tuning.json (xlsx에 아직 없는 조절값)
+func get_tuning() -> Dictionary:
+	if _tuning.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TUNING_PATH))
+		if parsed is Dictionary:
+			_tuning = parsed
+		else:
+			push_error("[DataDB] 조절값 파일을 읽지 못함: %s" % TUNING_PATH)
+	return _tuning
+
+
+# ---------------------------------------------------------------- 값 해석 도우미
+
+## "30 / 30 / 40 / 60%" -> [0.3, 0.3, 0.4, 0.6], "120%" -> [1.2]
+static func parse_percent_list(text: String) -> Array[float]:
+	var out: Array[float] = []
+	var regex: RegEx = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	for m: RegExMatch in regex.search_all(text):
+		out.append(float(m.get_string()) / 100.0)
+	return out
+
+
+## "×1.8" -> 1.8, "95%" -> 0.95, 숫자가 없으면 default
+static func parse_multiplier(text: String, default: float = 1.0) -> float:
+	var regex: RegEx = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	var m: RegExMatch = regex.search(text)
+	if m == null:
+		return default
+	var value: float = float(m.get_string())
+	return value / 100.0 if text.contains("%") else value
+
+
+## "무적 0.25초, 쿨타임 0.8초" 같은 글에서 n번째 숫자
+static func parse_number_at(text: String, index: int, default: float) -> float:
+	var regex: RegEx = RegEx.create_from_string("[0-9]+(\\.[0-9]+)?")
+	var found: Array[RegExMatch] = regex.search_all(text)
+	return float(found[index].get_string()) if index < found.size() else default

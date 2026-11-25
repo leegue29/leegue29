@@ -1,0 +1,30 @@
+{
+  "_설명": "prepare_sprites.py가 읽는 동작 설정. scale: 원본 띠가 기본 크기와 다를 때 맞추는 배율(발밑 기준, Nearest). slices: [원본 띠, 시작 프레임, 끝 프레임(포함), 반복 여부]. slices에 없는 띠는 통째로 한 동작이 됨.",
+  "fighter": {
+    "scale": {
+      "combo34": 1.25,
+      "jump": 1.17,
+      "hurt": 1.17,
+      "dashatk_grab": 1.25
+    },
+    "slices": {
+      "attack_1": ["combo12", 0, 2, false],
+      "attack_2": ["combo12", 3, 5, false],
+      "attack_3": ["combo34", 0, 2, false],
+      "attack_4": ["combo34", 3, 7, false],
+      "heavy": ["heavy", 0, 5, false],
+      "jump_up": ["jump", 0, 1, false],
+      "jump_air": ["jump", 2, 3, true],
+      "jump_land": ["jump", 4, 4, false],
+      "jump_attack": ["jump", 5, 7, false],
+      "guard": ["guard_dodge", 0, 2, false],
+      "dodge": ["guard_dodge", 3, 5, false],
+      "hurt": ["hurt", 0, 1, false],
+      "knockdown": ["hurt", 2, 7, false],
+      "death": ["end", 0, 3, false],
+      "victory": ["end", 4, 7, false],
+      "dash_attack": ["dashatk_grab", 0, 2, false],
+      "grab": ["dashatk_grab", 3, 7, false]
+    }
+  }
+}

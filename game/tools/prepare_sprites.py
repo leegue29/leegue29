@@ -37,6 +37,8 @@ MAX_COLORS = 64         # 넘으면 색 줄이기
 ISLAND_MAX = 40         # 가장자리에 붙은 이보다 작은 조각은 찌꺼기로 봄
 FPS = 12.0
 LOOP_ANIMS = {"idle", "walk", "dash"}
+ANIM_CONFIG_PATH = Path(__file__).resolve().parent / "anim_config.json"
+ANIM_CONFIG: dict = json.loads(ANIM_CONFIG_PATH.read_text(encoding="utf-8")) if ANIM_CONFIG_PATH.exists() else {}
 SKIP_RE = re.compile(r"_(x\d+|master|preview|src)\.png$", re.IGNORECASE)
 
 AI_TOOL = "TOPVIEW · GPT Image 2"
@@ -155,7 +157,16 @@ def load_rgba(path: Path) -> Image.Image | None:
     return im
 
 
-def process_sprite(src: Path, dst: Path, cell: int, kind: str) -> dict | None:
+def scale_frame(frame: Image.Image, scale: float, foot: tuple[int, int]) -> Image.Image:
+    """발밑(foot)을 기준으로 프레임을 Nearest로 키우거나 줄임. 칸 밖은 잘림."""
+    w, h = frame.size
+    big = frame.resize((round(w * scale), round(h * scale)), Image.NEAREST)
+    out = Image.new("RGBA", (w, h))
+    out.paste(big, (round(foot[0] - foot[0] * scale), round(foot[1] - foot[1] * scale)))
+    return out
+
+
+def process_sprite(src: Path, dst: Path, cell: int, kind: str, scale: float = 1.0) -> dict | None:
     """띠(가로로 이어진 프레임) 또는 한 장짜리 스프라이트를 정리해 저장."""
     im = load_rgba(src)
     if im is None:
@@ -198,6 +209,11 @@ def process_sprite(src: Path, dst: Path, cell: int, kind: str) -> dict | None:
 
     valid = [b for b in bottoms if b is not None]
     foot_y = Counter(valid).most_common(1)[0][0] if valid else cell
+    if scale != 1.0:
+        for i in range(n):
+            box = (i * cell, 0, (i + 1) * cell, cell)
+            im.paste(scale_frame(im.crop(box), scale, (cell // 2, foot_y)), box)
+        print(f"  · 크기 ×{scale} (발밑 기준): {src.name}")
     odd = [i for i, b in enumerate(bottoms) if b is not None and abs(b - foot_y) > 4]
     if odd and kind == "character" and not any(k in src.stem for k in ("jump", "heavy", "end", "hurt")):
         warn(f"발밑 높이가 다른 프레임 {odd}: {src.name}")
@@ -210,25 +226,52 @@ def process_sprite(src: Path, dst: Path, cell: int, kind: str) -> dict | None:
 
 # ---------------------------------------------------------------- SpriteFrames
 
-def write_sprite_frames(char: str, anims: dict[str, tuple[Path, int, int]]) -> Path:
-    """anims: 동작 이름 → (그림 경로, 프레임 수, 칸 크기)"""
+def build_anim_list(char: str, strips: dict[str, tuple[Path, int, int]]) -> list[tuple[str, str, list[int], bool]]:
+    """띠 목록 + anim_config slices → (동작 이름, 띠 이름, 프레임 번호들, 반복) 목록"""
+    slices: dict = ANIM_CONFIG.get(char, {}).get("slices", {})
+    used_strips = {s[0] for s in slices.values()}
+    result: list[tuple[str, str, list[int], bool]] = []
+    for name, (strip, start, end, loop) in slices.items():
+        if strip not in strips:
+            warn(f"{char}: 나눌 띠 '{strip}'이 없음 ({name})")
+            continue
+        n = strips[strip][1]
+        if end >= n:
+            warn(f"{char}: {name}의 끝 프레임 {end}가 띠 길이 {n}를 넘음")
+            end = n - 1
+        result.append((name, strip, list(range(start, end + 1)), bool(loop)))
+    for strip, (_, n, _) in strips.items():
+        if strip not in used_strips:
+            result.append((strip, strip, list(range(n)), strip in LOOP_ANIMS))
+    return sorted(result)
+
+
+def write_sprite_frames(char: str, strips: dict[str, tuple[Path, int, int]]) -> tuple[Path, int]:
+    """strips: 띠 이름 → (그림 경로, 프레임 수, 칸 크기)"""
     ext_lines, sub_lines, anim_blocks = [], [], []
-    for idx, (anim, (png, n, cell)) in enumerate(sorted(anims.items()), start=1):
-        ext_id = f"{idx}_{anim}"
-        ext_lines.append(f'[ext_resource type="Texture2D" path="res://{rel_game(png)}" id="{ext_id}"]')
+    ext_ids: dict[str, str] = {}
+    for idx, (strip, (png, _, _)) in enumerate(sorted(strips.items()), start=1):
+        ext_ids[strip] = f"{idx}_{strip}"
+        ext_lines.append(f'[ext_resource type="Texture2D" path="res://{rel_game(png)}" id="{ext_ids[strip]}"]')
+    made: set[str] = set()
+    anims = build_anim_list(char, strips)
+    for anim, strip, indices, loop in anims:
+        cell = strips[strip][2]
         frames = []
-        for i in range(n):
-            sid = f"AtlasTexture_{anim}_{i}"
-            sub_lines.append(
-                f'[sub_resource type="AtlasTexture" id="{sid}"]\n'
-                f'atlas = ExtResource("{ext_id}")\n'
-                f"region = Rect2({i * cell}, 0, {cell}, {cell})\n"
-            )
+        for i in indices:
+            sid = f"AtlasTexture_{strip}_{i}"
+            if sid not in made:
+                made.add(sid)
+                sub_lines.append(
+                    f'[sub_resource type="AtlasTexture" id="{sid}"]\n'
+                    f'atlas = ExtResource("{ext_ids[strip]}")\n'
+                    f"region = Rect2({i * cell}, 0, {cell}, {cell})\n"
+                )
             frames.append(f'{{"duration": 1.0, "texture": SubResource("{sid}")}}')
         anim_blocks.append(
             "{\n"
             f'"frames": [{", ".join(frames)}],\n'
-            f'"loop": {"true" if anim in LOOP_ANIMS else "false"},\n'
+            f'"loop": {"true" if loop else "false"},\n'
             f'"name": &"{anim}",\n'
             f'"speed": {FPS}\n'
             "}"
@@ -242,7 +285,7 @@ def write_sprite_frames(char: str, anims: dict[str, tuple[Path, int, int]]) -> P
     )
     out = ASSETS / "characters" / char / f"{char}_frames.tres"
     out.write_text(text, encoding="utf-8", newline="\n")
-    return out
+    return out, len(anims)
 
 
 # ---------------------------------------------------------------- 분류별 처리
@@ -267,15 +310,16 @@ def do_characters() -> None:
             continue
         anim = rest[len(char) + 1:]
         dst = ASSETS / "characters" / char / f"{anim}.png"
-        info = process_sprite(p, dst, CHAR_CELL, "character")
+        scale = float(ANIM_CONFIG.get(char, {}).get("scale", {}).get(anim, 1.0))
+        info = process_sprite(p, dst, CHAR_CELL, "character", scale)
         if info:
             meta[f"characters/{char}/{anim}"] = info
             anims[char][anim] = (dst, info["frames"], info["cell"])
     for c in chars:
         if anims[c]:
-            out = write_sprite_frames(c, anims[c])
+            out, count = write_sprite_frames(c, anims[c])
             meta[f"characters/{c}/base"]["sprite_frames"] = f"res://{rel_game(out)}"
-            print(f"  SpriteFrames: {rel_game(out)} (동작 {len(anims[c])}개)")
+            print(f"  SpriteFrames: {rel_game(out)} (동작 {count}개)")
     print(f"캐릭터 {len(chars)}명")
 
 

@@ -92,6 +92,66 @@ SHEET_NAMES: dict[int, str] = {
 SKIP_SHEETS = {"목차"}
 IMPORT_KEEP = '[remap]\n\nimporter="keep"\n'
 
+# 코드가 읽는 표는 열 이름을 영어로 바꾸고, 식별용 값(직업·속성 등)도 영어 id로 바꾼다.
+# 표에 없는 열·값은 그대로 둔다. 원본 한국어 이름이 필요하면 '<열>_ko' 열을 추가로 남긴다.
+CLASS_IDS = {"파이터": "fighter", "드워프": "dwarf", "팔라딘": "paladin",
+             "엘프": "elf", "씨프": "thief", "매직 유저": "mage"}
+ELEMENT_IDS = {"물리": "physical", "화염": "fire", "냉기": "ice", "전격": "lightning",
+               "신성": "holy", "암흑": "dark", "독": "poison"}
+ROLE_IDS = {"전열": "front", "원거리": "ranged", "기동": "mobile", "교란": "disrupt", "지원": "support"}
+MONSTER_SCHEMA = {
+    "columns": {"#": "id", "몬스터": "name", "첫 등장": "first_floor", "역할": "role",
+                "속성": "element", "약점": "weakness", "특징": "trait"},
+    "values": {"role": ROLE_IDS, "element": ELEMENT_IDS, "weakness": ELEMENT_IDS},
+}
+TABLE_SCHEMAS: dict[str, dict] = {
+    "class_base_stats": {
+        "columns": {"직업": "class", "힘": "str", "민첩": "dex", "지능": "int", "지혜": "wis",
+                    "체력": "con", "주 스탯": "main_stat", "갑옷": "armor", "난이도": "difficulty"},
+        "values": {"class": CLASS_IDS, "armor": {"천": "cloth", "경갑": "light", "중갑": "heavy"}},
+        "keep_ko": ["class"],
+    },
+    "armor_weights": {
+        "columns": {"갑옷 무게": "armor", "이동 속도": "move_speed", "강인도(슈퍼아머)": "poise", "특징": "note"},
+        "values": {"armor": {"천": "cloth", "경갑": "light", "중갑": "heavy"}},
+    },
+    "common_actions": {
+        "columns": {"동작": "action", "계수": "coef", "비고": "note"},
+        "values": {"action": {"약공격 4타 콤보": "light_combo", "강공격": "heavy", "점프 공격": "jump_attack",
+                              "대시 공격": "dash_attack", "잡기·던지기": "grab", "가드": "guard", "회피": "dodge"}},
+    },
+    "difficulty_combat": {
+        "columns": {"항목": "item", "쉬움": "easy", "보통": "normal", "어려움": "hard"},
+        "values": {"item": {"몬스터 HP": "monster_hp", "몬스터 공격력": "monster_attack",
+                            "보스 공격 예고": "boss_telegraph", "드래곤 광폭화": "dragon_enrage",
+                            "금화 보상": "gold_reward"}},
+    },
+    **{f"monsters_tier{i}": MONSTER_SCHEMA for i in range(1, 6)},
+}
+
+
+def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
+    schema = TABLE_SCHEMAS.get(name)
+    if not schema:
+        return rows
+    header = [schema["columns"].get(h, h) for h in rows[0]]
+    missing = set(schema["columns"]) - set(rows[0])
+    if missing:
+        print(f"  ! {name}: xlsx에서 열을 찾지 못함 {sorted(missing)}")
+    keep_ko = schema.get("keep_ko", [])
+    body = []
+    for r in rows[1:]:
+        out = list(r)
+        extra = []
+        for i, col in enumerate(header):
+            table = schema.get("values", {}).get(col)
+            if col in keep_ko:
+                extra.append(r[i])
+            if table and r[i] in table:
+                out[i] = table[r[i]]
+        body.append(out + extra)
+    return [header + [f"{c}_ko" for c in keep_ko]] + body
+
 
 def cell_to_str(value: object) -> str:
     if value is None:
@@ -133,6 +193,7 @@ def convert(src: Path, out_dir: Path) -> int:
             continue
         width = max(i + 1 for r in rows for i, v in enumerate(r) if v)
         rows = [(r + [""] * width)[:width] for r in rows]
+        rows = apply_schema(name, rows)
 
         csv_path = out_dir / f"{name}.csv"
         with csv_path.open("w", encoding="utf-8", newline="") as f:
