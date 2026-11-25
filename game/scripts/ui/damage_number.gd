@@ -1,37 +1,41 @@
 class_name DamageNumber
 extends Label
 ## 피해 숫자 (풀에서 재사용). 위로 떠오르며 사라짐.
+## kind: normal(흰색), crit(노랑·크게), weak(주황, 약점), player(빨강, 아군 피격), heal(초록), dot(보라, 지속 피해), miss(회색)
+
+const STYLES: Dictionary = {
+	"normal": [Color(1, 1, 1), 10],
+	"crit": [Color(1, 0.85, 0.2), 13],
+	"weak": [Color(1, 0.6, 0.25), 11],
+	"player": [Color(1, 0.35, 0.3), 10],
+	"heal": [Color(0.4, 1, 0.5), 10],
+	"dot": [Color(0.8, 0.6, 1), 8],
+	"miss": [Color(0.7, 0.7, 0.7), 8],
+}
 
 var _time: float = 0.0
 var _life: float = 0.6
 var _rise: float = 18.0
 var _start: Vector2 = Vector2.ZERO
-var _settings_normal: LabelSettings
-var _settings_crit: LabelSettings
-var _settings_player: LabelSettings
+var _settings: Dictionary = {}
 
 
 func _init() -> void:
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	size = Vector2(48, 14)
 	z_index = 100
-	_settings_normal = _make_settings(Color(1, 1, 1), 10)
-	_settings_crit = _make_settings(Color(1, 0.85, 0.2), 13)
-	_settings_player = _make_settings(Color(1, 0.35, 0.3), 10)
+	for kind: String in STYLES:
+		var s: LabelSettings = LabelSettings.new()
+		s.font_color = STYLES[kind][0]
+		s.font_size = STYLES[kind][1]
+		s.outline_size = 3
+		s.outline_color = Color(0, 0, 0)
+		_settings[kind] = s
 
 
-func _make_settings(color: Color, font_size: int) -> LabelSettings:
-	var s: LabelSettings = LabelSettings.new()
-	s.font_color = color
-	s.font_size = font_size
-	s.outline_size = 3
-	s.outline_color = Color(0, 0, 0)
-	return s
-
-
-func show_number(world_pos: Vector2, amount: int, crit: bool, on_player: bool, life: float, rise: float) -> void:
-	text = str(amount)
-	label_settings = _settings_player if on_player else (_settings_crit if crit else _settings_normal)
+func show_number(world_pos: Vector2, amount: int, kind: String, life: float, rise: float) -> void:
+	text = "MISS" if kind == "miss" else ("+%d" % amount if kind == "heal" else str(amount))
+	label_settings = _settings.get(kind, _settings["normal"])
 	_start = world_pos - Vector2(size.x / 2.0, size.y)
 	position = _start
 	_time = 0.0

@@ -17,5 +17,5 @@ id,name,first_floor,role,element,weakness,trait
 36,스콜피온,36,disrupt,poison,ice,"집게, 독침"
 37,위습,37,ranged,lightning,dark,"부유 이동, 에너지탄"
 38,도적 암살자,38,mobile,physical,lightning,은신 후 뒤에서 기습
-39,방패병,38,front,physical,뒤·강공격,앞쪽 가드 유지
+39,방패병,38,front,physical,back|heavy,앞쪽 가드 유지
 40,폭약병,38,ranged,fire,ice,"폭약통 투척, 범위 폭발"

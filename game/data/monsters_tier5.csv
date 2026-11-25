@@ -16,6 +16,6 @@ id,name,first_floor,role,element,weakness,trait
 95,레드 드래곤 웰프,95,mobile,fire,ice,"화염 브레스, 공중 강하"
 96,실버 드래곤 웰프,96,ranged,ice,fire,"냉기 브레스, 얼음 장판"
 97,그린 드래곤 웰프,97,disrupt,poison,fire,"독 브레스, 독안개"
-98,폴른 세라프,98,ranged,신성·암흑,없음,빛과 어둠이 섞인 광역 패턴
+98,폴른 세라프,98,ranged,holy|dark,none,빛과 어둠이 섞인 광역 패턴
 99,심연의 집행자,98,front,dark,holy,"긴 전조의 즉사급 공격, 고속 연계"
-100,고대 수호자,98,front,physical,없음,100층 직전 최종 관문형 정예
+100,고대 수호자,98,front,physical,none,100층 직전 최종 관문형 정예

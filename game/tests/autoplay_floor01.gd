@@ -18,6 +18,7 @@ var _anims_seen: Dictionary = {}
 var _hitstop_seen: bool = false
 var _dodges: int = 0
 var _jumps: int = 0
+var _skills_used: int = 0
 
 
 func _ready() -> void:
@@ -50,14 +51,14 @@ func _take_shots() -> void:
 	var phase_changed: bool = _stage.phase != _shot_phase
 	if _time >= _shot_next or phase_changed:
 		_shot_phase = _stage.phase
-		_shot_next = _time + 6.0
+		_shot_next = _time + 2.5
 		var img: Image = get_viewport().get_texture().get_image()
 		img.save_png("%s/t%05.1f_%s.png" % [_shot_dir, _time, FloorStage.Phase.keys()[_stage.phase]])
 
 
 func _physics_process(_delta: float) -> void:
 	_time += 1.0 / 60.0
-	var p: Player = _stage.player
+	var p: Player = _stage.leader
 	_anims_seen[p._sprite.animation] = true
 	_max_combo = maxi(_max_combo, p._combo_index)
 	if _stage.phase != _last_phase:
@@ -80,11 +81,13 @@ func _wrap_stage_signals() -> void:
 	# 피해 숫자를 보여 주는 함수가 불릴 때 같이 셈
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
-	_stage.player.hp_changed.connect(func(_hp: int, _m: int) -> void: _hits_taken += 1)
+	for member: Player in _stage.party:
+		member.hp_changed.connect(func(_hp: int, _m: int) -> void: _hits_taken += 1)
 
 
 func _release_all() -> void:
-	for a: String in ["move_left", "move_right", "move_up", "move_down", "attack_light", "attack_heavy", "jump", "dodge"]:
+	for a: String in ["move_left", "move_right", "move_up", "move_down", "attack_light", "attack_heavy", "jump", "dodge",
+			"skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]:
 		Input.action_release(a)
 
 
@@ -114,6 +117,14 @@ func _drive(p: Player) -> void:
 	if in_range or (absf(target.position.x - p.position.x) < 40.0 and absf(diff.y) < 5.0):
 		if (p.facing > 0) != (target.position.x > p.position.x):
 			Input.action_press("move_right" if target.position.x > p.position.x else "move_left")
+		elif p.can_use_skill("ultimate") and _stage.enemies_in_circle(p.position, 120.0).size() >= 2:
+			Input.action_press("ultimate")
+			_skills_used += 1
+		elif _attack_tick % 45 == 0:
+			var slot: String = ["skill_1", "skill_2", "skill_3", "skill_4"].pick_random()
+			if p.can_use_skill(slot):
+				Input.action_press(slot)
+				_skills_used += 1
 		elif p.state == Player.State.JUMP:
 			if p.z > 20.0:
 				Input.action_press("attack_light")   # 점프 공격
@@ -137,10 +148,14 @@ func _drive(p: Player) -> void:
 
 
 func _finish(ok: bool, why: String) -> void:
-	var p: Player = _stage.player
+	var p: Player = _stage.leader
 	print("[Test] 결과: %s (%s)" % ["통과" if ok else "실패", why])
 	print("[Test] 시간 %.1fs, 처치 %d, 받은 피격 %d, 남은 HP %d/%d, 최대 콤보 %d타, 점프 %d, 회피 %d, 히트스톱 %s" % [
 		_time, _kills, _hits_taken, p.hp, p.max_hp, _max_combo, _jumps, _dodges, "있음" if _hitstop_seen else "없음"])
+	var alive: int = _stage.allies().size()
+	print("[Test] 리더 스킬 버튼 %d번, 살아남은 파티 %d/%d" % [_skills_used, alive, _stage.party.size()])
+	for m: Player in _stage.party:
+		print("[Test]   %s: 준 피해 %d, 스킬 %d번, HP %d/%d" % [m.class_id, m.damage_dealt, m.skills_cast, m.hp, m.max_hp])
 	var anims: Array = _anims_seen.keys()
 	anims.sort()
 	print("[Test] 재생된 동작: %s" % ", ".join(anims))

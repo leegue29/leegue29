@@ -1,16 +1,43 @@
 class_name Player
 extends BeltActor
-## 조작 캐릭터 (3단계: 파이터 1명).
-## 8방향 이동, 약공격 4타 콤보, 강공격(콤보 중 파생), 점프·점프 공격, 회피(무적).
+## 파티원 한 명 (기획서 1-5, 1-6, 2-7). 리더(controlled)는 사람 입력, 나머지는 AiBrain이 같은 '입력'을 만든다.
+## 이동·달리기, 약공격 4타 콤보, 강공격(콤보 파생), 대시 공격, 점프·점프 공격, 회피(무적), 가드(게이지),
+## 잡기·던지기, 스킬 1~4(MP·쿨타임), 필살기(게이지 100), 상태이상, 강인도.
 
 signal hp_changed(hp: int, max_hp: int)
 
-enum State { IDLE, MOVE, ATTACK, JUMP, DODGE, HURT, DEAD, VICTORY }
+enum State { IDLE, MOVE, RUN, ATTACK, JUMP, DODGE, GUARD, GRAB, SKILL, HURT, KNOCKDOWN, LOCKED, DEAD, VICTORY }
 
+const SKILL_SLOTS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4"]
+const ACTIONS: Array[String] = ["move_left", "move_right", "attack_light", "attack_heavy", "jump", "dodge",
+		"skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
+
+var class_id: String = "fighter"
+var level: int = 1
+var party_index: int = 0
 var state: State = State.IDLE
 var stats: Dictionary = {}
-var move_bounds: Rect2 = Rect2(0, 0, 640, 360)   # 스테이지가 정해 주는 이동 가능 범위
+var controlled: bool = false
 var controls_enabled: bool = true
+var brain: AiBrain
+var stage: FloorStage
+var move_bounds: Rect2 = Rect2(0, 0, 640, 360)
+
+var mp: float = 0.0
+var max_mp: int = 1
+var ult: float = 0.0
+var guard_gauge: float = 100.0
+var poise: float = 0.0
+var skills: Dictionary = {}       # 칸(skill_1 / ultimate ...) -> skills.csv 행
+var cooldowns: Dictionary = {}    # 칸 -> 남은 초
+var buffs: Dictionary = {}        # 스킬 id -> {until, cfg}
+var counter: Dictionary = {}      # 반격 자세 {until, coef, element, stun, skill}
+var status: StatusEffects
+var skill_velocity: Vector2 = Vector2.ZERO
+var elemental_toggle: bool = false
+var grabbed: Monster = null
+var damage_dealt: int = 0         # 통계 (테스트·결과 화면용)
+var skills_cast: int = 0
 
 var _cfg: Dictionary = {}
 var _attacks: Dictionary = {}
@@ -19,9 +46,10 @@ var _sprite: AnimatedSprite2D
 var _attack_name: String = ""
 var _attack_hit_done: bool = false
 var _combo_index: int = 0
-var _combo_queued: String = ""     # 버퍼에 들어간 다음 공격 이름
+var _combo_queued: String = ""
 var _combo_reset_timer: float = 0.0
 var _state_timer: float = 0.0
+var _state_limit: float = 0.0
 var _dodge_dir: Vector2 = Vector2.ZERO
 var _dodge_ready_at: float = 0.0
 var _dodge_invuln: float = 0.25
@@ -29,31 +57,54 @@ var _dodge_cooldown: float = 0.8
 var _air_attacked: bool = false
 var _velocity: Vector2 = Vector2.ZERO
 var _speed: Vector2 = Vector2(110, 70)
+var _mp_regen: float = 3.0
+var _last_tap: Dictionary = {"dir": 0, "time": -1.0}
+var _intent: Dictionary = {"move": Vector2.ZERO, "just": {}, "guard": false, "run": false}
+var _flash: float = 0.0
 
 
-func _ready() -> void:
+func setup(id: String, lvl: int, index: int, owner_stage: FloorStage) -> void:
+	class_id = id
+	level = lvl
+	party_index = index
+	stage = owner_stage
 	var tuning: Dictionary = DataDB.get_tuning()
 	_cfg = tuning["player"]
 	_attacks = tuning["attacks"]
-	var class_id: String = _cfg["class"]
 	var class_row: Dictionary = DataDB.get_row("class_base_stats", "class", class_id)
-	var weapon: String = tuning["class_weapon"][class_id]
-	stats = Combat.derive_stats(class_row, int(_cfg["level"]), float(tuning["weapons"][weapon]["attack"]))
+	stats = Combat.derive_stats(class_row, level, tuning["weapons"][tuning["class_weapon"][class_id]])
 	max_hp = stats["max_hp"]
 	hp = max_hp
-	defense = float(_cfg["defense"])
+	max_mp = stats["max_mp"]
+	mp = max_mp
+	var armor: String = class_row.get("armor", "light")
+	defense = float(tuning["class_defense"].get(armor, 10))
 
-	# 갑옷 무게 → 이동 속도 배율 (data/armor_weights.csv)
-	var armor_row: Dictionary = DataDB.get_row("armor_weights", "armor", class_row.get("armor", ""))
+	# 갑옷 무게 → 이동 속도·강인도 (data/armor_weights.csv)
+	var armor_row: Dictionary = DataDB.get_row("armor_weights", "armor", armor)
 	var speed_mult: float = DataDB.parse_multiplier(armor_row.get("move_speed", "100%"), 1.0)
 	_speed = Vector2(float(_cfg["walk_speed"][0]), float(_cfg["walk_speed"][1])) * speed_mult
+	poise = float(armor_row.get("poise", 0))
+	_mp_regen = float(_cfg["mp_regen"]) * (float(_cfg["cloth_mp_regen_mult"]) if armor == "cloth" else 1.0)
 
-	# 계수·회피 수치 (data/common_actions.csv, 기획서 1-5)
+	# 계수·회피 (data/common_actions.csv, 기획서 1-5)
 	_combo_coefs = DataDB.parse_percent_list(DataDB.get_row("common_actions", "action", "light_combo").get("coef", ""))
 	var dodge_note: String = DataDB.get_row("common_actions", "action", "dodge").get("note", "")
 	_dodge_invuln = DataDB.parse_number_at(dodge_note, 0, float(_cfg["dodge_invuln_fallback"]))
 	_dodge_cooldown = DataDB.parse_number_at(dodge_note, 1, float(_cfg["dodge_cooldown_fallback"]))
+	guard_gauge = float(_cfg["guard_max"])
 
+	# 스킬 (data/skills.csv) — 해금 레벨 확인
+	var unlock_all: bool = tuning["party"].get("unlock_all_skills", false)
+	for row: Dictionary in DataDB.get_table("skills"):
+		if row["class"] != class_id or row["slot"] == "passive":
+			continue
+		if unlock_all or int(row["unlock_level"]) <= level:
+			skills[row["slot"]] = row
+			cooldowns[row["slot"]] = 0.0
+
+	status = StatusEffects.new()
+	status.dot_damage.connect(_on_dot)
 	var hurt: Array = _cfg["hurtbox"]
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)
 	_sprite = AnimatedSprite2D.new()
@@ -63,13 +114,14 @@ func _ready() -> void:
 	_sprite.frame_changed.connect(_on_frame_changed)
 	body.add_child(_sprite)
 	body.move_child(_sprite, 0)
+	brain = AiBrain.new(self)
 	_play("idle")
-	hp_changed.emit(hp, max_hp)
-	print("[Player] %s Lv%d HP %d 물리공격 %.0f 치명 %.1f%% 회피 무적 %.2f초/쿨 %.1f초" % [
-		class_id, _cfg["level"], max_hp, stats["phys_attack"], stats["crit_rate"] * 100.0, _dodge_invuln, _dodge_cooldown])
+	print("[Party] %s Lv%d HP %d MP %d 물리 %.0f 마법 %.0f 신성 %.0f 방어 %.0f 강인도 %.0f 스킬 %s" % [
+		class_id, level, max_hp, max_mp, stats["phys_attack"], stats["magic_attack"], stats["holy_attack"],
+		defense, poise, ", ".join(skills.keys())])
 
 
-func _foot_offset(key: String) -> Vector2:
+static func _foot_offset(key: String) -> Vector2:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprite_meta.json"))
 	var info: Dictionary = meta.get(key, {})
 	var cell: float = info.get("cell", 96)
@@ -77,38 +129,79 @@ func _foot_offset(key: String) -> Vector2:
 	return Vector2(cell / 2.0 - float(foot[0]), cell / 2.0 - float(foot[1]))
 
 
+# ---------------------------------------------------------------- 입력
+
+func _human_intent() -> Dictionary:
+	var just: Dictionary = {}
+	if controls_enabled:
+		for a: String in ACTIONS:
+			if Input.is_action_just_pressed(a):
+				just[a] = true
+	return {
+		"move": Input.get_vector("move_left", "move_right", "move_up", "move_down") if controls_enabled else Vector2.ZERO,
+		"just": just,
+		"guard": controls_enabled and Input.is_action_pressed("guard"),
+		"run": false,
+	}
+
+
+func _just(action: String) -> bool:
+	return _intent["just"].has(action)
+
+
+# ---------------------------------------------------------------- 매 프레임
+
 func _physics_process(delta: float) -> void:
 	clock += delta
 	_state_timer += delta
-	if _combo_reset_timer > 0.0:
-		_combo_reset_timer -= delta
-		if _combo_reset_timer <= 0.0:
-			_combo_index = 0
-	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down") if controls_enabled else Vector2.ZERO
+	_flash = maxf(0.0, _flash - delta)
+	if state == State.DEAD:
+		update_body_height()
+		return
+	_tick_resources(delta)
+	if status.update(delta, max_hp) and state in [State.IDLE, State.MOVE, State.RUN, State.ATTACK]:
+		_enter_hurt(0.0)
+	if status.is_locked() and state != State.LOCKED and state != State.KNOCKDOWN:
+		_set_state(State.LOCKED)
+		_play("hurt")
+	_intent = _human_intent() if controlled else brain.think(delta)
+	var input: Vector2 = _intent["move"]
+	var speed: Vector2 = _speed * status.speed_mult() * buff_value("speed_mult", 1.0)
 
 	match state:
 		State.IDLE, State.MOVE:
-			_velocity = Vector2(input.x * _speed.x, input.y * _speed.y)
+			_velocity = Vector2(input.x * speed.x, input.y * speed.y)
 			set_facing(signi(roundi(input.x * 10.0)))
-			var want: State = State.MOVE if input != Vector2.ZERO else State.IDLE
-			if want != state:
-				state = want
-				_play("walk" if want == State.MOVE else "idle")
-			_read_action_input(input)
+			_check_run_tap()
+			if state != State.RUN:
+				var want: State = State.MOVE if input != Vector2.ZERO else State.IDLE
+				if want != state:
+					_set_state(want)
+					_play("walk" if want == State.MOVE else "idle")
+				if not _try_grab(input):
+					_read_actions(input)
+		State.RUN:
+			_velocity = Vector2(input.x * speed.x * float(_cfg["run_mult"]), input.y * speed.y)
+			if signi(roundi(input.x * 10.0)) != facing:
+				_to_idle()
+			elif _just("attack_light") or _just("attack_heavy"):
+				_start_attack("dash_attack")
+			else:
+				_read_actions(input)
 		State.ATTACK:
 			_velocity = _velocity.move_toward(Vector2.ZERO, 600.0 * delta)
 			_read_combo_input()
 			_check_attack_hits()
 		State.JUMP:
-			_velocity = Vector2(input.x * _speed.x, input.y * _speed.y * 0.6)
+			_velocity = Vector2(input.x * speed.x, input.y * speed.y * 0.6)
 			if not _air_attacked:
 				set_facing(signi(roundi(input.x * 10.0)))
 			z_velocity -= float(_cfg["gravity"]) * delta
 			z += z_velocity * delta
-			if controls_enabled and not _air_attacked and Input.is_action_just_pressed("attack_light"):
+			if not _air_attacked and _just("attack_light"):
 				_air_attacked = true
 				_start_attack("jump_attack")
-				state = State.JUMP   # 공중 상태 유지, 판정만 켬
+				state = State.JUMP
 			if _attack_name == "jump_attack":
 				_check_attack_hits()
 			if z <= 0.0:
@@ -117,11 +210,44 @@ func _physics_process(delta: float) -> void:
 			_velocity = _dodge_dir * float(_cfg["dodge_speed"])
 			if _state_timer >= float(_cfg["dodge_time"]):
 				_to_idle()
-		State.HURT:
-			_velocity = _velocity.move_toward(Vector2.ZERO, 500.0 * delta)
-			if _state_timer >= float(_cfg["hurt_stun"]):
+		State.GUARD:
+			_velocity = Vector2.ZERO
+			if not _intent["guard"]:
 				_to_idle()
-		State.DEAD, State.VICTORY:
+			elif _just("dodge") and clock >= _dodge_ready_at:
+				_start_dodge(input)
+		State.GRAB:
+			_velocity = Vector2.ZERO
+			if grabbed == null or grabbed.is_dead:
+				_release_grab()
+				_to_idle()
+			elif _just("attack_light") or _just("attack_heavy"):
+				_throw(input)
+			elif _state_timer >= float(_cfg["grab_hold"]):
+				_release_grab()
+				_to_idle()
+			else:
+				grabbed.position = position + Vector2(20.0 * facing, 1.0)
+				grabbed.z = 8.0
+		State.SKILL:
+			_velocity = skill_velocity
+			if _state_timer >= _state_limit:
+				skill_velocity = Vector2.ZERO
+				_to_idle()
+		State.HURT, State.LOCKED:
+			_velocity = _velocity.move_toward(Vector2.ZERO, 500.0 * delta)
+			if state == State.LOCKED:
+				if not status.is_locked():
+					_to_idle()
+			elif _state_timer >= _state_limit:
+				_to_idle()
+		State.KNOCKDOWN:
+			_velocity = _velocity.move_toward(Vector2.ZERO, 300.0 * delta)
+			z_velocity -= float(_cfg["gravity"]) * delta
+			z = maxf(0.0, z + z_velocity * delta)
+			if _state_timer >= float(_cfg["knockdown_time"]):
+				_to_idle()
+		State.VICTORY:
 			_velocity = Vector2.ZERO
 
 	position += _velocity * delta
@@ -132,33 +258,84 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
-func _read_action_input(input: Vector2) -> void:
-	if not controls_enabled:
+func _tick_resources(delta: float) -> void:
+	if _combo_reset_timer > 0.0:
+		_combo_reset_timer -= delta
+		if _combo_reset_timer <= 0.0:
+			_combo_index = 0
+	mp = minf(float(max_mp), mp + _mp_regen * delta)
+	for slot: String in cooldowns:
+		cooldowns[slot] = maxf(0.0, float(cooldowns[slot]) - delta)
+	if state != State.GUARD:
+		guard_gauge = minf(float(_cfg["guard_max"]), guard_gauge + float(_cfg["guard_regen"]) * delta)
+	for id: String in buffs.keys():
+		if clock >= float(buffs[id]["until"]):
+			buffs.erase(id)
+
+
+func _set_state(s: State) -> void:
+	state = s
+	_state_timer = 0.0
+
+
+# ---------------------------------------------------------------- 행동 시작
+
+func _read_actions(input: Vector2) -> void:
+	for slot: String in SKILL_SLOTS:
+		if _just(slot) and try_skill(slot):
+			return
+	if _just("ultimate") and try_skill("ultimate"):
 		return
-	if Input.is_action_just_pressed("dodge") and clock >= _dodge_ready_at:
+	if _just("dodge") and clock >= _dodge_ready_at:
 		_start_dodge(input)
-	elif Input.is_action_just_pressed("jump"):
+	elif _just("jump"):
 		_start_jump()
-	elif Input.is_action_just_pressed("attack_heavy"):
+	elif _intent["guard"]:
+		_set_state(State.GUARD)
+		_play("guard")
+	elif _just("attack_heavy"):
 		_start_attack("heavy")
-	elif Input.is_action_just_pressed("attack_light"):
+	elif _just("attack_light"):
+		# 4타가 끊긴 채(스킬·피격 등) 남아 있으면 1타부터 다시
+		if _combo_index >= _combo_coefs.size():
+			_combo_index = 0
 		_start_attack("attack_%d" % (_combo_index + 1))
 
 
-## 공격 중 다음 입력을 버퍼에 담음 (약공격 → 다음 타, 강공격 → 파생기)
-func _read_combo_input() -> void:
-	if not controls_enabled:
+## 같은 방향을 빠르게 두 번 누르면 달리기
+func _check_run_tap() -> void:
+	var dir: int = 0
+	if _just("move_left"):
+		dir = -1
+	elif _just("move_right"):
+		dir = 1
+	if _intent.get("run", false) and _intent["move"].x != 0.0:
+		dir = signi(roundi(_intent["move"].x * 10.0))
+		_last_tap = {"dir": dir, "time": clock}
+	if dir == 0:
 		return
+	if int(_last_tap["dir"]) == dir and clock - float(_last_tap["time"]) <= float(_cfg["double_tap"]):
+		_set_state(State.RUN)
+		_play("dash")
+	_last_tap = {"dir": dir, "time": clock}
+
+
+func _read_combo_input() -> void:
 	if _attack_name.begins_with("attack_") and _combo_index < _combo_coefs.size():
-		if Input.is_action_just_pressed("attack_light"):
+		if _just("attack_light"):
 			_combo_queued = "attack_%d" % (_combo_index + 1)
-		elif Input.is_action_just_pressed("attack_heavy"):
+		elif _just("attack_heavy"):
 			_combo_queued = "heavy"
-	if Input.is_action_just_pressed("dodge") and _attack_hit_done and clock >= _dodge_ready_at:
-		_start_dodge(Input.get_vector("move_left", "move_right", "move_up", "move_down"))
+	if _attack_hit_done:
+		for slot: String in SKILL_SLOTS + ["ultimate"]:
+			if _just(slot) and try_skill(slot):
+				return
+		if _just("dodge") and clock >= _dodge_ready_at:
+			_start_dodge(_intent["move"])
 
 
 func _start_attack(attack_name: String) -> void:
+	close_hitbox()
 	_attack_name = attack_name
 	_attack_hit_done = false
 	_combo_queued = ""
@@ -168,9 +345,8 @@ func _start_attack(attack_name: String) -> void:
 	else:
 		_combo_index = 0
 	if attack_name != "jump_attack":
-		state = State.ATTACK
-		var input_x: float = Input.get_axis("move_left", "move_right") if controls_enabled else 0.0
-		set_facing(signi(roundi(input_x * 10.0)))
+		_set_state(State.ATTACK)
+		set_facing(signi(roundi(float(_intent["move"].x) * 10.0)))
 		_velocity = Vector2(float(_attacks[attack_name]["lunge"]) * 8.0 * facing, 0)
 	_state_timer = 0.0
 	_play(attack_name)
@@ -179,25 +355,18 @@ func _start_attack(attack_name: String) -> void:
 func _check_attack_hits() -> void:
 	if _attack_name == "":
 		return
+	var atk: Dictionary = _attacks[_attack_name]
 	for target: BeltActor in collect_hits():
-		var atk: Dictionary = _attacks[_attack_name]
-		var crit: bool = Combat.roll_crit(stats["crit_rate"])
-		var dmg: int = Combat.calc_damage(stats["phys_attack"], _attack_coef(atk), target.defense,
-				1.0, Combat.CRIT_MULT if crit else 1.0)
-		target.receive_hit({
-			"damage": dmg, "crit": crit,
-			"knockback": float(atk["knockback"]) * facing,
-			"knockdown": atk.get("knockdown", false),
-			"from_x": position.x,
+		stage.deal_hit(self, target, {
+			"coef": _attack_coef(atk), "element": "physical",
+			"knockback": float(atk["knockback"]) * facing, "knockdown": atk.get("knockdown", false),
+			"stagger": float(atk.get("stagger", 20)), "hitstop": float(atk["hitstop"]), "shake": float(atk["shake"]),
 		})
-		get_tree().call_group("stage", "on_hit_landed", target, dmg, crit,
-				float(atk["hitstop"]), float(atk["shake"]))
 
 
 func _attack_coef(atk: Dictionary) -> float:
 	var parts: PackedStringArray = String(atk["coef"]).split(":")
-	var row: Dictionary = DataDB.get_row("common_actions", "action", parts[0])
-	var coefs: Array[float] = DataDB.parse_percent_list(row.get("coef", ""))
+	var coefs: Array[float] = DataDB.parse_percent_list(DataDB.get_row("common_actions", "action", parts[0]).get("coef", ""))
 	var index: int = int(parts[1]) if parts.size() > 1 else 0
 	return coefs[index] if index < coefs.size() else 1.0
 
@@ -212,7 +381,6 @@ func _on_frame_changed() -> void:
 	elif _sprite.frame == hit_frame + 1:
 		close_hitbox()
 		_attack_hit_done = true
-		# 버퍼에 다음 공격이 있으면 판정 직후 바로 이어감 (손맛을 위해 끝까지 기다리지 않음)
 		if _combo_queued != "" and state == State.ATTACK:
 			_start_attack(_combo_queued)
 
@@ -228,7 +396,7 @@ func _on_animation_finished() -> void:
 				_start_attack(_combo_queued)
 				return
 			_combo_reset_timer = float(_cfg["combo_reset"])
-			if _combo_index >= _combo_coefs.size() or _attack_name == "heavy":
+			if _combo_index >= _combo_coefs.size() or not _attack_name.begins_with("attack_"):
 				_combo_index = 0
 			_attack_name = ""
 			_to_idle()
@@ -242,7 +410,7 @@ func _on_animation_finished() -> void:
 
 
 func _start_jump() -> void:
-	state = State.JUMP
+	_set_state(State.JUMP)
 	z_velocity = float(_cfg["jump_velocity"])
 	_air_attacked = false
 	_play("jump_up")
@@ -255,7 +423,6 @@ func _land() -> void:
 	_attack_name = ""
 	_to_idle()
 	_play("jump_land")
-	_state_timer = 0.0
 
 
 func _start_dodge(input: Vector2) -> void:
@@ -266,45 +433,230 @@ func _start_dodge(input: Vector2) -> void:
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""
-	state = State.DODGE
-	_state_timer = 0.0
+	_set_state(State.DODGE)
 	_play("dodge")
 
 
 func _to_idle() -> void:
-	state = State.IDLE
-	_state_timer = 0.0
+	_set_state(State.IDLE)
+	close_hitbox()
+	_attack_name = ""
 	if _sprite.animation != "jump_land" or not _sprite.is_playing():
 		_play("idle")
 
 
+# ---------------------------------------------------------------- 스킬
+
+func can_use_skill(slot: String) -> bool:
+	if not skills.has(slot) or is_dead:
+		return false
+	if slot == "ultimate":
+		return ult >= 100.0
+	return float(cooldowns.get(slot, 0.0)) <= 0.0 and mp >= float(skills[slot].get("mp", 0))
+
+
+func try_skill(slot: String) -> bool:
+	if not can_use_skill(slot):
+		return false
+	var row: Dictionary = skills[slot]
+	if slot == "ultimate":
+		ult = 0.0
+	else:
+		mp -= float(row.get("mp", 0))
+		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0)
+	close_hitbox()
+	_attack_name = ""
+	_combo_queued = ""
+	_set_state(State.SKILL)
+	skill_velocity = Vector2.ZERO
+	var kind: String = String(Skills.cfg(row["id"]).get("kind", ""))
+	if slot == "ultimate":
+		_play("special")
+	elif kind in ["melee", "circle", "dash", "teleport"]:
+		_play("attack_4" if kind != "dash" else "dash_attack")
+	elif kind == "counter":
+		_play("guard")
+	else:
+		_play("cast")
+	skills_cast += 1
+	_state_limit = Skills.cast(self, row)
+	stage.on_skill_cast(self, row)
+	return true
+
+
+func add_buff(id: String, duration: float, c: Dictionary) -> void:
+	buffs[id] = {"until": clock + duration, "cfg": c}
+
+
+func has_buff(id: String) -> bool:
+	return buffs.has(id)
+
+
+## 모든 버프에서 같은 이름의 값을 곱함
+func buff_value(key: String, default: float) -> float:
+	var v: float = default
+	for id: String in buffs:
+		var c: Dictionary = buffs[id]["cfg"]
+		if c.has(key):
+			v *= float(c[key])
+	return v
+
+
+func effective_defense() -> float:
+	return defense * buff_value("defense_mult", 1.0)
+
+
+func heal(amount: int) -> void:
+	if is_dead:
+		return
+	hp = mini(max_hp, hp + amount)
+	hp_changed.emit(hp, max_hp)
+	stage.show_number(self, amount, "heal")
+
+
+func gain_ult(amount: float) -> void:
+	ult = minf(100.0, ult + amount)
+
+
+# ---------------------------------------------------------------- 잡기·던지기
+
+func _try_grab(input: Vector2) -> bool:
+	if input.x == 0.0:
+		return false
+	var r: Array = _cfg["grab_range"]
+	for t: Node2D in stage.enemies():
+		var m: Monster = t as Monster
+		if m.state != Monster.State.HURT:
+			continue
+		var dx: float = m.position.x - position.x
+		if signf(dx) == signf(input.x) and absf(dx) <= float(r[0]) and absf(m.position.y - position.y) <= float(r[1]):
+			grabbed = m
+			m.set_grabbed(true)
+			set_facing(signi(roundi(dx)))
+			_set_state(State.GRAB)
+			_play("grab")
+			_sprite.pause()
+			_sprite.frame = 1
+			return true
+	return false
+
+
+func _throw(input: Vector2) -> void:
+	var dir: int = signi(roundi(input.x * 10.0)) if input.x != 0.0 else facing
+	set_facing(dir)
+	var coef: float = DataDB.parse_percent_list(DataDB.get_row("common_actions", "action", "grab").get("coef", "150%"))[0]
+	grabbed.throw(self, dir * float(_cfg["throw_speed"]), {"coef": coef, "element": "physical",
+			"knockdown": true, "stagger": 60, "hitstop": 0.08, "shake": 3.0, "knockback": 60.0 * dir})
+	grabbed = null
+	_sprite.play("grab")
+	_sprite.frame = 3
+	_set_state(State.SKILL)
+	_state_limit = 0.35
+
+
+func _release_grab() -> void:
+	if grabbed != null and not grabbed.is_dead:
+		grabbed.set_grabbed(false)
+	grabbed = null
+
+
+# ---------------------------------------------------------------- 맞았을 때
+
+## hit = {damage, element, from_x, knockback, knockdown, stagger, attacker}
 func receive_hit(hit: Dictionary) -> void:
 	if is_invulnerable() or state == State.VICTORY:
 		return
-	hp = maxi(0, hp - int(hit["damage"]))
+	var from_front: bool = signf(float(hit["from_x"]) - position.x) == float(facing) or float(hit["from_x"]) == position.x
+	var attacker: Node2D = hit.get("attacker", null)
+	# 반격 자세 (패리 카운터·이지스 리플렉트)
+	if not counter.is_empty() and clock < float(counter["until"]) and from_front:
+		if attacker != null and is_instance_valid(attacker):
+			var c_hit: Dictionary = {"coef": counter["coef"], "element": counter["element"], "stagger": 80,
+					"knockback": 120.0 * facing, "knockdown": true, "hitstop": 0.12, "shake": 4.0}
+			stage.deal_hit(self, attacker, c_hit)
+			if counter.get("stun", false):
+				attacker.status.apply("stun")
+		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(12 * facing, 0), "radius": 18.0, "color": Color(1, 1, 0.7), "life": 0.25})
+		counter = {}
+		return
+	# 가드 (앞에서 온 공격만)
+	if state == State.GUARD and from_front:
+		guard_gauge -= float(hit["damage"]) * float(_cfg["guard_drain_mult"])
+		_velocity = Vector2(float(hit.get("knockback", 0.0)) * 0.3, 0)
+		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(10 * facing, 0), "radius": 10.0, "color": Color(0.7, 0.85, 1), "life": 0.15})
+		if guard_gauge <= 0.0:
+			guard_gauge = 0.0
+			status.apply("stun")
+			_set_state(State.LOCKED)
+			_play("hurt")
+			print("[Party] %s 가드 파괴" % class_id)
+		return
+	var dmg: int = int(hit["damage"])
+	if hit.get("element", "physical") == "physical":
+		dmg = roundi(dmg * buff_value("phys_taken_mult", 1.0))
+	dmg = roundi(dmg * status.consume_freeze_bonus())
+	hp = maxi(0, hp - dmg)
 	hp_changed.emit(hp, max_hp)
+	stage.show_number(self, dmg, "player")
+	gain_ult(float(_cfg["ult_gain_hurt"]))
+	_flash = 0.1
+	_release_grab()
+	if hp <= 0:
+		_die()
+		return
+	var knock_immune: bool = buff_value("knockback_immune", 1.0) != 1.0 or has_buff("stone_skin")
+	if hit.get("knockdown", false) and not knock_immune:
+		close_hitbox()
+		_attack_name = ""
+		_set_state(State.KNOCKDOWN)
+		z_velocity = 120.0
+		_velocity = Vector2(float(hit.get("knockback", 0.0)), 0)
+		set_invulnerable(float(_cfg["knockdown_time"]) + 0.3)
+		_play("knockdown")
+	elif float(hit.get("stagger", 0.0)) > poise and state != State.SKILL:
+		set_facing(signi(roundi(float(hit["from_x"]) - position.x)))
+		_enter_hurt(0.0 if knock_immune else float(hit.get("knockback", 0.0)))
+	# 강인도가 더 높으면 경직 없이 맞기만 함 (슈퍼아머)
+
+
+func _enter_hurt(knockback: float) -> void:
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""
 	_combo_index = 0
 	z = 0.0
 	z_velocity = 0.0
-	if hp <= 0:
-		is_dead = true
-		state = State.DEAD
-		_play("death")
-		died.emit(self)
-		return
-	state = State.HURT
-	_state_timer = 0.0
+	_set_state(State.HURT)
+	_state_limit = float(_cfg["hurt_stun"])
 	set_invulnerable(float(_cfg["invuln_after_hurt"]))
-	set_facing(signi(roundi(hit["from_x"] - position.x)))
-	_velocity = Vector2(float(hit["knockback"]), 0)
+	_velocity = Vector2(knockback, 0)
 	_play("hurt")
 
 
+func _on_dot(amount: int, _status: String) -> void:
+	if is_dead:
+		return
+	hp = maxi(0, hp - amount)
+	hp_changed.emit(hp, max_hp)
+	stage.show_number(self, amount, "dot")
+	if hp <= 0:
+		_die()
+
+
+func _die() -> void:
+	is_dead = true
+	close_hitbox()
+	_release_grab()
+	status.clear_all()
+	_set_state(State.DEAD)
+	_play("death")
+	died.emit(self)
+
+
 func celebrate() -> void:
-	state = State.VICTORY
+	if is_dead:
+		return
+	_set_state(State.VICTORY)
 	controls_enabled = false
 	_play("victory")
 
@@ -313,12 +665,21 @@ func _play(anim: String) -> void:
 	if _sprite.sprite_frames.has_animation(anim):
 		_sprite.play(anim)
 	else:
-		push_warning("[Player] 없는 동작: %s" % anim)
+		push_warning("[Party] %s: 없는 동작 %s" % [class_id, anim])
 
 
-## 공중에서 깜빡임 등 상태 표시용
 func _process(_delta: float) -> void:
-	if state == State.DODGE or (is_invulnerable() and state != State.DEAD):
-		_sprite.modulate.a = 0.55 if (Time.get_ticks_msec() / 60) % 2 == 0 else 1.0
-	else:
-		_sprite.modulate.a = 1.0
+	var c: Color = status.tint() if status else Color.WHITE
+	if _flash > 0.0:
+		c = Color(2.2, 2.2, 2.2)
+	if state == State.DODGE or (is_invulnerable() and state not in [State.DEAD, State.KNOCKDOWN]):
+		c.a = 0.55 if (Time.get_ticks_msec() / 60) % 2 == 0 else 1.0
+	_sprite.modulate = c
+
+
+func _draw() -> void:
+	super._draw()
+	if controlled and not is_dead:
+		# 리더 표시: 머리 위 작은 삼각형
+		var y: float = -72.0 - z
+		draw_colored_polygon(PackedVector2Array([Vector2(-4, y - 5), Vector2(4, y - 5), Vector2(0, y)]), Color(1, 0.9, 0.3))

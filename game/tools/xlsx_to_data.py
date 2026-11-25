@@ -102,13 +102,47 @@ ROLE_IDS = {"전열": "front", "원거리": "ranged", "기동": "mobile", "교�
 MONSTER_SCHEMA = {
     "columns": {"#": "id", "몬스터": "name", "첫 등장": "first_floor", "역할": "role",
                 "속성": "element", "약점": "weakness", "특징": "trait"},
-    "values": {"role": ROLE_IDS, "element": ELEMENT_IDS, "weakness": ELEMENT_IDS},
+    "values": {"role": ROLE_IDS,
+               "element": {**ELEMENT_IDS, "신성·암흑": "holy|dark"},
+               "weakness": {**ELEMENT_IDS, "뒤·강공격": "back|heavy", "물리(강타)": "physical_heavy", "없음": "none"}},
 }
+SKILL_IDS = {
+    "크레센트 슬래시": "crescent_slash", "아이언 러시": "iron_rush", "휠윈드 스트라이크": "whirlwind_strike",
+    "(필살기) 블레이드 스톰": "blade_storm", "(패시브) 백전노장": "veteran", "패리 카운터": "parry_counter",
+    "라이트 저지먼트": "light_judgment", "이지스 리플렉트": "aegis_reflect", "세이크리드 오라": "sacred_aura",
+    "(필살기) 디바인 크로스": "divine_cross", "(패시브) 신앙의 방패": "shield_of_faith", "힐링 라이트": "healing_light",
+    "스위프트 댄스": "swift_dance", "엘리멘탈 애로우": "elemental_arrow", "윈드 커터": "wind_cutter",
+    "(필살기) 스타폴 애로우": "starfall_arrow", "(패시브) 숲의 감각": "forest_sense", "정령 소환": "spirit_summon",
+    "어스 셰이커": "earth_shaker", "블래스트 챠지": "blast_charge", "스톤 스킨": "stone_skin",
+    "(필살기) 마운틴 브레이커": "mountain_breaker", "(패시브) 강철 체질": "iron_body", "화약 폭풍": "powder_storm",
+    "파이어볼": "fireball", "체인 라이트닝": "chain_lightning", "아이스 노바": "ice_nova",
+    "(필살기) 아케인 아포칼립스": "arcane_apocalypse", "(패시브) 마력 순환": "mana_flow", "메테오": "meteor",
+    "섀도우 스텝": "shadow_step", "포이즌 팬": "poison_fan", "플런더": "plunder",
+    "(필살기) 천의 칼날": "thousand_blades", "(패시브) 그림자 걸음": "shadow_walk", "연막탄": "smoke_bomb",
+}
+# 해금 레벨 → 조작 칸 (기획서 1-6: 1/3/6/10(필살기)/15(패시브)/25)
+SKILL_SLOTS = {"1": "skill_1", "3": "skill_2", "6": "skill_3", "10": "ultimate", "15": "passive", "25": "skill_4"}
+STATUS_IDS = {"화상": "burn", "빙결": "freeze", "마비": "paralysis", "중독": "poison", "기절": "stun", "실명": "blind"}
+
 TABLE_SCHEMAS: dict[str, dict] = {
+    "skills": {
+        "columns": {"직업": "class", "스킬": "id", "해금 Lv": "unlock_level", "속성": "element",
+                    "계수·효과": "effect", "MP": "mp", "쿨타임": "cooldown"},
+        "values": {"class": CLASS_IDS, "id": SKILL_IDS,
+                   "element": {**ELEMENT_IDS, "전격/냉기 전환": "lightning|ice", "무속성": "none", "-": ""}},
+        "keep_ko": ["id"],
+        "derive": {"slot": ("unlock_level", SKILL_SLOTS)},
+    },
+    "status_effects": {
+        "columns": {"상태이상": "status", "원인": "cause", "효과": "effect", "지속": "duration"},
+        "values": {"status": STATUS_IDS},
+    },
     "class_base_stats": {
         "columns": {"직업": "class", "힘": "str", "민첩": "dex", "지능": "int", "지혜": "wis",
                     "체력": "con", "주 스탯": "main_stat", "갑옷": "armor", "난이도": "difficulty"},
-        "values": {"class": CLASS_IDS, "armor": {"천": "cloth", "경갑": "light", "중갑": "heavy"}},
+        "values": {"class": CLASS_IDS, "armor": {"천": "cloth", "경갑": "light", "중갑": "heavy"},
+                   "main_stat": {"힘": "str", "민첩": "dex", "지능": "int", "힘·체력": "str|con",
+                                 "힘·지혜": "str|wis", "민첩·지능": "dex|int"}},
         "keep_ko": ["class"],
     },
     "armor_weights": {
@@ -124,7 +158,9 @@ TABLE_SCHEMAS: dict[str, dict] = {
         "columns": {"항목": "item", "쉬움": "easy", "보통": "normal", "어려움": "hard"},
         "values": {"item": {"몬스터 HP": "monster_hp", "몬스터 공격력": "monster_attack",
                             "보스 공격 예고": "boss_telegraph", "드래곤 광폭화": "dragon_enrage",
-                            "금화 보상": "gold_reward"}},
+                            "금화 보상": "gold_reward", "조건 미달 시": "under_requirement",
+                            "섹터 카드 등급 (섹터 1~6)": "sector_card_grade",
+                            "신화 세트 조각 (드래곤 재도전)": "mythic_set_pieces", "최고 등급": "max_grade"}},
     },
     **{f"monsters_tier{i}": MONSTER_SCHEMA for i in range(1, 6)},
 }
@@ -139,6 +175,7 @@ def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
     if missing:
         print(f"  ! {name}: xlsx에서 열을 찾지 못함 {sorted(missing)}")
     keep_ko = schema.get("keep_ko", [])
+    derive: dict = schema.get("derive", {})
     body = []
     for r in rows[1:]:
         out = list(r)
@@ -149,8 +186,12 @@ def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
                 extra.append(r[i])
             if table and r[i] in table:
                 out[i] = table[r[i]]
+            elif table and r[i]:
+                print(f"  ! {name}: '{col}' 열의 값 '{r[i]}'에 영어 id가 없음")
+        for new_col, (src_col, table) in derive.items():
+            extra.append(table.get(r[header.index(src_col)], ""))
         body.append(out + extra)
-    return [header + [f"{c}_ko" for c in keep_ko]] + body
+    return [header + [f"{c}_ko" for c in keep_ko] + list(derive)] + body
 
 
 def cell_to_str(value: object) -> str:

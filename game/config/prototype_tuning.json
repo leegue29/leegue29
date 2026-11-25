@@ -1,19 +1,36 @@
 {
-  "_설명": "3단계 프로토타입용 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준).",
+  "_설명": "프로토타입 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준). 스킬 계수·MP·쿨타임·속성은 data/skills.csv에서 읽음.",
 
   "depth_tolerance": 12,
   "floor_band": [258, 344],
 
   "weapons": {
-    "longsword": { "attack": 20 }
+    "longsword":   { "attack": 20, "magic": 0 },
+    "mace":        { "attack": 18, "magic": 12 },
+    "elven_blade": { "attack": 16, "magic": 10 },
+    "great_axe":   { "attack": 24, "magic": 0 },
+    "arcane_staff":{ "attack": 8,  "magic": 26 },
+    "dual_dagger": { "attack": 15, "magic": 0 }
   },
-  "class_weapon": { "fighter": "longsword" },
+  "class_weapon": {
+    "fighter": "longsword", "paladin": "mace", "elf": "elven_blade",
+    "dwarf": "great_axe", "mage": "arcane_staff", "thief": "dual_dagger"
+  },
+  "class_defense": { "heavy": 20, "light": 10, "cloth": 5 },
+  "ranged_classes": ["mage", "elf"],
+
+  "party": {
+    "_설명": "출진 명단(최대 5명, 첫 번째가 리더). level은 모두 같음. unlock_all_skills=true면 해금 레벨과 상관없이 스킬 4개를 다 씀(4단계 확인용).",
+    "roster": ["fighter", "paladin", "elf", "dwarf", "mage"],
+    "level": 10,
+    "unlock_all_skills": true,
+    "swap_cooldown": 3.0
+  },
 
   "player": {
-    "class": "fighter",
-    "level": 1,
-    "defense": 10,
     "walk_speed": [110, 70],
+    "run_mult": 1.8,
+    "double_tap": 0.25,
     "jump_velocity": 250,
     "gravity": 900,
     "dodge_speed": 230,
@@ -22,17 +39,84 @@
     "dodge_cooldown_fallback": 0.8,
     "hurt_stun": 0.3,
     "invuln_after_hurt": 0.4,
+    "knockdown_time": 0.9,
     "combo_reset": 0.5,
-    "hurtbox": [22, 58]
+    "hurtbox": [22, 58],
+    "mp_regen": 3.0,
+    "cloth_mp_regen_mult": 1.2,
+    "ult_gain_hit": 4,
+    "ult_gain_hurt": 6,
+    "guard_max": 100,
+    "guard_drain_mult": 1.5,
+    "guard_regen": 20,
+    "guard_break_stun": 1.5,
+    "grab_range": [22, 6],
+    "grab_hold": 1.2,
+    "throw_speed": 260,
+    "dash_attack_push": 150
   },
 
   "attacks": {
-    "attack_1":    { "coef": "light_combo:0", "hit_frame": 1, "hitbox": [10, -40, 40, 24], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0 },
-    "attack_2":    { "coef": "light_combo:1", "hit_frame": 1, "hitbox": [10, -40, 42, 26], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0 },
-    "attack_3":    { "coef": "light_combo:2", "hit_frame": 2, "hitbox": [10, -40, 46, 24], "knockback": 40,  "lunge": 14, "hitstop": 0.055, "shake": 1.5 },
-    "attack_4":    { "coef": "light_combo:3", "hit_frame": 3, "hitbox": [0, -46, 54, 40],  "knockback": 150, "lunge": 18, "hitstop": 0.09,  "shake": 3.0, "knockdown": true },
-    "heavy":       { "coef": "heavy",         "hit_frame": 3, "hitbox": [4, -44, 48, 44],  "knockback": 120, "lunge": 12, "hitstop": 0.1,   "shake": 4.0, "knockdown": true },
-    "jump_attack": { "coef": "jump_attack",   "hit_frame": 1, "hitbox": [4, -40, 44, 40],  "knockback": 60,  "lunge": 0,  "hitstop": 0.06,  "shake": 2.0 }
+    "attack_1":    { "coef": "light_combo:0", "hit_frame": 1, "hitbox": [10, -40, 40, 24], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0, "stagger": 15 },
+    "attack_2":    { "coef": "light_combo:1", "hit_frame": 1, "hitbox": [10, -40, 42, 26], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0, "stagger": 15 },
+    "attack_3":    { "coef": "light_combo:2", "hit_frame": 2, "hitbox": [10, -40, 46, 24], "knockback": 40,  "lunge": 14, "hitstop": 0.055, "shake": 1.5, "stagger": 20 },
+    "attack_4":    { "coef": "light_combo:3", "hit_frame": 3, "hitbox": [0, -46, 54, 40],  "knockback": 150, "lunge": 18, "hitstop": 0.09,  "shake": 3.0, "knockdown": true, "stagger": 40 },
+    "heavy":       { "coef": "heavy",         "hit_frame": 3, "hitbox": [4, -44, 48, 44],  "knockback": 120, "lunge": 12, "hitstop": 0.1,   "shake": 4.0, "knockdown": true, "stagger": 40 },
+    "jump_attack": { "coef": "jump_attack",   "hit_frame": 1, "hitbox": [4, -40, 44, 40],  "knockback": 60,  "lunge": 0,  "hitstop": 0.06,  "shake": 2.0, "stagger": 25 },
+    "dash_attack": { "coef": "dash_attack",   "hit_frame": 2, "hitbox": [6, -40, 44, 30],  "knockback": 150, "lunge": 20, "hitstop": 0.07,  "shake": 2.5, "knockdown": true, "stagger": 40 }
+  },
+
+  "skills": {
+    "_설명": "스킬 동작 모양. kind: melee(앞쪽 범위), circle(자기 주변), dash(돌진하며 타격), projectile(투사체), target_area(앞쪽 지점에 범위), chain(연쇄), screen(화면 전체), buff(아군 버프), heal, counter(반격 자세), teleport(뒤로 순간이동), summon(정령). hits가 없으면 skills.csv의 '× N회'를 씀.",
+    "crescent_slash":    { "kind": "melee",  "range": 56, "height": 40, "pull": 30, "fx": "slash", "color": "ffffff" },
+    "iron_rush":         { "kind": "dash",   "distance": 130, "time": 0.25, "width": 40, "stun": true, "fx": "trail", "color": "ffe0a0" },
+    "whirlwind_strike":  { "kind": "circle", "radius": 46, "interval": 0.15, "fx": "ring", "color": "e0e8ff" },
+    "blade_storm":       { "kind": "circle", "radius": 90, "hits": 8, "interval": 0.12, "fx": "ring", "color": "ffd060" },
+    "parry_counter":     { "kind": "counter","window": 0.8, "fx": "ring", "color": "ffffff" },
+    "light_judgment":    { "kind": "target_area", "offset": 64, "radius": 30, "bonus_vs": "dark", "bonus": 1.5, "delay": 0.15, "fx": "pillar", "color": "fff2a0" },
+    "aegis_reflect":     { "kind": "counter","window": 0.6, "stun": true, "fx": "ring", "color": "a0d0ff" },
+    "sacred_aura":       { "kind": "buff",   "defense_mult": 1.25, "duration": 10, "cleanse_every": 2, "fx": "ring", "color": "fff2a0" },
+    "divine_cross":      { "kind": "screen", "hits": 2, "interval": 0.25, "fx": "cross", "color": "fff2a0" },
+    "healing_light":     { "kind": "heal",   "radius": 140, "ratio": 0.25, "fx": "ring", "color": "a0ffb0" },
+    "swift_dance":       { "kind": "melee",  "range": 44, "height": 36, "interval": 0.1, "step": 8, "fx": "slash", "color": "c0ffc0" },
+    "elemental_arrow":   { "kind": "projectile", "speed": 360, "life": 0.9, "radius": 10, "statuses": { "lightning": ["paralysis", 1], "ice": ["freeze", 2] }, "shape": "arrow", "color": "fff080" },
+    "wind_cutter":       { "kind": "projectile", "speed": 300, "life": 1.2, "radius": 12, "pierce": true, "shape": "crescent", "color": "c0ffe0" },
+    "starfall_arrow":    { "kind": "screen", "hits": 3, "interval": 0.2, "status": ["paralysis", 1], "fx": "bolt", "color": "fff080" },
+    "spirit_summon":     { "kind": "summon", "duration": 10, "interval": 1.0, "speed": 320, "range": 220, "shape": "orb", "color": "a0e0ff" },
+    "earth_shaker":      { "kind": "target_area", "offset": 34, "radius": 42, "launch": true, "fx": "ring", "color": "d0a070" },
+    "blast_charge":      { "kind": "dash",   "distance": 90, "time": 0.22, "width": 44, "status": ["burn", 1], "fx": "trail", "color": "ff8040" },
+    "stone_skin":        { "kind": "buff",   "self_only": true, "phys_taken_mult": 0.6, "knockback_immune": true, "duration": 8, "fx": "ring", "color": "b0a090" },
+    "mountain_breaker":  { "kind": "target_area", "offset": 40, "radius": 110, "launch": true, "fx": "ring", "color": "d0a070" },
+    "powder_storm":      { "kind": "projectile", "speed": 150, "life": 0.6, "radius": 22, "lob": true, "spread": 70, "interval": 0.1, "explode": 24, "status": ["burn", 1], "shape": "bomb", "color": "403020" },
+    "fireball":          { "kind": "projectile", "speed": 240, "life": 1.2, "radius": 10, "explode": 34, "status": ["burn", 1], "shape": "orb", "color": "ff7030" },
+    "chain_lightning":   { "kind": "chain",  "range": 150, "jump": 90, "max_targets": 5, "status": ["paralysis", 1], "fx": "bolt", "color": "fff080" },
+    "ice_nova":          { "kind": "circle", "radius": 64, "status": ["freeze", 5], "fx": "ring", "color": "a0e0ff" },
+    "arcane_apocalypse": { "kind": "screen", "hits": 4, "interval": 0.2, "fx": "ring", "color": "d080ff" },
+    "meteor":            { "kind": "target_area", "offset": 90, "radius": 50, "delay": 1.0, "telegraph": true, "status": ["burn", 1], "fx": "pillar", "color": "ff6020" },
+    "shadow_step":       { "kind": "teleport", "range": 200, "behind": 22, "sure_crit": true, "fx": "trail", "color": "a060ff" },
+    "poison_fan":        { "kind": "projectile", "speed": 300, "life": 0.6, "radius": 8, "spread_deg": 40, "status": ["poison", 1], "shape": "knife", "color": "90ff60" },
+    "plunder":           { "kind": "melee",  "range": 40, "height": 36, "steal_chance": 0.3, "fx": "slash", "color": "ffd060" },
+    "thousand_blades":   { "kind": "circle", "radius": 70, "interval": 0.07, "fx": "slash", "color": "e0c0ff" },
+    "smoke_bomb":        { "kind": "circle", "radius": 80, "status": ["blind", 1], "no_damage": true, "fx": "ring", "color": "6040a0" }
+  },
+
+  "status": {
+    "freeze_speed_per_3": 0.1,
+    "freeze_full_stacks": 10,
+    "freeze_lock": 2.0,
+    "freeze_bonus": 1.2,
+    "paralysis_stagger": 0.15,
+    "blind_miss": 0.5
+  },
+
+  "ai": {
+    "melee_distance": 26,
+    "ranged_distance": 110,
+    "skill_interval": [1.5, 3.0],
+    "ult_min_enemies": 2,
+    "guard_chance": 0.3,
+    "dodge_chance": 0.2,
+    "follow_offsets": [[-40, -24], [-40, 24], [-80, -12], [-80, 12]]
   },
 
   "monsters": {
@@ -52,7 +136,8 @@
       "hurtbox": [24, 50],
       "hitstun": 0.35,
       "knockdown_time": 0.7,
-      "max_attackers": 2
+      "max_attackers": 3,
+      "stagger": 20
     }
   },
 
@@ -68,9 +153,11 @@
       "floor": 1,
       "background": "ch01",
       "monster": "1",
+      "monster_hp_mult": 3.0,
+      "_monster_hp_mult": "4단계 확인용: 5명·10레벨 파티에 맞춰 고블린 HP를 임시로 늘림",
       "zones": [
-        { "left": 0,    "waves": [2, 3, 4] },
-        { "left": 640,  "waves": [3, 4, 5] }
+        { "left": 0,   "waves": [4, 5, 6] },
+        { "left": 640, "waves": [5, 6, 7] }
       ],
       "wave_delay": 0.8,
       "pool_size": 7

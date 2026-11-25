@@ -3,8 +3,8 @@ monster_hp,×0.7,×1.0,×1.8
 monster_attack,×0.6,×1.0,×1.5
 boss_telegraph,+0.3초,기본 (6-1),-0.2초
 dragon_enrage,없음,8분,6분
-조건 미달 시,받는 피해 +25% (보호막 없음),보호막 + 받는 피해 +50%,보호막 + 받는 피해 +100%
-섹터 카드 등급 (섹터 1~6),C·C·C·C·B·B,C·C·C·B·B·A,B·B·B·A·A·S
+under_requirement,받는 피해 +25% (보호막 없음),보호막 + 받는 피해 +50%,보호막 + 받는 피해 +100%
+sector_card_grade,C·C·C·C·B·B,C·C·C·B·B·A,B·B·B·A·A·S
 gold_reward,×0.8,×1.0,×1.5
-신화 세트 조각 (드래곤 재도전),없음,1~3개,2~5개
-최고 등급,SSS,SSS,SSS + 각성 ★1~★5
+mythic_set_pieces,없음,1~3개,2~5개
+max_grade,SSS,SSS,SSS + 각성 ★1~★5

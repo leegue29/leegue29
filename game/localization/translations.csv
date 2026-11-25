@@ -6,3 +6,40 @@ UI_WAVE,구역 %d/%d · 웨이브 %d/%d,Area %d/%d · Wave %d/%d,区域 %d/%d ·
 UI_STAGE_CLEAR,%d층 클리어!,Floor %d Clear!,第%d层 通关！
 UI_GAME_OVER,쓰러졌다…,You Fell…,你倒下了……
 UI_RETRY_HINT,약공격 키로 다시 시작,Press Light Attack to retry,按轻攻击键重新开始
+UI_SWAP_WAIT,교체 %.1f초,Swap %.1fs,换人 %.1f秒
+CLASS_FIGHTER,파이터,Fighter,战士
+CLASS_PALADIN,팔라딘,Paladin,圣骑士
+CLASS_ELF,엘프,Elf,精灵
+CLASS_DWARF,드워프,Dwarf,矮人
+CLASS_MAGE,매직 유저,Magic User,魔法师
+CLASS_THIEF,씨프,Thief,盗贼
+SKILL_CRESCENT_SLASH,크레센트 슬래시,Crescent Slash,新月斩
+SKILL_IRON_RUSH,아이언 러시,Iron Rush,钢铁突进
+SKILL_WHIRLWIND_STRIKE,휠윈드 스트라이크,Whirlwind Strike,旋风击
+SKILL_BLADE_STORM,블레이드 스톰,Blade Storm,剑刃风暴
+SKILL_PARRY_COUNTER,패리 카운터,Parry Counter,格挡反击
+SKILL_LIGHT_JUDGMENT,라이트 저지먼트,Light Judgment,光之审判
+SKILL_AEGIS_REFLECT,이지스 리플렉트,Aegis Reflect,神盾反射
+SKILL_SACRED_AURA,세이크리드 오라,Sacred Aura,神圣光环
+SKILL_DIVINE_CROSS,디바인 크로스,Divine Cross,神圣十字
+SKILL_HEALING_LIGHT,힐링 라이트,Healing Light,治愈之光
+SKILL_SWIFT_DANCE,스위프트 댄스,Swift Dance,迅捷之舞
+SKILL_ELEMENTAL_ARROW,엘리멘탈 애로우,Elemental Arrow,元素之箭
+SKILL_WIND_CUTTER,윈드 커터,Wind Cutter,风刃
+SKILL_STARFALL_ARROW,스타폴 애로우,Starfall Arrow,星落之箭
+SKILL_SPIRIT_SUMMON,정령 소환,Summon Spirit,召唤精灵
+SKILL_EARTH_SHAKER,어스 셰이커,Earth Shaker,撼地击
+SKILL_BLAST_CHARGE,블래스트 챠지,Blast Charge,爆裂冲锋
+SKILL_STONE_SKIN,스톤 스킨,Stone Skin,石肤术
+SKILL_MOUNTAIN_BREAKER,마운틴 브레이커,Mountain Breaker,裂山击
+SKILL_POWDER_STORM,화약 폭풍,Powder Storm,火药风暴
+SKILL_FIREBALL,파이어볼,Fireball,火球术
+SKILL_CHAIN_LIGHTNING,체인 라이트닝,Chain Lightning,连锁闪电
+SKILL_ICE_NOVA,아이스 노바,Ice Nova,冰霜新星
+SKILL_ARCANE_APOCALYPSE,아케인 아포칼립스,Arcane Apocalypse,奥术天启
+SKILL_METEOR,메테오,Meteor,陨石术
+SKILL_SHADOW_STEP,섀도우 스텝,Shadow Step,暗影步
+SKILL_POISON_FAN,포이즌 팬,Poison Fan,毒刃扇
+SKILL_PLUNDER,플런더,Plunder,掠夺
+SKILL_THOUSAND_BLADES,천의 칼날,Thousand Blades,千刃
+SKILL_SMOKE_BOMB,연막탄,Smoke Bomb,烟雾弹
