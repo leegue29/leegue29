@@ -103,7 +103,8 @@ func spawn(id: String, pos: Vector2, floor_num: int, opts: Dictionary = {}) -> v
 	_apply_look(_cfg["texture"], _cfg["hurtbox"])
 	position = pos
 	var hp_mult: float = float(opts.get("hp_mult", 1.0)) * (float(elite_cfg["hp_mult"]) if is_elite else 1.0)
-	max_hp = roundi(Combat.monster_hp(float(_cfg["base_hp"]), floor_num) * Combat.difficulty_mult("monster_hp") * hp_mult)
+	max_hp = roundi(Combat.monster_hp(float(_cfg["base_hp"]), floor_num) * Combat.difficulty_mult("monster_hp") * hp_mult
+			* Combat.balance_hp_mult("elite" if is_elite else "monster", floor_num))   # 7-9 재조정 배율
 	hp = max_hp
 	attack_power = Combat.monster_attack(float(_cfg["base_attack"]), floor_num) * Combat.difficulty_mult("monster_attack")
 	defense = float(_cfg["defense"])

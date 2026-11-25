@@ -61,7 +61,8 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	# 공통 규칙 (data/boss_common_rules.csv)
 	var hp_mult: float = DataDB.parse_multiplier(_rule("hp_mult"), 10.0)
 	var floors: Dictionary = DataDB.get_tuning()["floors"]
-	max_hp = roundi(Combat.monster_hp(float(floors["reference_base_hp"]), floor_num) * hp_mult * Combat.difficulty_mult("monster_hp"))
+	max_hp = roundi(Combat.monster_hp(float(floors["reference_base_hp"]), floor_num) * hp_mult * Combat.difficulty_mult("monster_hp")
+			* Combat.balance_hp_mult("boss", floor_num))   # 7-9 재조정 배율
 	hp = max_hp
 	attack_power = Combat.monster_attack(float(DataDB.get_tuning()["monster_defaults"]["base_attack"]) * float(floors["boss_attack_mult"]), floor_num) \
 			* Combat.difficulty_mult("monster_attack")

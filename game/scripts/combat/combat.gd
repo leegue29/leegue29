@@ -98,6 +98,21 @@ static func element_mult(element: String, weakness: String) -> float:
 	return ELEMENT_WEAK if element in weakness.split("|") else 1.0
 
 
+## 7-9 재조정 HP 배율 (tuning balance.monster_hp_mult / boss_hp_mult / elite_hp_mult): [[층, 배율], ...] 사이를 직선으로
+static func balance_hp_mult(kind: String, floor_num: int) -> float:
+	var pts: Variant = DataDB.get_tuning()["balance"].get(kind + "_hp_mult", 1.0)
+	if not pts is Array:
+		return float(pts)
+	var arr: Array = pts
+	if floor_num <= int(arr[0][0]):
+		return float(arr[0][1])
+	for i: int in range(1, arr.size()):
+		if floor_num <= int(arr[i][0]):
+			var t: float = float(floor_num - int(arr[i - 1][0])) / float(int(arr[i][0]) - int(arr[i - 1][0]))
+			return lerpf(float(arr[i - 1][1]), float(arr[i][1]), t)
+	return float(arr[-1][1])
+
+
 ## 층별 몬스터 HP (기획서 4-2)
 static func monster_hp(base_hp: float, floor_num: int) -> int:
 	var f: float = float(floor_num - 1)

@@ -5,6 +5,10 @@ extends Node
 ##   godot --headless --path . --fixed-fps 60 res://tests/autoplay.tscn -- --floors=1-20    (여러 층)
 ##   창 모드 + -- --shots=폴더 면 화면도 캡처
 ##   -- --level=20 --grade=B : 테스트 파티 레벨·등급 (없으면 tuning의 party.fallback_level·fallback_grade)
+##   -- --curve : 층마다 기획서 권장 레벨(4-2 난이도 곡선: 20층 Lv10, 40층 Lv20 사이를 직선으로)과
+##                기대 등급(tuning balance.expected_grade)으로 — 밸런스 측정용
+##   -- --repeat=5 : 층마다 여러 번 돌려 클리어율·평균 시간·평균 생존을 층별 표로 (밸런스 측정용)
+##   -- --difficulty=0|1|2 : 쉬움·보통·어려움
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
 const TIME_LIMIT: float = 300.0
@@ -26,6 +30,9 @@ var _shot_phase: int = -1
 var _boss_phase_max: int = 0
 var _level: int = 0
 var _grade: String = ""
+var _curve: bool = false
+var _repeat: int = 1
+var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
 
 
 func _ready() -> void:
@@ -43,7 +50,41 @@ func _ready() -> void:
 			_grade = arg.trim_prefix("--grade=")
 		elif arg.begins_with("--shots=") and DisplayServer.get_name() != "headless":
 			_shot_dir = arg.trim_prefix("--shots=")
+		elif arg == "--curve":
+			_curve = true
+		elif arg.begins_with("--repeat="):
+			_repeat = maxi(1, int(arg.trim_prefix("--repeat=")))
+		elif arg.begins_with("--difficulty="):
+			GameState.difficulty = int(arg.trim_prefix("--difficulty=")) as GameState.Difficulty
+	if _repeat > 1:
+		var rep: Array[int] = []
+		for f: int in _floors:
+			for i: int in _repeat:
+				rep.append(f)
+		_floors = rep
 	_start_floor()
+
+
+## 기획서 권장 레벨 (data/difficulty_curve.csv '섹터 끝' 층의 '권장 레벨' 사이를 직선으로, 1층 = Lv1)
+static func curve_level(floor_num: int) -> int:
+	var pts: Array = [[1, 1]]
+	for row: Dictionary in DataDB.get_table("difficulty_curve"):
+		var vals: Array = row.values()
+		pts.append([int(DataDB.parse_number_at(String(vals[0]), 0, 0)), int(DataDB.parse_number_at(String(vals[1]), 0, 1))])
+	for i: int in range(1, pts.size()):
+		if floor_num <= int(pts[i][0]):
+			var a: Array = pts[i - 1]
+			var b: Array = pts[i]
+			return roundi(lerpf(float(a[1]), float(b[1]), float(floor_num - int(a[0])) / float(int(b[0]) - int(a[0]))))
+	return int(pts[-1][1])
+
+
+## 기대 등급: tuning balance.expected_grade [[이 층까지, 등급], ...]
+static func curve_grade(floor_num: int) -> String:
+	for step: Array in DataDB.get_tuning()["balance"]["expected_grade"]:
+		if floor_num <= int(step[0]):
+			return String(step[1])
+	return "C"
 
 
 func _start_floor() -> void:
@@ -61,8 +102,8 @@ func _start_floor() -> void:
 	GameState.current_floor = _floors[_index]
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = _floors[_index]
-	_stage.fallback_level_override = _level
-	_stage.fallback_grade_override = _grade
+	_stage.fallback_level_override = curve_level(_floors[_index]) if _curve else _level
+	_stage.fallback_grade_override = curve_grade(_floors[_index]) if _curve else _grade
 	add_child(_stage)
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
@@ -171,8 +212,23 @@ func _next(ok: bool, why: String) -> void:
 	_results.append(line)
 	if not ok:
 		_fails += 1
+	var s: Dictionary = _stats.get(_stage.floor_num, {"runs": 0, "clears": 0, "time": 0.0, "alive": 0, "type": _stage.plan["type"],
+			"level": _stage.party[0].level, "grade": _stage.party[0].grade})
+	s["runs"] += 1
+	s["clears"] += 1 if ok else 0
+	s["time"] += _time
+	s["alive"] += alive
+	_stats[_stage.floor_num] = s
 	_index += 1
 	if _index >= _floors.size():
+		if _repeat > 1:
+			print("[Balance] 층  유형           Lv 등급  클리어  평균시간  평균생존")
+			var keys: Array = _stats.keys()
+			keys.sort()
+			for f: int in keys:
+				var t: Dictionary = _stats[f]
+				print("[Balance] %2d  %-13s %3d  %-3s  %d/%d   %6.1fs   %.1f" % [f, t["type"], t["level"], t["grade"], t["clears"], t["runs"],
+						float(t["time"]) / t["runs"], float(t["alive"]) / t["runs"]])
 		print("[Autoplay] 결과: %d층 중 %d층 실패, 히트스톱 %s" % [_floors.size(), _fails, "있음" if _hitstop_seen else "없음"])
 		_release_all()
 		Engine.time_scale = 1.0
