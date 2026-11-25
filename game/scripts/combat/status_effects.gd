@@ -109,6 +109,9 @@ func update(delta: float, max_hp: int) -> bool:
 	if do_tick:
 		_tick -= 1.0
 	for s: String in _active.keys():
+		# 지속 피해로 쓰러지면 목록이 비워질 수 있어서 매번 확인
+		if not _active.has(s):
+			continue
 		var entry: Dictionary = _active[s]
 		entry["time"] = float(entry["time"]) - delta
 		if do_tick:
@@ -116,7 +119,7 @@ func update(delta: float, max_hp: int) -> bool:
 				dot_damage.emit(maxi(1, roundi(max_hp * _effect_number("burn", 0, 2.0) / 100.0)), s)
 			elif s == "poison":
 				dot_damage.emit(maxi(1, roundi(max_hp * _effect_number("poison", 0, 1.5) / 100.0 * entry["stacks"])), s)
-		if float(entry["time"]) <= 0.0:
+		if float(entry["time"]) <= 0.0 and _active.has(s):
 			_active.erase(s)
 	if _active.has("paralysis"):
 		_paralysis_timer += delta

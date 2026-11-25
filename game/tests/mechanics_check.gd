@@ -13,7 +13,7 @@ var _ctx: Dictionary = {}
 
 
 func _ready() -> void:
-	_stage = (load("res://scenes/stages/floor_01.tscn") as PackedScene).instantiate() as FloorStage
+	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.auto_waves = false
 	_stage.roster_override = ["fighter", "mage", "dwarf"]
 	add_child(_stage)

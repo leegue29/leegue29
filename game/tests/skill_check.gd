@@ -20,7 +20,7 @@ var _fails: int = 0
 
 
 func _ready() -> void:
-	var scene: PackedScene = load("res://scenes/stages/floor_01.tscn")
+	var scene: PackedScene = load("res://scenes/stages/floor.tscn")
 	_stage = scene.instantiate() as FloorStage
 	_stage.auto_waves = false
 	_stage.roster_override = CLASSES.duplicate()
@@ -76,7 +76,7 @@ func _prepare(p: Player, slot: String) -> void:
 	p._to_idle()
 	for i: int in _dummies.size():
 		var m: Monster = _dummies[i]
-		m.spawn(Vector2(230 + i * 34, 300), 1)
+		m.spawn("1", Vector2(230 + i * 34, 300), 1)
 		m.max_hp = DUMMY_HP
 		m.hp = DUMMY_HP
 		m.ai_enabled = false

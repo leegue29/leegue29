@@ -1,9 +1,12 @@
 class_name Monster
 extends BeltActor
-## 일반 몬스터 (고블린 정찰병 #1).
-## 접근 → 공격 예고 → 찌르기 → 회복, 피격 경직, 넉다운, 사망, 상태이상, 잡히기·던져지기.
-## 몬스터 그림이 아직 한 장뿐이라 움직임은 코드로 연출함 (통통 튀기, 몸 젖히기, 깜빡임).
-## 오브젝트 풀에서 쓰므로 만들 때 한 번 setup()하고, spawn()/deactivate()로 재사용한다.
+## 일반 몬스터 (기획서 7장). 풀에 있는 같은 노드가 spawn(id) 할 때마다 다른 몬스터가 된다.
+## 행동 유형(kind)은 tuning의 monster_defaults + monsters[번호]:
+##   melee(근접 찌르기·내려치기) / ranged(거리 두고 투사체) / caster(순간이동 + 투사체) /
+##   support(포자 장판) / pull(혀로 끌어당김) / spin(회전 공격 + 돌진)
+## 특성: phys_taken_mult(물리 피해 감소), split(죽으면 분열), revive(재조립), guard_chance(가드),
+##       hover(공중), poison_touch(맞으면 공격자 중독), knock_immune(밀림 저항), ignore_token(무리 공격)
+## 몬스터 그림이 한 장뿐이라 움직임은 코드로 연출함 (통통 튀기, 몸 젖히기, 깜빡임).
 
 enum State { INACTIVE, APPROACH, WINDUP, ATTACK, RECOVER, HURT, DOWN, LOCKED, GRABBED, THROWN, DEAD }
 
@@ -18,13 +21,18 @@ var weakness: String = ""
 var attack_power: float = 0.0
 var status: StatusEffects
 var ai_enabled: bool = true      # 테스트용 허수아비는 false
+var is_elite: bool = false
+var is_boss: bool = false
+var is_training: bool = false
 
 var _cfg: Dictionary = {}
 var _sprite: Sprite2D
 var _hp_back: ColorRect
 var _hp_fill: ColorRect
+var _hurt_shape: CollisionShape2D
 var _state_timer: float = 0.0
 var _cooldown: float = 0.0
+var _special_cd: float = 0.0
 var _velocity: Vector2 = Vector2.ZERO
 var _side: int = 1
 var _holds_token: bool = false
@@ -34,32 +42,24 @@ var _thrower: Node2D = null
 var _throw_hit: Dictionary = {}
 var _throw_victims: Array = []
 var _retarget: float = 0.0
+var _revived: bool = false
+var _reviving: bool = false
+var _split_done: bool = false
+var _scale: float = 1.0
 
 
-func setup(id: String, owner_stage: FloorStage) -> void:
-	monster_id = id
+func setup(owner_stage: FloorStage) -> void:
 	stage = owner_stage
-	_cfg = DataDB.get_tuning()["monsters"][id]
-	var row: Dictionary = DataDB.get_monster(id)
-	element = row.get("element", "physical")
-	weakness = row.get("weakness", "")
 	status = StatusEffects.new()
 	status.dot_damage.connect(_on_dot)
-	var hurt: Array = _cfg["hurtbox"]
-	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_ENEMY_HURT, LAYER_PLAYER_HURT)
+	setup_body(Vector2(24, 50), LAYER_ENEMY_HURT, LAYER_PLAYER_HURT)
+	_hurt_shape = hurtbox.get_child(0) as CollisionShape2D
 	_sprite = Sprite2D.new()
-	_sprite.texture = load(_cfg["texture"])
-	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprite_meta.json"))
-	var key: String = String(_cfg["texture"]).trim_prefix("res://assets/").trim_suffix(".png")
-	var info: Dictionary = meta.get(key, {"cell": 96, "foot": [48, 90]})
-	var cell: float = float(info["cell"])
-	_sprite.offset = Vector2(cell / 2.0 - float(info["foot"][0]), cell / 2.0 - float(info["foot"][1]))
 	body.add_child(_sprite)
 	body.move_child(_sprite, 0)
 	_hp_back = ColorRect.new()
 	_hp_back.color = Color(0.1, 0.05, 0.05, 0.85)
 	_hp_back.size = Vector2(22, 3)
-	_hp_back.position = Vector2(-11, -float(hurt[1]) - 8)
 	body.add_child(_hp_back)
 	_hp_fill = ColorRect.new()
 	_hp_fill.color = Color(0.9, 0.2, 0.2)
@@ -68,27 +68,73 @@ func setup(id: String, owner_stage: FloorStage) -> void:
 	_hp_back.add_child(_hp_fill)
 
 
-func spawn(pos: Vector2, floor_num: int, hp_mult: float = 1.0) -> void:
+## 몬스터 설정 = 기본값 + 번호별 값
+static func config_for(id: String) -> Dictionary:
+	var tuning: Dictionary = DataDB.get_tuning()
+	var c: Dictionary = tuning["monster_defaults"].duplicate(true)
+	c.merge(tuning["monsters"].get(id, {}), true)
+	if not c.has("texture"):
+		c["texture"] = "res://assets/monsters/mob_%03d.png" % int(id)
+	return c
+
+
+## opts = {elite, training, hp_mult}
+func spawn(id: String, pos: Vector2, floor_num: int, opts: Dictionary = {}) -> void:
+	monster_id = id
+	_cfg = config_for(id)
+	var row: Dictionary = DataDB.get_monster(id)
+	element = row.get("element", "physical")
+	weakness = row.get("weakness", "")
+	is_elite = opts.get("elite", false)
+	is_training = opts.get("training", false)
+	var elite_cfg: Dictionary = DataDB.get_tuning()["elite"]
+	_scale = float(elite_cfg["scale"]) if is_elite else 1.0
+	_apply_look(_cfg["texture"], _cfg["hurtbox"])
 	position = pos
+	var hp_mult: float = float(opts.get("hp_mult", 1.0)) * (float(elite_cfg["hp_mult"]) if is_elite else 1.0)
 	max_hp = roundi(Combat.monster_hp(float(_cfg["base_hp"]), floor_num) * Combat.difficulty_mult("monster_hp") * hp_mult)
 	hp = max_hp
 	attack_power = Combat.monster_attack(float(_cfg["base_attack"]), floor_num) * Combat.difficulty_mult("monster_attack")
 	defense = float(_cfg["defense"])
+	_reset_runtime()
+	_set_state(State.APPROACH)
+
+
+func _apply_look(texture_path: String, hurt: Array) -> void:
+	_sprite.texture = stage.texture(texture_path)
+	var key: String = texture_path.trim_prefix("res://assets/").trim_suffix(".png")
+	var info: Dictionary = stage.sprite_meta(key)
+	var cell: float = float(info.get("cell", 96))
+	var foot: Array = info.get("foot", [cell / 2.0, cell - 6.0])
+	_sprite.offset = Vector2(cell / 2.0 - float(foot[0]), cell / 2.0 - float(foot[1]))
+	_sprite.scale = Vector2(_scale, _scale)
+	_sprite.position = Vector2.ZERO
+	var size: Vector2 = Vector2(float(hurt[0]), float(hurt[1])) * _scale
+	(_hurt_shape.shape as RectangleShape2D).size = size
+	_hurt_shape.position = Vector2(0, -size.y / 2.0)
+	_hp_back.position = Vector2(-11, -size.y - 8)
+	_shadow_size = Vector2(maxf(13.0, size.x * 0.55), maxf(4.0, size.x * 0.15))
+
+
+func _reset_runtime() -> void:
 	is_dead = false
-	z = 0.0
+	z = float(_cfg.get("hover", 0.0))
 	z_velocity = 0.0
 	invulnerable_until = 0.0
 	clock = 0.0
 	status.clear_all()
 	_velocity = Vector2.ZERO
 	_cooldown = randf_range(0.3, 1.0)
+	_special_cd = randf_range(1.0, 3.0)
+	_revived = false
+	_reviving = false
+	_split_done = false
 	_sprite.rotation = 0.0
 	_sprite.modulate = Color.WHITE
 	_hp_back.visible = false
 	_update_hp_bar()
 	target = null
 	_retarget = 0.0
-	_set_state(State.APPROACH)
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
 	hurtbox.set_deferred("monitorable", true)
@@ -115,25 +161,43 @@ func _set_state(s: State) -> void:
 	_state_timer = 0.0
 
 
+func cfg(key: String, default: Variant = null) -> Variant:
+	return _cfg.get(key, default)
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.INACTIVE:
 		return
 	clock += delta
 	_state_timer += delta
 	_cooldown -= delta
+	_special_cd -= delta
 	_flash = maxf(0.0, _flash - delta)
 	if state != State.DEAD:
 		if status.update(delta, max_hp) and state in [State.APPROACH, State.WINDUP, State.RECOVER]:
-			_release_token()
-			close_hitbox()
+			_interrupt()
 			_set_state(State.HURT)
 		if status.is_locked() and state in [State.APPROACH, State.WINDUP, State.ATTACK, State.RECOVER, State.HURT]:
-			_release_token()
-			close_hitbox()
+			_interrupt()
 			_set_state(State.LOCKED)
+	_think(delta)
+	position += _velocity * delta
+	if state != State.THROWN:
+		position.y = clampf(position.y, stage.band.x, stage.band.y)
+	update_body_height()
+	_animate(delta)
+	queue_redraw()
+
+
+func _interrupt() -> void:
+	_release_token()
+	close_hitbox()
+
+
+## 상태별 행동. 보스(Boss)는 이 함수를 덮어씀
+func _think(delta: float) -> void:
 	var speed: Array = _cfg["move_speed"]
 	var mult: float = status.speed_mult()
-
 	match state:
 		State.APPROACH:
 			if ai_enabled:
@@ -142,20 +206,16 @@ func _physics_process(delta: float) -> void:
 				_velocity = Vector2.ZERO
 		State.WINDUP:
 			_velocity = Vector2.ZERO
+			if target != null:
+				set_facing(signi(roundi(target.position.x - position.x)))
 			if _state_timer >= float(_cfg["windup"]):
-				_set_state(State.ATTACK)
-				_velocity = Vector2(float(_cfg["lunge"]) * 10.0 * facing, 0)
-				open_hitbox(_cfg["hitbox"])
+				_start_attack()
 		State.ATTACK:
 			_velocity = _velocity.move_toward(Vector2.ZERO, 900.0 * delta)
 			for hit_target: BeltActor in collect_hits():
-				if randf() < status.miss_chance():
-					stage.show_number(hit_target, 0, "miss")
-					continue
-				var dmg: int = Combat.calc_damage(attack_power, 1.0, (hit_target as Player).effective_defense())
-				hit_target.receive_hit({"damage": dmg, "element": element, "knockback": 70.0 * facing,
-						"knockdown": false, "stagger": float(_cfg.get("stagger", 20)), "from_x": position.x, "attacker": self})
-				stage.on_player_hit(hit_target)
+				stage.enemy_attack(self, hit_target, 1.0, {
+					"knockback": 70.0 * facing, "knockdown": _cfg.get("knockdown", false),
+					"stagger": float(_cfg.get("stagger", 20)), "status": _cfg.get("attack_status", [])})
 			if _state_timer >= float(_cfg["attack_time"]):
 				close_hitbox()
 				_set_state(State.RECOVER)
@@ -177,37 +237,20 @@ func _physics_process(delta: float) -> void:
 		State.GRABBED:
 			_velocity = Vector2.ZERO
 		State.THROWN:
-			z_velocity -= 900.0 * delta
-			z = maxf(0.0, z + z_velocity * delta)
-			for other: Node2D in stage.enemies():
-				if other == self or _throw_victims.has(other):
-					continue
-				if absf(other.position.x - position.x) < 20.0 and absf(other.position.y - position.y) <= depth_tolerance:
-					_throw_victims.append(other)
-					stage.deal_hit(_thrower, other, _throw_hit)
-			if z <= 0.0 and _state_timer > 0.1:
-				var hit: Dictionary = _throw_hit.duplicate()
-				hit["launch"] = false
-				_set_state(State.DOWN)
-				_velocity.x *= 0.3
-				stage.deal_hit(_thrower, self, hit)
+			_fly_thrown(delta)
 		State.DOWN, State.DEAD:
 			_velocity = _velocity.move_toward(Vector2.ZERO, 250.0 * delta)
 			z_velocity -= 900.0 * delta
-			z = maxf(0.0, z + z_velocity * delta)
-			if state == State.DOWN and _state_timer >= float(_cfg["knockdown_time"]):
+			z = maxf(float(_cfg.get("hover", 0.0)) if state == State.DOWN and _state_timer > 0.5 else 0.0, z + z_velocity * delta)
+			if state == State.DOWN and not _reviving and _state_timer >= float(_cfg["knockdown_time"]):
 				_sprite.rotation = 0.0
+				z = float(_cfg.get("hover", 0.0))
 				_set_state(State.APPROACH)
 			elif state == State.DEAD and _state_timer >= 0.9:
-				died.emit(self)    # 스테이지가 풀에 돌려놓음
+				_finish_death()
 
-	position += _velocity * delta
-	if state != State.THROWN:
-		position.y = clampf(position.y, stage.band.x, stage.band.y)
-	update_body_height()
-	_animate(delta)
-	queue_redraw()
 
+# ---------------------------------------------------------------- 다가가기·공격
 
 func _approach(delta: float, speed: Vector2) -> void:
 	_retarget -= delta
@@ -217,22 +260,81 @@ func _approach(delta: float, speed: Vector2) -> void:
 	if target == null:
 		_velocity = Vector2.ZERO
 		return
-	var range_x: float = float(_cfg["attack_range"])
+	var kind: String = _cfg.get("kind", "melee")
+	set_facing(signi(roundi(target.position.x - position.x)))
+	# 특수 행동 (쿨타임마다)
+	if _special_cd <= 0.0:
+		if kind == "support" and _cfg.has("spore"):
+			_special_cd = float(_cfg["spore"]["cooldown"])
+			var s: Dictionary = _cfg["spore"]
+			stage.spawn_hazard(self, target.position, s)
+		elif kind == "caster" and _cfg.has("teleport_every"):
+			_special_cd = float(_cfg["teleport_every"])
+			var side: float = -1.0 if randf() < 0.5 else 1.0
+			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 16.0, "color": Color(1, 0.5, 0.2), "life": 0.25})
+			position = Vector2(target.position.x + side * float(_cfg.get("keep_distance", 100)), target.position.y + randf_range(-20, 20))
+	var keep: float = float(_cfg.get("keep_distance", 0.0))
+	var range_x: float = keep if keep > 0.0 else float(_cfg["attack_range"])
 	if absf(target.position.x - position.x) > range_x * 3.0:
 		_side = 1 if position.x > target.position.x else -1
 	var goal: Vector2 = Vector2(target.position.x + range_x * _side, target.position.y)
 	var diff: Vector2 = goal - position
 	var dir: Vector2 = Vector2(signf(diff.x) if absf(diff.x) > 3.0 else 0.0, signf(diff.y) if absf(diff.y) > 2.0 else 0.0)
-	var can_attack: bool = _cooldown <= 0.0 and (_holds_token or attackers < int(_cfg["max_attackers"]))
-	if not can_attack and absf(diff.x) < 24.0:
+	var ignore_token: bool = _cfg.get("ignore_token", false) or keep > 0.0
+	var can_attack: bool = _cooldown <= 0.0 and (ignore_token or _holds_token or attackers < int(_cfg["max_attackers"]))
+	if not can_attack and keep <= 0.0 and absf(diff.x) < 24.0:
 		dir.x = signf(position.x - target.position.x)
 	_velocity = Vector2(dir.x * speed.x, dir.y * speed.y)
-	set_facing(signi(roundi(target.position.x - position.x)))
-	if can_attack and absf(diff.x) <= 6.0 and absf(target.position.y - position.y) <= depth_tolerance * 0.5:
-		if not _holds_token:
+	var lined_up: bool = absf(target.position.y - position.y) <= depth_tolerance * (2.5 if _cfg.get("diagonal", false) else 0.5)
+	if can_attack and absf(diff.x) <= (40.0 if keep > 0.0 else 6.0) and lined_up:
+		if not ignore_token and not _holds_token:
 			_holds_token = true
 			attackers += 1
 		_set_state(State.WINDUP)
+
+
+func _start_attack() -> void:
+	var kind: String = _cfg.get("kind", "melee")
+	match kind:
+		"ranged", "caster":
+			var p: Dictionary = _cfg["projectile"]
+			var dir: Vector2 = Vector2(facing, 0)
+			if target != null and _cfg.get("diagonal", false):
+				dir = (target.position - position).normalized()
+			stage.spawn_projectile({"shooter": self, "team": "enemy", "pos": position + Vector2(12 * facing, 0),
+					"velocity": dir * float(p["speed"]), "radius": float(p.get("radius", 8)), "life": float(p.get("life", 1.4)),
+					"shape": p.get("shape", "orb"), "color": Color.html(p.get("color", "ffffff")),
+					"hit": {"coef": 1.0, "status": p.get("status", []), "knockback": 40.0 * facing, "stagger": 15.0}})
+			_set_state(State.RECOVER)
+		"pull":
+			# 혀: 앞쪽 일직선 위 가장 가까운 아군을 끌어당김
+			var best: Player = null
+			for a: Player in stage.allies():
+				var dx: float = (a.position.x - position.x) * facing
+				if dx > 0.0 and dx <= float(_cfg["pull_range"]) and absf(a.position.y - position.y) <= depth_tolerance * 1.5:
+					if best == null or dx < (best.position.x - position.x) * facing:
+						best = a
+			stage.spawn_fx({"kind": "trail", "pos": Vector2.ZERO, "points": PackedVector2Array([position + Vector2(0, -16),
+					position + Vector2(float(_cfg["pull_range"]) * facing, -16)]), "color": Color(0.9, 0.4, 0.5), "life": 0.2})
+			if best != null and not best.is_invulnerable():
+				best.position.x = position.x + 24.0 * facing
+				stage.enemy_attack(self, best, 1.0, {"knockback": 0.0, "stagger": 30.0, "status": _cfg.get("attack_status", [])})
+			_set_state(State.RECOVER)
+		"spin":
+			stage.spawn_fx({"kind": "ring", "pos": position, "radius": float(_cfg["spin_radius"]), "color": Color(1, 0.9, 0.5), "life": 0.3})
+			for a: Player in stage.allies():
+				if stage.in_ellipse(a.position, position, float(_cfg["spin_radius"])):
+					stage.enemy_attack(self, a, 1.0, {"knockback": 90.0 * signf(a.position.x - position.x), "stagger": 30.0})
+			_velocity = Vector2(float(_cfg["lunge"]) * 10.0 * facing, 0)
+			_set_state(State.RECOVER)
+		_:
+			_set_state(State.ATTACK)
+			_velocity = Vector2(float(_cfg["lunge"]) * 10.0 * facing, 0)
+			open_hitbox(_scaled_rect(_cfg["hitbox"]))
+
+
+func _scaled_rect(r: Array) -> Array:
+	return [float(r[0]) * _scale, float(r[1]) * _scale, float(r[2]) * _scale, float(r[3]) * _scale]
 
 
 func _release_token() -> void:
@@ -241,38 +343,79 @@ func _release_token() -> void:
 		attackers = maxi(0, attackers - 1)
 
 
-## hit = {damage, crit, knockback, knockdown, launch, stagger, from_x}
+# ---------------------------------------------------------------- 맞았을 때
+
+## hit = {damage, crit, element, knockback, knockdown, launch, stagger, from_x, attacker}
 func receive_hit(hit: Dictionary) -> void:
 	if state == State.INACTIVE or is_dead:
 		return
 	if is_invulnerable() and state != State.THROWN:
 		return
-	hp = maxi(0, hp - int(hit["damage"]))
+	var dmg: int = int(hit["damage"])
+	if hit.get("element", "physical") == "physical" and _cfg.has("phys_taken_mult"):
+		dmg = roundi(dmg * float(_cfg["phys_taken_mult"]))
+	# 기본 가드 (산적 견습생): 앞에서 온 가벼운 공격을 막음
+	var from_front: bool = signf(float(hit["from_x"]) - position.x) == float(facing)
+	if _cfg.has("guard_chance") and from_front and not hit.get("knockdown", false) and state in [State.APPROACH, State.RECOVER] \
+			and randf() < float(_cfg["guard_chance"]):
+		dmg = roundi(dmg * 0.2)
+		stage.spawn_fx({"kind": "burst", "pos": position + Vector2(10 * facing, 0), "radius": 10.0, "color": Color(0.8, 0.85, 1), "life": 0.15})
+		hp = maxi(1, hp - dmg)
+		_update_hp_bar()
+		hit["damage"] = dmg
+		return
+	hit["damage"] = dmg
+	hp = maxi(0, hp - dmg)
 	_update_hp_bar()
 	_hp_back.visible = true
 	_flash = 0.12
+	# 독 슬라임: 맞으면 가까운 공격자 중독
+	var attacker: Node2D = hit.get("attacker", null)
+	if _cfg.has("poison_touch") and attacker is Player and attacker.position.distance_to(position) < 50.0 \
+			and randf() < float(_cfg["poison_touch"]):
+		(attacker as Player).status.apply("poison")
 	if state in [State.GRABBED, State.THROWN]:
 		if hp <= 0:
 			_die(hit)
 		return
-	close_hitbox()
-	_release_token()
+	_interrupt()
 	if status.has("frozen"):
-		return   # 얼어 있으면 밀리지 않음
+		if hp <= 0:
+			_die(hit)
+		return
 	set_facing(signi(roundi(float(hit["from_x"]) - position.x)))
-	_velocity = Vector2(float(hit.get("knockback", 0.0)), 0)
+	var immune: bool = _cfg.get("knock_immune", false)
+	_velocity = Vector2(0.0 if immune else float(hit.get("knockback", 0.0)), 0)
 	if hp <= 0:
 		_die(hit)
-	elif hit.get("knockdown", false):
+	elif hit.get("knockdown", false) and not immune:
 		z_velocity = 220.0 if hit.get("launch", false) else 140.0
 		_sprite.rotation = -PI / 2.0 * facing
 		set_invulnerable(float(_cfg["knockdown_time"]))
 		_set_state(State.DOWN)
-	elif state != State.DOWN:
+	elif state != State.DOWN and not (immune and float(hit.get("stagger", 0.0)) < 40.0):
 		_set_state(State.HURT)
 
 
 func _die(hit: Dictionary) -> void:
+	# 해골: 한 번 재조립 (신성으로 쓰러뜨리면 안 됨)
+	if _cfg.has("revive") and not _revived and hit.get("element", "physical") != "holy":
+		_revived = true
+		_reviving = true
+		_interrupt()
+		_sprite.rotation = -PI / 2.0 * facing
+		set_invulnerable(float(_cfg["revive"]))
+		_set_state(State.DOWN)
+		stage.schedule(float(_cfg["revive"]), func() -> void:
+			_reviving = false
+			if state == State.DOWN and not is_dead:
+				hp = maxi(1, max_hp / 2)
+				_update_hp_bar()
+				_sprite.rotation = 0.0
+				stage.spawn_fx({"kind": "burst", "pos": position, "radius": 16.0, "color": Color(0.9, 0.9, 0.8), "life": 0.3})
+				_set_state(State.APPROACH))
+		hp = 1
+		return
 	is_dead = true
 	status.clear_all()
 	z_velocity = 160.0
@@ -282,6 +425,14 @@ func _die(hit: Dictionary) -> void:
 	hurtbox.set_deferred("monitorable", false)
 	_release_token()
 	_set_state(State.DEAD)
+
+
+func _finish_death() -> void:
+	# 슬라임: 죽으면 작은 슬라임으로 분열 (풀에 자리가 있을 때만)
+	if _cfg.has("split") and not _split_done and not is_elite and _scale >= 1.0:
+		_split_done = true
+		stage.split_monster(self, int(_cfg["split"]))
+	died.emit(self)    # 스테이지가 풀에 돌려놓음
 
 
 func _on_dot(amount: int, _kind: String) -> void:
@@ -296,13 +447,16 @@ func _on_dot(amount: int, _kind: String) -> void:
 
 
 func set_grabbed(on: bool) -> void:
-	_release_token()
-	close_hitbox()
+	_interrupt()
 	if on:
 		_set_state(State.GRABBED)
 	else:
 		z = 0.0
 		_set_state(State.HURT)
+
+
+func can_be_grabbed() -> bool:
+	return state == State.HURT and not is_boss and not _cfg.get("knock_immune", false) and float(_cfg.get("hover", 0.0)) <= 0.0
 
 
 func throw(by: Node2D, vx: float, hit: Dictionary) -> void:
@@ -314,6 +468,23 @@ func throw(by: Node2D, vx: float, hit: Dictionary) -> void:
 	z = maxf(z, 8.0)
 	_sprite.rotation = -PI / 2.0 * signf(vx)
 	_set_state(State.THROWN)
+
+
+func _fly_thrown(delta: float) -> void:
+	z_velocity -= 900.0 * delta
+	z = maxf(0.0, z + z_velocity * delta)
+	for other: Node2D in stage.enemies():
+		if other == self or _throw_victims.has(other):
+			continue
+		if absf(other.position.x - position.x) < 20.0 and absf(other.position.y - position.y) <= depth_tolerance:
+			_throw_victims.append(other)
+			stage.deal_hit(_thrower, other, _throw_hit)
+	if z <= 0.0 and _state_timer > 0.1:
+		var hit: Dictionary = _throw_hit.duplicate()
+		hit["launch"] = false
+		_set_state(State.DOWN)
+		_velocity.x *= 0.3
+		stage.deal_hit(_thrower, self, hit)
 
 
 func _update_hp_bar() -> void:
@@ -328,8 +499,10 @@ func _animate(delta: float) -> void:
 	match state:
 		State.APPROACH:
 			if _velocity.length() > 1.0:
-				_hop += delta * 14.0
-				pos.y = -absf(sin(_hop)) * 3.0
+				_hop += delta * (9.0 if _cfg.get("hop", false) else 14.0)
+				pos.y = -absf(sin(_hop)) * (6.0 if _cfg.get("hop", false) else 3.0)
+			if float(_cfg.get("hover", 0.0)) > 0.0:
+				pos.y += sin(clock * 6.0) * 2.0
 		State.WINDUP:
 			pos.x = -4.0 * facing + (1.0 if int(_state_timer * 30.0) % 2 == 0 else -1.0)
 			tint = Color(1.0, 0.75, 0.75)
@@ -341,5 +514,7 @@ func _animate(delta: float) -> void:
 			visible = int(_state_timer * 16.0) % 2 == 0 if _state_timer > 0.45 else true
 	if state in [State.APPROACH, State.WINDUP, State.ATTACK, State.RECOVER, State.HURT, State.LOCKED, State.GRABBED]:
 		_sprite.rotation = 0.0
+	if is_elite:
+		tint = tint * Color(1.15, 0.95, 0.95)
 	_sprite.position = pos.round()
 	_sprite.modulate = Color(2.5, 2.5, 2.5) if _flash > 0.0 else tint

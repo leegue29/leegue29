@@ -526,7 +526,7 @@ func _try_grab(input: Vector2) -> bool:
 	var r: Array = _cfg["grab_range"]
 	for t: Node2D in stage.enemies():
 		var m: Monster = t as Monster
-		if m.state != Monster.State.HURT:
+		if not m.can_be_grabbed():
 			continue
 		var dx: float = m.position.x - position.x
 		if signf(dx) == signf(input.x) and absf(dx) <= float(r[0]) and absf(m.position.y - position.y) <= float(r[1]):

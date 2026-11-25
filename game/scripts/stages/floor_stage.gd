@@ -1,68 +1,85 @@
 class_name FloorStage
 extends Node2D
-## 층 하나. 구역마다 화면을 고정하고 웨이브를 차례로 내보냄 → 다 잡으면 "GO →" → 다음 구역.
+## 층 하나. FloorPlan(기획서 4-1 20층 패턴)이 만든 설계도대로 구역·웨이브·보스를 진행.
+## 구역마다 화면을 고정하고 웨이브를 차례로 내보냄 → 다 잡으면 "GO →" → 다음 구역 → 보스 구역.
 ## 파티(최대 5명): 리더 1명은 사람이 조작, 나머지는 AI. Tab/E로 리더 교체(쿨타임), 리더가 쓰러지면 자동 교체.
-## 피해 계산(deal_hit), 타격 멈춤·화면 흔들림·피해 숫자, 투사체·이펙트 풀, 시간 예약(schedule)도 여기서 처리.
+## 피해 계산(deal_hit / enemy_attack), 타격 멈춤·화면 흔들림·피해 숫자, 풀(몬스터 7 + 보스 1, 투사체 60,
+## 이펙트 200, 피해 숫자 30, 장판 20 — 기획서 9-4), 시간 예약(schedule)도 여기서 처리.
+## 층 번호: GameState.current_floor. 디버그 빌드에서는 [ ] 키로 층 이동, 명령줄 -- --floor=N.
 
 enum Phase { FIGHT, WAVE_BREAK, GO, CLEAR, OVER }
 
 const VIEW_W: float = 640.0
 const EDGE: float = 12.0
-const MAX_DAMAGE_NUMBERS: int = 30   # 기획서 9-4
-const MAX_PROJECTILES: int = 60      # 기획서 9-4
-const MAX_FX: int = 80
+const MAX_MONSTERS: int = 7          # 기획서 9-4 (보스 1은 따로)
+const MAX_DAMAGE_NUMBERS: int = 30
+const MAX_PROJECTILES: int = 60
+const MAX_FX: int = 200
+const MAX_HAZARDS: int = 20
 
-@export var stage_id: String = "floor_01"
 @export var auto_waves: bool = true            # 테스트에서는 끄고 직접 몬스터를 놓음
 @export var roster_override: Array = []        # 테스트용 출진 명단 (비어 있으면 tuning의 party.roster)
+@export var floor_override: int = 0            # 테스트용 층 번호 (0이면 GameState.current_floor)
 
 var party: Array[Player] = []
 var leader: Player
+var boss: Boss
 var phase: Phase = Phase.FIGHT
 var band: Vector2 = Vector2(258, 344)
 var depth_tolerance: float = 12.0
+var plan: Dictionary = {}
+var floor_num: int = 1
 
-var _cfg: Dictionary = {}
 var _feel: Dictionary = {}
 var _tuning: Dictionary = {}
-var _floor_num: int = 1
 var _zones: Array = []
 var _zone: int = 0
 var _wave: int = 0
-var _pending: int = 0
+var _pending: Array = []
 var _spawn_side: int = 1
 var _phase_timer: float = 0.0
 var _camera: Camera2D
 var _actors: Node2D
 var _effects: Node2D
+var _ground_fx: Node2D
 var _hud: Hud
 var _monster_pool: ObjectPool
 var _number_pool: ObjectPool
 var _projectile_pool: ObjectPool
 var _fx_pool: ObjectPool
+var _hazard_pool: ObjectPool
 var _shake: float = 0.0
 var _hitstop_left: float = 0.0
 var _scheduled: Array = []          # [남은 시간, Callable]
 var _swap_ready_at: float = 0.0
 var _game_time: float = 0.0
+var _textures: Dictionary = {}
+var _meta: Dictionary = {}
+var _hints: Array = []
+var _hint_timer: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group("stage")
 	randomize()
 	_tuning = DataDB.get_tuning()
-	_cfg = _tuning["stages"][stage_id]
 	_feel = _tuning["feel"]
-	_floor_num = int(_cfg["floor"])
+	floor_num = _pick_floor()
+	GameState.current_floor = floor_num
+	GameState.in_battle = true
+	plan = FloorPlan.build(floor_num)
 	band = Vector2(float(_tuning["floor_band"][0]), float(_tuning["floor_band"][1]))
 	depth_tolerance = float(_tuning.get("depth_tolerance", 12))
-	_zones = _cfg["zones"]
-	GameState.current_floor = _floor_num
-	GameState.in_battle = true
+	_zones = plan["zones"]
+	_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprite_meta.json"))
+	_preload_textures()
 
 	var bg: StageBackground = StageBackground.new()
 	add_child(bg)
-	bg.build(_cfg["background"])
+	bg.build(plan["background"])
+	_ground_fx = Node2D.new()
+	_ground_fx.name = "GroundFx"
+	add_child(_ground_fx)
 	_actors = Node2D.new()
 	_actors.name = "Actors"
 	_actors.y_sort_enabled = true
@@ -72,12 +89,15 @@ func _ready() -> void:
 	_effects.z_index = 50
 	add_child(_effects)
 
-	# 파티 (기획서 2-7: 최대 5명)
+	# 파티 (기획서 2-7: 최대 5명). 레벨은 권장 레벨(층 ÷ 2, 기획서 4-2) 또는 고정값
 	var party_cfg: Dictionary = _tuning["party"]
+	var level: int = int(party_cfg.get("level", 1))
+	if party_cfg.get("level_mode", "fixed") == "recommended":
+		level = maxi(int(party_cfg.get("min_level", 1)), floor_num / 2)
 	var roster: Array = roster_override if not roster_override.is_empty() else party_cfg["roster"]
 	for i: int in (roster.size() if not roster_override.is_empty() else mini(roster.size(), 5)):
 		var p: Player = Player.new()
-		p.setup(roster[i], int(party_cfg["level"]), i, self)
+		p.setup(roster[i], level, i, self)
 		p.position = Vector2(float(_zones[0]["left"]) + 140.0 - 30.0 * i, (band.x + band.y) / 2.0 + [0, -20, 20, -34, 34, 0][i % 6])
 		_actors.add_child(p)
 		p.died.connect(_on_member_died)
@@ -85,16 +105,22 @@ func _ready() -> void:
 	_set_leader(party[0])
 
 	# 오브젝트 풀: 층에 들어갈 때 미리 만들어 둠 (기획서 9-4)
-	var monster_id: String = _cfg["monster"]
 	var make_monster: Callable = func() -> Node:
 		var m: Monster = Monster.new()
-		m.setup(monster_id, self)
+		m.setup(self)
 		m.died.connect(_on_monster_died)
 		return m
-	_monster_pool = ObjectPool.new(_actors, make_monster, int(_cfg["pool_size"]))
+	_monster_pool = ObjectPool.new(_actors, make_monster, MAX_MONSTERS)
 	_number_pool = ObjectPool.new(_effects, func() -> Node: return DamageNumber.new(), MAX_DAMAGE_NUMBERS)
 	_projectile_pool = ObjectPool.new(_actors, func() -> Node: return Projectile.new(), MAX_PROJECTILES)
 	_fx_pool = ObjectPool.new(_effects, func() -> Node: return SkillFx.new(), MAX_FX)
+	_hazard_pool = ObjectPool.new(_ground_fx, func() -> Node: return Hazard.new(), MAX_HAZARDS)
+	if plan["boss_id"] != "":
+		boss = Boss.new()
+		boss.setup(self)
+		boss.died.connect(_on_boss_died)
+		_actors.add_child(boss)
+		boss.deactivate()
 
 	_camera = Camera2D.new()
 	add_child(_camera)
@@ -103,10 +129,13 @@ func _ready() -> void:
 	_hud.set_go_blink(float(_feel["go_blink"]))
 	_hud.bind_party(party)
 	_hud.set_leader(leader)
+	_hud.set_floor(floor_num)
+	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
+	_setup_hints()
 
-	var mrow: Dictionary = DataDB.get_monster(monster_id)
-	print("[FloorStage] %s: %d층, 몬스터 #%s(%s, 약점 %s), 구역 %d개, 파티 %d명" % [
-		stage_id, _floor_num, monster_id, mrow.get("name", "?"), mrow.get("weakness", "?"), _zones.size(), party.size()])
+	print("[FloorStage] %d층 %s (%s) 배경 %s, 구역 %d개, 신규 몬 %s, 보스 %s, 파티 Lv%d %d명" % [
+		floor_num, plan["type"], plan["scene_ko"], plan["background"], _zones.size(), str(plan["new_monsters"]),
+		plan["boss_id"] if plan["boss_id"] != "" else "-", level, party.size()])
 	if auto_waves:
 		_start_zone(0)
 	else:
@@ -114,12 +143,54 @@ func _ready() -> void:
 		_phase_timer = -INF
 
 
+func _pick_floor() -> int:
+	var max_floor: int = int(_tuning["floors"].get("max_floor", 20))
+	var f: int = floor_override if floor_override > 0 else GameState.current_floor
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--floor=") and GameState.current_floor <= 0:
+			f = int(arg.trim_prefix("--floor="))
+	return clampi(f if f > 0 else 1, 1, max_floor)
+
+
+## 이 층에 나올 그림을 미리 불러 둠 (전투 중에 불러오지 않게)
+func _preload_textures() -> void:
+	for id: String in plan["pool"] + Array(_tuning["floors"]["intro_training"]):
+		texture(Monster.config_for(id)["texture"])
+	if plan["boss_id"] != "":
+		var b: Dictionary = _tuning["bosses"][plan["boss_id"]]
+		texture(b["texture"])
+		for ph: Array in b["phases"]:
+			for p: Dictionary in ph:
+				if p.has("monster"):
+					texture(Monster.config_for(p["monster"])["texture"])
+				if p.has("extra_monster"):
+					texture(Monster.config_for(p["extra_monster"])["texture"])
+
+
+func texture(path: String) -> Texture2D:
+	if not _textures.has(path):
+		_textures[path] = load(path)
+	return _textures[path]
+
+
+func sprite_meta(key: String) -> Dictionary:
+	return _meta.get(key, {})
+
+
+func _setup_hints() -> void:
+	_hints = []
+	if plan["type"] == "intro" and floor_num == 1:
+		_hints = ["HINT_MOVE", "HINT_COMBO", "HINT_HEAVY", "HINT_JUMP", "HINT_DODGE", "HINT_GUARD", "HINT_SKILL", "HINT_SWAP"]
+	elif plan["type"] == "event":
+		_hud.show_banner(tr("EVENT_F%d" % floor_num), 4.0)
+
+
 ## 테스트용: 몬스터 하나를 바로 꺼내 놓음
-func spawn_monster_at(pos: Vector2, hp_override: int = 0) -> Monster:
+func spawn_monster_at(pos: Vector2, hp_override: int = 0, id: String = "1") -> Monster:
 	var m: Monster = _monster_pool.acquire() as Monster
 	if m == null:
 		return null
-	m.spawn(pos, _floor_num)
+	m.spawn(id, pos, floor_num)
 	if hp_override > 0:
 		m.max_hp = hp_override
 		m.hp = hp_override
@@ -199,7 +270,7 @@ func _on_member_died(actor: BeltActor) -> void:
 		_set_leader(alive[0])   # 리더가 쓰러지면 다음 사람이 바로 이어받음 (쿨타임 없음)
 
 
-# ---------------------------------------------------------------- 구역·웨이브
+# ---------------------------------------------------------------- 구역·웨이브·보스
 
 func _zone_left(i: int) -> float:
 	return float(_zones[i]["left"])
@@ -208,15 +279,30 @@ func _zone_left(i: int) -> float:
 func _start_zone(i: int) -> void:
 	_zone = i
 	_wave = 0
-	_start_wave()
+	if _zones[i]["waves"].is_empty() and _zones[i]["boss"]:
+		_start_boss()
+	else:
+		_start_wave()
 
 
 func _start_wave() -> void:
 	var waves: Array = _zones[_zone]["waves"]
-	_pending = int(waves[_wave])
+	_pending = waves[_wave].duplicate()
 	phase = Phase.FIGHT
 	_hud.set_wave(_zone + 1, _zones.size(), _wave + 1, waves.size())
-	print("[FloorStage] 구역 %d 웨이브 %d: %d마리" % [_zone + 1, _wave + 1, _pending])
+	print("[FloorStage] 구역 %d 웨이브 %d: %s" % [_zone + 1, _wave + 1, ", ".join(_pending.map(func(e: Dictionary) -> String:
+		return ("정예" if e.get("elite", false) else "") + "#" + String(e["id"])))])
+
+
+func _start_boss() -> void:
+	phase = Phase.FIGHT
+	_pending = []
+	var left: float = _zone_left(_zone)
+	boss.spawn_boss(plan["boss_id"], Vector2(left + VIEW_W - 110.0, (band.x + band.y) / 2.0), floor_num)
+	boss.set_facing(-1)
+	_hud.set_boss(boss, tr("BOSS_" + String(plan["boss_id"]).to_upper()))
+	_hud.set_wave(_zone + 1, _zones.size(), 1, 1)
+	add_shake(5.0)
 
 
 func _process(delta: float) -> void:
@@ -231,28 +317,55 @@ func _process(delta: float) -> void:
 			_swap_leader(1)
 		elif Input.is_action_just_pressed("swap_prev"):
 			_swap_leader(-1)
+	_update_hints(delta)
 
 	match phase:
 		Phase.FIGHT:
 			_spawn_pending()
-			if _pending == 0 and enemies().is_empty() and _monster_pool.active_count() == 0:
+			var boss_alive: bool = boss != null and boss.state != Monster.State.INACTIVE and not boss.is_dead
+			if _pending.is_empty() and _monster_pool.active_count() == 0 and not boss_alive and _boss_done_or_none():
 				_on_wave_cleared()
 		Phase.WAVE_BREAK:
-			if _phase_timer >= float(_cfg["wave_delay"]):
+			if _phase_timer >= float(_tuning["floors"]["wave_delay"]):
 				_wave += 1
 				_start_wave()
 		Phase.GO:
 			if _zone + 1 < _zones.size() and _camera.position.x >= _zone_left(_zone + 1) + VIEW_W / 2.0 - 1.0:
 				_hud.show_go(false)
 				_start_zone(_zone + 1)
+		Phase.CLEAR:
+			if _phase_timer > 1.5 and Input.is_action_just_pressed("attack_light"):
+				_goto_floor(floor_num + 1 if floor_num < int(_tuning["floors"].get("max_floor", 20)) else 1)
 		Phase.OVER:
 			if _phase_timer > 1.0 and Input.is_action_just_pressed("attack_light"):
-				Engine.time_scale = 1.0
-				get_tree().reload_current_scene()
+				_goto_floor(floor_num)
 
 	_recycle()
 	_update_camera(delta)
 	_hud.set_swap_ready(maxf(0.0, _swap_ready_at - _game_time))
+
+
+## 보스 구역이면 보스가 쓰러졌는지, 아니면 늘 true
+func _boss_done_or_none() -> bool:
+	if not _zones[_zone]["boss"]:
+		return true
+	return boss != null and boss.is_dead
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# 디버그: [ ] 로 이전·다음 층
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo:
+		var key: Key = (event as InputEventKey).physical_keycode
+		if key == KEY_BRACKETRIGHT:
+			_goto_floor(mini(floor_num + 1, int(_tuning["floors"].get("max_floor", 20))))
+		elif key == KEY_BRACKETLEFT:
+			_goto_floor(maxi(floor_num - 1, 1))
+
+
+func _goto_floor(n: int) -> void:
+	Engine.time_scale = 1.0
+	GameState.current_floor = n
+	get_tree().reload_current_scene()
 
 
 func _physics_process(delta: float) -> void:
@@ -277,15 +390,44 @@ func schedule(delay: float, fn: Callable) -> void:
 
 
 func _spawn_pending() -> void:
-	while _pending > 0:
+	while not _pending.is_empty():
 		var m: Monster = _monster_pool.acquire() as Monster
 		if m == null:
-			return   # 동시 상한(풀 크기 7)에 걸리면 앞 몬스터가 줄 때까지 기다림
+			return   # 동시 상한(7)에 걸리면 앞 몬스터가 줄 때까지 기다림 (기획서 9-4)
+		var e: Dictionary = _pending.pop_front()
 		var left: float = _zone_left(_zone)
 		var x: float = left - 14.0 if _spawn_side < 0 else left + VIEW_W + 14.0
 		_spawn_side = -_spawn_side
-		m.spawn(Vector2(x, randf_range(band.x, band.y)), _floor_num, float(_cfg.get("monster_hp_mult", 1.0)))
-		_pending -= 1
+		m.spawn(e["id"], Vector2(x, randf_range(band.x, band.y)), floor_num,
+				{"elite": e.get("elite", false), "training": e.get("training", false)})
+
+
+## 보스 소환 (풀에 자리가 있을 때만)
+func summon_monsters(by: Node2D, id: String, count: int, extra_id: String = "") -> void:
+	var ids: Array[String] = []
+	for i: int in count:
+		ids.append(id)
+	if extra_id != "":
+		ids.append(extra_id)
+	for mid: String in ids:
+		var m: Monster = _monster_pool.acquire() as Monster
+		if m == null:
+			return
+		var side: float = -1.0 if randf() < 0.5 else 1.0
+		m.spawn(mid, Vector2(by.position.x + side * randf_range(40, 90), clampf(by.position.y + randf_range(-30, 30), band.x, band.y)), floor_num)
+		spawn_fx({"kind": "burst", "pos": m.position, "radius": 16.0, "color": Color(0.9, 0.8, 0.5), "life": 0.3})
+
+
+## 슬라임 분열: 죽은 자리에 작은 개체
+func split_monster(from: Monster, count: int) -> void:
+	for i: int in count:
+		var m: Monster = _monster_pool.acquire() as Monster
+		if m == null:
+			return
+		m.spawn(from.monster_id, from.position + Vector2((i * 2 - 1) * 14.0, randf_range(-6, 6)), floor_num, {"hp_mult": 0.35})
+		m._scale = 0.65
+		m._apply_look(Monster.config_for(from.monster_id)["texture"], Monster.config_for(from.monster_id)["hurtbox"])
+		m._split_done = true
 
 
 func _on_wave_cleared() -> void:
@@ -293,6 +435,8 @@ func _on_wave_cleared() -> void:
 	_phase_timer = 0.0
 	if _wave + 1 < waves.size():
 		phase = Phase.WAVE_BREAK
+	elif _zones[_zone]["boss"] and not _boss_done_or_none():
+		_start_boss()
 	elif _zone + 1 < _zones.size():
 		phase = Phase.GO
 		_hud.show_go(true)
@@ -302,12 +446,31 @@ func _on_wave_cleared() -> void:
 		GameState.in_battle = false
 		for p: Player in allies():
 			p.celebrate()
-		_hud.show_center("UI_STAGE_CLEAR", "", [_floor_num])
+		_hud.show_center("UI_STAGE_CLEAR", "UI_NEXT_FLOOR_HINT", [floor_num])
 		print("[FloorStage] 층 클리어")
 
 
 func _on_monster_died(actor: BeltActor) -> void:
 	_monster_pool.release(actor)
+
+
+func _on_boss_died(_actor: BeltActor) -> void:
+	# 보스가 쓰러지면 남은 소환수도 함께 쓰러짐
+	for n: Node in _monster_pool.active_nodes():
+		var m: Monster = n as Monster
+		if not m.is_dead:
+			m.receive_hit({"damage": 999999, "from_x": m.position.x - 1.0, "knockback": 60.0, "stagger": 99.0})
+	boss.deactivate()
+	_hud.set_boss(null, "")
+
+
+func _update_hints(delta: float) -> void:
+	if _hints.is_empty() or phase == Phase.CLEAR:
+		return
+	_hint_timer -= delta
+	if _hint_timer <= 0.0:
+		_hint_timer = 4.0
+		_hud.show_hint(tr(_hints.pop_front()))
 
 
 # ---------------------------------------------------------------- 적 찾기
@@ -318,6 +481,8 @@ func enemies() -> Array[Node2D]:
 		var m: Monster = n as Monster
 		if not m.is_dead and m.state != Monster.State.INACTIVE:
 			out.append(m)
+	if boss != null and not boss.is_dead and boss.state != Monster.State.INACTIVE and boss.z < 40.0:
+		out.append(boss)
 	return out
 
 
@@ -337,18 +502,23 @@ func enemies_in_front(p: BeltActor, reach: float, include_close: bool = false) -
 	var out: Array[Node2D] = []
 	for m: Node2D in enemies():
 		var dx: float = (m.position.x - p.position.x) * p.facing
-		if dx >= (-20.0 if include_close else -8.0) and dx <= reach and absf(m.position.y - p.position.y) <= depth_tolerance * 1.5:
+		var extra: float = 30.0 if (m as Monster).is_boss else 0.0
+		if dx >= (-20.0 if include_close else -8.0) - extra and dx <= reach + extra and absf(m.position.y - p.position.y) <= depth_tolerance * 1.5 + extra * 0.5:
 			out.append(m)
 	return out
 
 
 ## 바닥 위 타원 범위 (깊이 방향은 납작하게)
+func in_ellipse(point: Vector2, center: Vector2, radius: float) -> bool:
+	var dx: float = (point.x - center.x) / radius
+	var dy: float = (point.y - center.y) / maxf(radius * 0.45, depth_tolerance)
+	return dx * dx + dy * dy <= 1.0
+
+
 func enemies_in_circle(center: Vector2, radius: float) -> Array[Node2D]:
 	var out: Array[Node2D] = []
 	for m: Node2D in enemies():
-		var dx: float = (m.position.x - center.x) / radius
-		var dy: float = (m.position.y - center.y) / maxf(radius * 0.45, depth_tolerance)
-		if dx * dx + dy * dy <= 1.0:
+		if in_ellipse(m.position, center, radius + (40.0 if (m as Monster).is_boss else 0.0)):
 			out.append(m)
 	return out
 
@@ -382,11 +552,13 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	var crit: bool = bool(p.get("crit", false)) or Combat.roll_crit(atk_member.stats["crit_rate"])
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
 	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense, emult, Combat.CRIT_MULT if crit else 1.0)
-	m.receive_hit({
-		"damage": dmg, "crit": crit, "from_x": attacker.position.x,
+	var hit: Dictionary = {
+		"damage": dmg, "crit": crit, "element": element, "from_x": attacker.position.x, "attacker": attacker,
 		"knockback": float(p.get("knockback", 0.0)), "knockdown": p.get("knockdown", false),
 		"launch": p.get("launch", false), "stagger": float(p.get("stagger", 20)),
-	})
+	}
+	m.receive_hit(hit)
+	dmg = int(hit["damage"])   # 몬스터 특성(물리 감소·가드)으로 바뀐 값
 	var st: Array = p.get("status", [])
 	if st.size() >= 2 and not m.is_dead:
 		m.status.apply(st[0], int(st[1]))
@@ -401,6 +573,31 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	else:
 		_shake = maxf(_shake, float(p.get("shake", 1.0)) * 0.3)
 	return dmg
+
+
+# ---------------------------------------------------------------- 피해 (적 → 아군)
+
+## opts = {knockback, knockdown, stagger, status[id,n], no_flinch}
+func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary) -> void:
+	var p: Player = target as Player
+	var m: Monster = source as Monster
+	if p == null or p.is_dead or m == null:
+		return
+	if randf() < m.status.miss_chance():
+		show_number(p, 0, "miss")
+		return
+	var dmg: int = Combat.calc_damage(m.attack_power, coef, p.effective_defense())
+	var hit: Dictionary = {"damage": dmg, "element": m.element, "from_x": source.position.x, "attacker": source,
+			"knockback": float(opts.get("knockback", 0.0)), "knockdown": opts.get("knockdown", false),
+			"stagger": 0.0 if opts.get("no_flinch", false) else float(opts.get("stagger", 20.0))}
+	var hp_before: int = p.hp
+	p.receive_hit(hit)
+	var st: Array = opts.get("status", [])
+	if st.size() >= 2 and p.hp < hp_before and not p.is_dead:
+		p.status.apply(st[0], int(st[1]))
+	if p == leader and p.hp < hp_before:
+		_hitstop(0.04)
+		_shake = maxf(_shake, 2.0)
 
 
 func on_player_hit(target: BeltActor) -> void:
@@ -431,7 +628,10 @@ func _hitstop(seconds: float) -> void:
 func show_number(target: Node2D, amount: int, kind: String) -> void:
 	var n: DamageNumber = _number_pool.acquire(true) as DamageNumber
 	var z_off: float = (target as BeltActor).z if target is BeltActor else 0.0
-	var pos: Vector2 = target.position + Vector2(randf_range(-6, 6), -62.0 - z_off)
+	var top: float = 62.0
+	if target is Boss:
+		top = 110.0
+	var pos: Vector2 = target.position + Vector2(randf_range(-6, 6), -top - z_off)
 	n.show_number(pos, amount, kind, float(_feel["damage_number_time"]), float(_feel["damage_number_rise"]))
 
 
@@ -445,16 +645,22 @@ func spawn_fx(params: Dictionary) -> void:
 	fx.setup(params)
 
 
+func spawn_hazard(owner: Node2D, pos: Vector2, params: Dictionary) -> void:
+	var h: Hazard = _hazard_pool.acquire(true) as Hazard
+	h.setup(owner, Vector2(pos.x, clampf(pos.y, band.x, band.y)), params, float(_tuning["hazard"]["tick"]))
+
+
 func _recycle() -> void:
-	for n: Node in _number_pool.active_nodes():
-		if (n as DamageNumber).is_finished():
-			_number_pool.release(n)
-	for n: Node in _projectile_pool.active_nodes():
-		if (n as Projectile).is_finished():
-			_projectile_pool.release(n)
-	for n: Node in _fx_pool.active_nodes():
-		if (n as SkillFx).is_finished():
-			_fx_pool.release(n)
+	for pool: ObjectPool in [_number_pool, _projectile_pool, _fx_pool, _hazard_pool]:
+		for n: Node in pool.active_nodes():
+			if n.call("is_finished"):
+				pool.release(n)
+
+
+## 테스트·성능 확인용: 지금 쓰는 개수
+func active_counts() -> Dictionary:
+	return {"monsters": _monster_pool.active_count(), "projectiles": _projectile_pool.active_count(),
+			"fx": _fx_pool.active_count(), "numbers": _number_pool.active_count(), "hazards": _hazard_pool.active_count()}
 
 
 # ---------------------------------------------------------------- 카메라
@@ -474,6 +680,8 @@ func _update_camera(delta: float) -> void:
 			VIEW_W - EDGE * 2.0 + (VIEW_W if phase == Phase.GO else 0.0), band.y - band.x)
 	for p: Player in party:
 		p.move_bounds = bounds
+	if boss != null and boss.state != Monster.State.INACTIVE:
+		boss.position.x = clampf(boss.position.x, cam_x - VIEW_W / 2.0 + 40.0, cam_x + VIEW_W / 2.0 - 40.0)
 	if _shake > 0.0:
 		_camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round()
 		_shake = maxf(0.0, _shake - float(_feel["shake_decay"]) * delta)

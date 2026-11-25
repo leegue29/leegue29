@@ -1,0 +1,433 @@
+class_name Boss
+extends Monster
+## 보스 (기획서 6-1~6-5). 공통 규칙은 data/boss_common_rules.csv:
+##   HP = 같은 층 일반 몬 × 배율(정예 10, 중간 15, 하위 25, 드래곤 40), 페이즈 수, 공격 예고 시간,
+##   그로기 게이지(가득 차면 다운), 드래곤 제한 시간(지나면 광폭화)
+## 패턴은 tuning의 bosses[id].phases. 모든 공격은 예고(바닥 표시)를 먼저 보여 준 뒤 들어감.
+## 흐름: APPROACH(패턴 고르고 자리 잡기) → WINDUP(예고) → ATTACK(실행) → RECOVER → …
+## 부위 파괴는 아직 없음.
+
+signal phase_changed(phase: int)
+
+var boss_id: String = ""
+var category: String = ""
+var phase: int = 0
+var phase_count: int = 1
+var groggy: float = 0.0
+var groggy_max: float = 300.0
+var enraged: bool = false
+
+var _bcfg: Dictionary = {}
+var _thresholds: Array[float] = []
+var _telegraph_range: Vector2 = Vector2(1.2, 1.2)
+var _groggy_time: float = 4.0
+var _time_limit: float = 0.0
+var _pattern: Dictionary = {}
+var _pattern_cd: Dictionary = {}
+var _action_time: float = 0.0
+var _fight_time: float = 0.0
+var _dive_targets: Array[Vector2] = []
+
+
+func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
+	boss_id = id
+	is_boss = true
+	is_elite = false
+	is_training = false
+	_bcfg = DataDB.get_tuning()["bosses"][id]
+	category = _bcfg["category"]
+	_cfg = Monster.config_for(_bcfg.get("source", "1"))
+	_cfg["move_speed"] = _bcfg["move_speed"]
+	_cfg["knock_immune"] = true
+	_scale = 1.0
+	_apply_look(_bcfg["texture"], _bcfg["hurtbox"])
+	position = pos
+
+	# 공통 규칙 (data/boss_common_rules.csv)
+	var hp_mult: float = DataDB.parse_multiplier(_rule("hp_mult"), 10.0)
+	var floors: Dictionary = DataDB.get_tuning()["floors"]
+	max_hp = roundi(Combat.monster_hp(float(floors["reference_base_hp"]), floor_num) * hp_mult * Combat.difficulty_mult("monster_hp"))
+	hp = max_hp
+	attack_power = Combat.monster_attack(float(DataDB.get_tuning()["monster_defaults"]["base_attack"]) * float(floors["boss_attack_mult"]), floor_num) \
+			* Combat.difficulty_mult("monster_attack")
+	defense = 0.0
+	phase_count = int(DataDB.parse_number_at(_rule("phases"), 0, 1))
+	_thresholds = _phase_thresholds(_rule("phases"), phase_count)
+	var tel: String = _rule("telegraph")
+	_telegraph_range = Vector2(DataDB.parse_number_at(tel, 0, 1.2), DataDB.parse_number_at(tel, 1, DataDB.parse_number_at(tel, 0, 1.2)))
+	_groggy_time = DataDB.parse_number_at(DataDB.get_row("boss_common_rules", "item", "groggy").get("dragon", ""), 0, 4.0)
+	var limit: String = _rule("time_limit")
+	_time_limit = DataDB.parse_number_at(limit, 0, 0.0) * 60.0 if limit.contains("분") else 0.0
+	groggy_max = float(_bcfg.get("groggy", 300))
+
+	# 속성·약점: 정예는 원본 몬, 나머지는 보스 표
+	if category == "elite_boss":
+		var src: Dictionary = DataDB.get_monster(_bcfg["source"])
+		element = src.get("element", "physical")
+		weakness = src.get("weakness", "")
+	else:
+		var table: String = {"midboss": "midbosses", "dragon_sub": "dragon_subbosses", "dragon": "dragons"}[category]
+		var row: Dictionary = DataDB.get_row(table, "floor", str(int(_bcfg["floor"])))
+		element = row.get("element", "physical")
+		weakness = row.get("weakness", "")
+	phase = 0
+	groggy = 0.0
+	enraged = false
+	_fight_time = 0.0
+	_pattern_cd.clear()
+	_reset_runtime()
+	z = 0.0
+	_pick_pattern()
+	_set_state(State.APPROACH)
+	print("[Boss] %s(%s) HP %d 공격 %.0f 페이즈 %d %s 예고 %.1f~%.1f초 약점 %s" % [
+		id, category, max_hp, attack_power, phase_count, str(_thresholds), _telegraph_range.x, _telegraph_range.y, weakness])
+
+
+func _rule(item: String) -> String:
+	return String(DataDB.get_row("boss_common_rules", "item", item).get(category, ""))
+
+
+## "3 (HP 100→60 / 60→25 / 25→0%)" -> [0.6, 0.25], 2페이즈는 50%
+static func _phase_thresholds(text: String, count: int) -> Array[float]:
+	var out: Array[float] = []
+	if count <= 1:
+		return out
+	var nums: Array[float] = []
+	var re: RegEx = RegEx.create_from_string("→([0-9]+)")
+	for m: RegExMatch in re.search_all(text):
+		var v: float = float(m.get_string(1))
+		if v > 0.0 and not nums.has(v):
+			nums.append(v)
+	if nums.size() >= count - 1:
+		for i: int in count - 1:
+			out.append(nums[i] / 100.0)
+	else:
+		for i: int in count - 1:
+			out.append(1.0 - float(i + 1) / float(count))
+	return out
+
+
+func can_be_grabbed() -> bool:
+	return false
+
+
+# ---------------------------------------------------------------- 생각하기
+
+func _think(delta: float) -> void:
+	_fight_time += delta
+	if _time_limit > 0.0 and not enraged and _fight_time >= _time_limit:
+		enraged = true
+		attack_power *= 1.5
+		print("[Boss] 광폭화")
+	for k: String in _pattern_cd.keys():
+		_pattern_cd[k] = float(_pattern_cd[k]) - delta
+	var speed: Array = _cfg["move_speed"]
+	match state:
+		State.APPROACH:
+			if not ai_enabled:
+				_velocity = Vector2.ZERO
+				return
+			if target == null or target.is_dead:
+				target = stage.nearest_ally(position)
+			if target == null:
+				_velocity = Vector2.ZERO
+				return
+			var goal: Vector2 = _goal_for(_pattern)
+			var diff: Vector2 = goal - position
+			_velocity = Vector2(signf(diff.x) * float(speed[0]) if absf(diff.x) > 6.0 else 0.0,
+					signf(diff.y) * float(speed[1]) if absf(diff.y) > 4.0 else 0.0) * status.speed_mult()
+			set_facing(signi(roundi(target.position.x - position.x)))
+			if (absf(diff.x) <= 8.0 and absf(diff.y) <= 6.0) or _state_timer > 2.5:
+				_begin_telegraph()
+		State.WINDUP:
+			_velocity = Vector2.ZERO
+			if _state_timer >= _action_time:
+				_execute()
+		State.ATTACK:
+			_velocity = _velocity.move_toward(Vector2.ZERO, 300.0 * delta) if String(_pattern.get("kind", "")) != "charge" else _velocity
+			if _state_timer >= _action_time:
+				_velocity = Vector2.ZERO
+				z = 0.0
+				_set_state(State.RECOVER)
+		State.RECOVER:
+			_velocity = Vector2.ZERO
+			if _state_timer >= 0.7:
+				_pick_pattern()
+				_set_state(State.APPROACH)
+		State.DOWN:
+			_velocity = Vector2.ZERO
+			z = 0.0
+			if _state_timer >= _groggy_time:
+				_sprite.rotation = 0.0
+				_pick_pattern()
+				_set_state(State.APPROACH)
+		State.LOCKED:
+			_velocity = Vector2.ZERO
+			if not status.is_locked():
+				_set_state(State.APPROACH)
+		State.HURT:
+			_set_state(State.APPROACH)
+		State.DEAD:
+			_velocity = Vector2.ZERO
+			if _state_timer >= 1.5:
+				died.emit(self)
+
+
+func _goal_for(p: Dictionary) -> Vector2:
+	var t: Vector2 = target.position
+	match String(p.get("kind", "")):
+		"combo":
+			return Vector2(t.x - 40.0 * _side_to(t), t.y)
+		"breath", "charge", "volley":
+			return Vector2(t.x - 150.0 * _side_to(t), t.y)
+		_:
+			return position   # 제자리에서 써도 되는 패턴
+
+
+func _side_to(t: Vector2) -> float:
+	return 1.0 if t.x >= position.x else -1.0
+
+
+func _pick_pattern() -> void:
+	var list: Array = _bcfg["phases"][mini(phase, _bcfg["phases"].size() - 1)]
+	var total: float = 0.0
+	var options: Array = []
+	for p: Dictionary in list:
+		if float(_pattern_cd.get(_key(p), 0.0)) > 0.0:
+			continue
+		options.append(p)
+		total += float(p.get("weight", 1))
+	var roll: float = randf() * total
+	for p: Dictionary in options:
+		roll -= float(p.get("weight", 1))
+		if roll <= 0.0:
+			_pattern = p
+			return
+	_pattern = list[0]
+
+
+func _key(p: Dictionary) -> String:
+	return "%s_%s" % [p.get("kind", ""), p.get("monster", "")]
+
+
+func _telegraph_time() -> float:
+	return randf_range(_telegraph_range.x, _telegraph_range.y)
+
+
+# ---------------------------------------------------------------- 예고 → 실행
+
+func _begin_telegraph() -> void:
+	var p: Dictionary = _pattern
+	var kind: String = p.get("kind", "")
+	_action_time = _telegraph_time()
+	_set_state(State.WINDUP)
+	var red: Color = Color(1, 0.25, 0.2)
+	match kind:
+		"combo":
+			var r: Array = p["rect"]
+			_tele_rect(Rect2(float(r[0]) * facing if facing > 0 else -float(r[0]) - float(r[2]), -float(depth_tolerance) * 1.5,
+					float(r[2]), depth_tolerance * 3.0))
+		"charge":
+			var len: float = float(p["distance"])
+			_tele_rect(Rect2(0.0 if facing > 0 else -len, -float(p["width"]), len, float(p["width"]) * 2.0))
+		"breath":
+			var blen: float = float(p["length"])
+			_tele_rect(Rect2(20.0 if facing > 0 else -20.0 - blen, -float(p["width"]), blen, float(p["width"]) * 2.0), Color.html(p.get("color", "ff4030")))
+		"circle":
+			stage.spawn_fx({"kind": "telegraph", "pos": position, "radius": float(p["radius"]), "color": red, "life": _action_time})
+		"hazard":
+			_dive_targets = _hazard_spots(p)
+			for spot: Vector2 in _dive_targets:
+				stage.spawn_fx({"kind": "telegraph", "pos": spot, "radius": float(p["radius"]), "color": Color.html(p.get("color", "ff4030")), "life": _action_time})
+		"volley":
+			var pts: PackedVector2Array = []
+			var spread: float = deg_to_rad(float(p["spread_deg"]))
+			for a: float in [-spread / 2.0, spread / 2.0]:
+				pts = PackedVector2Array([position + Vector2(0, -30), position + Vector2(cos(a) * 160.0 * facing, sin(a) * 60.0 - 30.0)])
+				stage.spawn_fx({"kind": "trail", "pos": Vector2.ZERO, "points": pts, "color": Color(red, 0.6), "life": _action_time})
+		"dive":
+			# 날아오름 → 내려찍을 자리를 보여 줌
+			z = 160.0
+			set_invulnerable(_action_time + 0.2)
+			_dive_targets = []
+			for i: int in int(p.get("repeat", 1)):
+				var a: Player = stage.allies().pick_random() if not stage.allies().is_empty() else null
+				if a != null:
+					_dive_targets.append(a.position)
+			if not _dive_targets.is_empty():
+				stage.spawn_fx({"kind": "telegraph", "pos": _dive_targets[0], "radius": float(p["radius"]), "color": red, "life": _action_time})
+		"summon":
+			_action_time = 0.6
+			stage.spawn_fx({"kind": "ring", "pos": position, "radius": 60.0, "color": Color(1, 0.9, 0.5), "life": 0.6})
+			stage.add_shake(2.0)
+
+
+func _tele_rect(local: Rect2, color: Color = Color(1, 0.25, 0.2)) -> void:
+	stage.spawn_fx({"kind": "tele_rect", "pos": position, "rect": local, "color": color, "life": _action_time})
+
+
+func _hazard_spots(p: Dictionary) -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	var count: int = int(p.get("count", 1))
+	if String(p.get("placement", "targets")) == "corners":
+		var c: Vector2 = stage.screen_center()
+		var corners: Array[Vector2] = [Vector2(c.x - 250, stage.band.x + 8), Vector2(c.x + 250, stage.band.x + 8),
+				Vector2(c.x - 250, stage.band.y - 8), Vector2(c.x + 250, stage.band.y - 8), Vector2(c.x, stage.band.y - 8)]
+		for i: int in mini(count, corners.size()):
+			spots.append(corners[i])
+	else:
+		var allies: Array[Player] = stage.allies()
+		for i: int in count:
+			if allies.is_empty():
+				break
+			spots.append(allies[i % allies.size()].position + Vector2(randf_range(-20, 20), randf_range(-8, 8)))
+	return spots
+
+
+func _execute() -> void:
+	var p: Dictionary = _pattern
+	var kind: String = p.get("kind", "")
+	_pattern_cd[_key(p)] = float(p.get("cooldown", 0.0))
+	_set_state(State.ATTACK)
+	var opts: Dictionary = {"knockback": 90.0 * facing, "knockdown": p.get("knockdown", false), "stagger": 50.0,
+			"status": p.get("status", [])}
+	match kind:
+		"combo":
+			var hits: int = int(p["hits"])
+			var interval: float = float(p["interval"])
+			_action_time = hits * interval + 0.2
+			for i: int in hits:
+				stage.schedule(i * interval, func() -> void:
+					if is_dead:
+						return
+					var r: Array = p["rect"]
+					position.x += 6.0 * facing
+					stage.spawn_fx({"kind": "slash", "pos": position + Vector2(30 * facing, 0), "radius": float(r[2]) * 0.6, "color": Color(1, 0.9, 0.8), "facing": facing, "life": 0.18})
+					for a: Player in stage.allies():
+						var dx: float = (a.position.x - position.x) * facing
+						if dx >= -10.0 and dx <= float(r[0]) + float(r[2]) and absf(a.position.y - position.y) <= depth_tolerance * 1.5:
+							stage.enemy_attack(self, a, float(p["coef"]), opts))
+		"charge":
+			_action_time = float(p["distance"]) / float(p["speed"])
+			_velocity = Vector2(float(p["speed"]) * facing, 0)
+			var hit_list: Array = []
+			var steps: int = 8
+			for i: int in steps:
+				stage.schedule(_action_time * float(i + 1) / steps, func() -> void:
+					for a: Player in stage.allies():
+						if hit_list.has(a):
+							continue
+						if absf(a.position.x - position.x) < 40.0 and absf(a.position.y - position.y) <= float(p["width"]):
+							hit_list.append(a)
+							stage.enemy_attack(self, a, float(p["coef"]), opts))
+		"breath":
+			var ticks: int = int(p["ticks"])
+			var dur: float = float(p["duration"])
+			var reps: int = int(p.get("repeat", 1))
+			_action_time = dur * reps + 0.2
+			var col: Color = Color.html(p.get("color", "80e060"))
+			for r: int in reps:
+				stage.spawn_fx({"kind": "tele_rect", "pos": position, "rect": Rect2(20.0 if facing > 0 else -20.0 - float(p["length"]),
+						-float(p["width"]), float(p["length"]), float(p["width"]) * 2.0), "color": col, "life": dur, "solid": true})
+				for i: int in ticks:
+					stage.schedule(r * dur + dur * float(i) / ticks, func() -> void:
+						if is_dead:
+							return
+						for a: Player in stage.allies():
+							var dx: float = (a.position.x - position.x) * facing
+							if dx >= 10.0 and dx <= float(p["length"]) + 20.0 and absf(a.position.y - position.y) <= float(p["width"]):
+								stage.enemy_attack(self, a, float(p["coef"]), {"knockback": 0.0, "stagger": 15.0, "status": p.get("status", [])}))
+		"circle":
+			_action_time = 0.4
+			stage.spawn_fx({"kind": "ring", "pos": position, "radius": float(p["radius"]), "color": Color(1, 0.8, 0.5), "life": 0.35})
+			stage.add_shake(4.0)
+			for a: Player in stage.allies():
+				if stage.in_ellipse(a.position, position, float(p["radius"])):
+					var o: Dictionary = opts.duplicate()
+					o["knockback"] = 120.0 * signf(a.position.x - position.x)
+					stage.enemy_attack(self, a, float(p["coef"]), o)
+		"hazard":
+			_action_time = 0.4
+			for spot: Vector2 in _dive_targets:
+				stage.spawn_hazard(self, spot, p)
+		"volley":
+			_action_time = 0.5
+			var count: int = int(p["count"])
+			var spread: float = deg_to_rad(float(p["spread_deg"]))
+			for i: int in count:
+				var a: float = -spread / 2.0 + spread * float(i) / float(maxi(count - 1, 1))
+				stage.spawn_projectile({"shooter": self, "team": "enemy", "pos": position + Vector2(20 * facing, 0),
+						"velocity": Vector2(cos(a) * float(p["speed"]) * facing, sin(a) * float(p["speed"]) * 0.5),
+						"radius": 8.0, "life": 1.6, "shape": p.get("shape", "knife"), "color": Color.html(p.get("color", "ffffff")),
+						"hit": {"coef": float(p["coef"]), "status": p.get("status", []), "knockback": 30.0 * facing, "stagger": 20.0}})
+		"dive":
+			var reps: int = _dive_targets.size()
+			_action_time = 0.35 * reps + 0.3
+			for i: int in reps:
+				var spot: Vector2 = _dive_targets[i]
+				stage.schedule(0.35 * i, func() -> void:
+					if is_dead:
+						return
+					position = spot
+					z = 0.0
+					stage.spawn_fx({"kind": "ring", "pos": spot, "radius": float(p["radius"]), "color": Color(1, 0.7, 0.9), "life": 0.3})
+					stage.add_shake(4.0)
+					for a: Player in stage.allies():
+						if stage.in_ellipse(a.position, spot, float(p["radius"])):
+							stage.enemy_attack(self, a, float(p["coef"]), opts)
+					# 다음 내려찍기 자리 예고
+					if i + 1 < reps:
+						z = 120.0
+						stage.spawn_fx({"kind": "telegraph", "pos": _dive_targets[i + 1], "radius": float(p["radius"]), "color": Color(1, 0.25, 0.2), "life": 0.35}))
+		"summon":
+			_action_time = 0.3
+			stage.summon_monsters(self, String(p["monster"]), int(p["count"]), String(p.get("extra_monster", "")))
+
+
+# ---------------------------------------------------------------- 맞았을 때
+
+func receive_hit(hit: Dictionary) -> void:
+	if state == State.INACTIVE or is_dead or is_invulnerable():
+		return
+	var dmg: int = int(hit["damage"])
+	hp = maxi(0, hp - dmg)
+	_flash = 0.08
+	# 그로기 게이지 (다운 중에는 안 쌓임)
+	if state != State.DOWN:
+		groggy += float(hit.get("stagger", 20.0))
+		if groggy >= groggy_max:
+			groggy = 0.0
+			_interrupt()
+			z = 0.0
+			_set_state(State.DOWN)
+			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 40.0, "color": Color(1, 1, 0.6), "life": 0.5})
+			print("[Boss] 그로기 다운 %.0f초" % _groggy_time)
+	if hp <= 0:
+		is_dead = true
+		_interrupt()
+		status.clear_all()
+		_set_state(State.DEAD)
+		_sprite.rotation = 0.0
+		stage.add_shake(6.0)
+		print("[Boss] %s 쓰러짐" % boss_id)
+		return
+	# 페이즈 전환
+	if phase < _thresholds.size() and float(hp) / float(max_hp) <= _thresholds[phase]:
+		phase += 1
+		_interrupt()
+		set_invulnerable(1.0)
+		z = 0.0
+		_set_state(State.RECOVER)
+		_state_timer = -0.6
+		stage.spawn_fx({"kind": "ring", "pos": position, "radius": 120.0, "color": Color(1, 0.4, 0.3), "life": 0.6})
+		stage.add_shake(6.0)
+		phase_changed.emit(phase)
+		print("[Boss] 페이즈 %d" % (phase + 1))
+
+
+func _animate(delta: float) -> void:
+	super._animate(delta)
+	if state == State.DEAD:
+		visible = int(_state_timer * 10.0) % 2 == 0 if _state_timer > 0.6 else true
+	if state == State.DOWN:
+		_sprite.position.y = 4.0

@@ -4,7 +4,7 @@
 
 | 게임 파일 (game/ 기준) | 원본 파일 | 종류 | 만든 도구 | 사람이 손본 내용 |
 | --- | --- | --- | --- | --- |
-| `localization/translations.csv` (en, zh_CN 열) | 한국어 원문 (기획서) | 문구 번역 | Claude (Anthropic) | 아직 없음 — 출시 전 원어민 검수 필요 (기획서 9-3) |
+| `localization/translations.csv` (en, zh_CN 열 전체 + ko의 EVENT_·HINT_ 문구) | 한국어 원문 (기획서) | 문구 번역·작성 | Claude (Anthropic) | 아직 없음 — 출시 전 원어민 검수 필요 (기획서 9-3) |
 
 <!-- AUTO:BEGIN prepare_sprites.py -->
 아래 표는 `tools/prepare_sprites.py`가 자동으로 만들어요. 직접 고치지 마세요.

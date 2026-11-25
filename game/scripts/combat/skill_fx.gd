@@ -2,7 +2,8 @@ class_name SkillFx
 extends Node2D
 ## 스킬 연출 (풀에서 재사용). 아직 이펙트 그림이 없어서 도형으로 그림.
 ## kind: ring(퍼지는 원), slash(초승달 베기), pillar(빛기둥), cross(십자), bolt(번개 선),
-##       trail(잔상 선), telegraph(낙하 예고 원), orb(따라다니는 구슬), burst(작은 터짐)
+##       trail(잔상 선), telegraph(낙하 예고 원), orb(따라다니는 구슬), burst(작은 터짐),
+##       tele_rect(보스 공격 예고 사각형, solid=true면 실제 공격 범위 표시)
 
 var kind: String = "ring"
 var color: Color = Color.WHITE
@@ -12,6 +13,8 @@ var facing: int = 1
 var points: PackedVector2Array = []
 var follow: Node2D = null
 var follow_offset: Vector2 = Vector2.ZERO
+var rect: Rect2 = Rect2()
+var solid: bool = false
 var _time: float = 0.0
 
 
@@ -25,6 +28,8 @@ func setup(params: Dictionary) -> void:
 	follow = params.get("follow", null)
 	follow_offset = params.get("follow_offset", Vector2.ZERO)
 	position = params.get("pos", Vector2.ZERO)
+	rect = params.get("rect", Rect2())
+	solid = bool(params.get("solid", false))
 	_time = 0.0
 	activate()
 
@@ -85,6 +90,19 @@ func _draw() -> void:
 		"orb":
 			draw_circle(Vector2(0, -40 + sin(_time * 4.0) * 3.0), 4.0, color)
 			draw_arc(Vector2(0, -40 + sin(_time * 4.0) * 3.0), 6.0, 0, TAU, 16, Color(color, 0.5), 1.0)
+		"tele_rect":
+			if solid:
+				draw_rect(rect, Color(color, 0.45 * (1.0 - t * 0.5)))
+			else:
+				var blink: float = 0.15 + 0.2 * absf(sin(_time * 14.0))
+				draw_rect(rect, Color(color, blink))
+				draw_rect(rect, Color(color, 0.9), false, 1.0)
+				# 예고 시간이 줄어드는 것을 안쪽 막대로 보여 줌
+				var fill: Rect2 = rect
+				fill.size.x = rect.size.x * t
+				if rect.position.x < 0.0:
+					fill.position.x = rect.end.x - fill.size.x
+				draw_rect(fill, Color(color, 0.25))
 		"burst":
 			for i: int in 6:
 				var a: float = TAU * i / 6.0

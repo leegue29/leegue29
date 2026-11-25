@@ -5,7 +5,8 @@ extends Node2D
 
 const FLY_HEIGHT: float = 34.0
 
-var shooter: Node2D = null       # 쏜 파티원
+var shooter: Node2D = null       # 쏜 쪽 (파티원 또는 몬스터)
+var team: String = "party"       # party: 적을 맞힘 / enemy: 아군을 맞힘
 var hit_params: Dictionary = {}  # stage.deal_hit에 넘길 값
 var velocity: Vector2 = Vector2.ZERO
 var radius: float = 10.0
@@ -23,6 +24,7 @@ var _done: bool = false
 
 func setup(params: Dictionary) -> void:
 	shooter = params.get("shooter", null)
+	team = params.get("team", "party")
 	hit_params = params.get("hit", {})
 	position = params.get("pos", Vector2.ZERO)
 	velocity = params.get("velocity", Vector2.ZERO)
@@ -68,7 +70,17 @@ func _physics_process(delta: float) -> void:
 	if stage == null:
 		_done = true
 		return
-	if not lob:
+	if team == "enemy":
+		if shooter == null or not is_instance_valid(shooter):
+			_done = true
+			return
+		for ally: Node2D in stage.allies():
+			if absf(ally.position.x - position.x) <= radius + 8.0 and absf(ally.position.y - position.y) <= stage.depth_tolerance:
+				if not (ally as BeltActor).is_invulnerable():
+					stage.enemy_attack(shooter, ally, float(hit_params.get("coef", 1.0)), hit_params)
+					_done = true
+					return
+	elif not lob:
 		for target: Node2D in stage.enemies():
 			if _hit.has(target):
 				continue

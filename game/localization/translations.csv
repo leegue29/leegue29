@@ -43,3 +43,41 @@ SKILL_POISON_FAN,포이즌 팬,Poison Fan,毒刃扇
 SKILL_PLUNDER,플런더,Plunder,掠夺
 SKILL_THOUSAND_BLADES,천의 칼날,Thousand Blades,千刃
 SKILL_SMOKE_BOMB,연막탄,Smoke Bomb,烟雾弹
+UI_FLOOR,%d층,Floor %d,第%d层
+UI_FLOOR_TITLE,%d층 · %s,Floor %d · %s,第%d层 · %s
+UI_NEXT_FLOOR_HINT,약공격 키로 다음 층,Press Light Attack for the next floor,按轻攻击键前往下一层
+SCENE_F1,불타는 마을 외곽,Outskirts of the Burning Village,燃烧村庄外围
+SCENE_F2,마을 광장,Village Square,村庄广场
+SCENE_F3,대장간,The Smithy,铁匠铺
+SCENE_F4,마을 골목,Village Alleys,村庄小巷
+SCENE_F5,마을 성문,Village Gate,村庄城门
+SCENE_F6,밀밭,Wheat Fields,麦田
+SCENE_F7,풍차 언덕,Windmill Hill,风车山丘
+SCENE_F8,국경 도로,Border Road,边境道路
+SCENE_F9,숲 초입,Forest Edge,森林入口
+SCENE_F10,고블린 요새,Goblin Fortress,哥布林要塞
+SCENE_F11,독안개 숲 입구,Entrance to the Toxic Mist Forest,毒雾森林入口
+SCENE_F12,덫 많은 오솔길,Trap-Laden Trail,陷阱小径
+SCENE_F13,사냥꾼 오두막,Hunter's Cabin,猎人小屋
+SCENE_F14,고목 숲,Ancient Grove,古树林
+SCENE_F15,숲속 무덤,Forest Tomb,林中墓地
+SCENE_F16,박쥐 동굴,Bat Cave,蝙蝠洞穴
+SCENE_F17,마녀의 늪,Witch's Marsh,女巫沼泽
+SCENE_F18,독늪,Poison Bog,毒沼
+SCENE_F19,독안개 협곡,Toxic Mist Canyon,毒雾峡谷
+SCENE_F20,독안개 둥지,Toxic Mist Nest,毒雾巢穴
+BOSS_QUEEN_SPIDER,여왕 거미,Queen Spider,蜘蛛女王
+BOSS_SPORE_LORD,포자 군주,Spore Lord,孢子领主
+BOSS_GROG,고블린 워로드 그로그,Goblin Warlord Grog,哥布林军阀格罗格
+BOSS_ARACHNES,맹독 와이번 아라크네스,Venom Wyvern Arachnes,剧毒飞龙阿拉克涅斯
+BOSS_GREEN_DRAGON,그린 드래곤,Green Dragon,绿龙
+EVENT_F3,대장간에 대장장이가 갇혀 있다! 고블린을 물리쳐 구해 내자.,The blacksmith is trapped in the smithy! Drive off the goblins to rescue him.,铁匠被困在铁匠铺里！击退哥布林救出他。
+EVENT_F13,사냥꾼 오두막에서 탑의 문장이 새겨진 단서를 찾았다.,You found a clue bearing the Tower's crest in the hunter's cabin.,你在猎人小屋里发现了刻有高塔纹章的线索。
+HINT_MOVE,이동: WASD / 방향키 · 같은 방향 두 번 = 달리기,Move: WASD / Arrows · Tap twice to run,移动：WASD / 方向键 · 同方向按两次 = 奔跑
+HINT_COMBO,J 연타: 약공격 4타 콤보,Tap J: 4-hit light combo,连按 J：轻攻击四连击
+HINT_HEAVY,K: 강공격 (콤보 중에 누르면 이어짐),K: Heavy attack (chains from a combo),K：重攻击（连击中按下可衔接）
+HINT_JUMP,Space: 점프 · 공중에서 J = 점프 공격,Space: Jump · J in the air = jump attack,空格：跳跃 · 空中按 J = 跳跃攻击
+HINT_DODGE,L: 회피 (잠깐 무적),L: Dodge (brief invincibility),L：闪避（短暂无敌）
+HINT_GUARD,Shift 누르고 있기: 가드 (게이지가 다 닳으면 기절),Hold Shift: Guard (stunned if the gauge breaks),按住 Shift：防御（防御值耗尽会眩晕）
+HINT_SKILL,U·I·O·P: 스킬 · Q: 필살기 (노란 게이지),U·I·O·P: Skills · Q: Ultimate (yellow gauge),U·I·O·P：技能 · Q：必杀技（黄色能量条）
+HINT_SWAP,Tab / E: 리더 교체,Tab / E: Switch leader,Tab / E：切换队长

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## - 왼쪽 위: 리더 HP·MP·필살기 게이지·가드 게이지, 스킬 칸 4개 + 필살기 칸 (쿨타임 표시)
 ## - 오른쪽 위: 파티 5명 HP, 리더 교체 쿨타임
 ## - 웨이브 표시, GO →, 스킬 이름, 결과 문구
+## - 위쪽 가운데: 보스 이름·HP·페이즈·그로기 게이지 / 층 제목·이벤트 배너 / 아래쪽: 튜토리얼 힌트
 
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
 
@@ -26,6 +27,16 @@ var _skill_label: Label
 var _skill_time: float = 0.0
 var _go_blink: float = 0.35
 var _go_time: float = 0.0
+var _boss: Boss
+var _boss_name: Label
+var _boss_hp: Array[ColorRect] = []
+var _boss_groggy: Array[ColorRect] = []
+var _boss_phase: Label
+var _floor_label: Label
+var _banner: Label
+var _banner_time: float = 0.0
+var _hint: Label
+var _hint_time: float = 0.0
 
 
 func _ready() -> void:
@@ -55,6 +66,18 @@ func _ready() -> void:
 	_sub_label.size.x = 640
 	_skill_label = _label(Vector2(0, 96), 12, HORIZONTAL_ALIGNMENT_CENTER)
 	_skill_label.size.x = 640
+	_floor_label = _label(Vector2(10, 68), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_boss_name = _label(Vector2(170, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_name.size.x = 300
+	_boss_hp = _bar(Vector2(180, 18), 280, 6, Color(0.8, 0.15, 0.25))
+	_boss_groggy = _bar(Vector2(180, 27), 280, 2, Color(1.0, 0.9, 0.4))
+	_boss_phase = _label(Vector2(464, 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	set_boss(null, "")
+	_banner = _label(Vector2(0, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner.size.x = 640
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint = _label(Vector2(0, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.size.x = 640
 
 
 ## Input Map에 등록된 첫 키보드 키 이름
@@ -139,6 +162,28 @@ func show_center(key: String, sub_key: String = "", args: Array = []) -> void:
 	_sub_label.text = tr(sub_key) if sub_key != "" else ""
 
 
+func set_floor(n: int) -> void:
+	_floor_label.text = tr("UI_FLOOR") % n
+
+
+func show_banner(text: String, seconds: float) -> void:
+	_banner.text = text
+	_banner_time = seconds
+
+
+func show_hint(text: String) -> void:
+	_hint.text = text
+	_hint_time = 3.6
+
+
+func set_boss(b: Boss, boss_name: String) -> void:
+	_boss = b
+	var on: bool = b != null
+	_boss_name.text = boss_name
+	for c: CanvasItem in [_boss_name, _boss_phase, _boss_hp[0], _boss_hp[1], _boss_groggy[0], _boss_groggy[1]]:
+		c.visible = on
+
+
 func popup_skill(text: String) -> void:
 	_skill_label.text = text
 	_skill_time = 1.0
@@ -148,6 +193,16 @@ func _process(delta: float) -> void:
 	if _go_label.visible:
 		_go_time += delta
 		_go_label.modulate.a = 1.0 if int(_go_time / _go_blink) % 2 == 0 else 0.25
+	if _banner_time > 0.0:
+		_banner_time -= delta
+		_banner.modulate.a = clampf(_banner_time, 0.0, 1.0)
+	if _hint_time > 0.0:
+		_hint_time -= delta
+		_hint.modulate.a = clampf(_hint_time, 0.0, 1.0)
+	if _boss != null:
+		_set_bar(_boss_hp, float(_boss.hp) / float(maxi(_boss.max_hp, 1)))
+		_set_bar(_boss_groggy, _boss.groggy / maxf(_boss.groggy_max, 1.0))
+		_boss_phase.text = "%d/%d" % [_boss.phase + 1, _boss.phase_count] + (" !" if _boss.enraged else "")
 	if _skill_time > 0.0:
 		_skill_time -= delta
 		_skill_label.modulate.a = clampf(_skill_time * 2.0, 0.0, 1.0)

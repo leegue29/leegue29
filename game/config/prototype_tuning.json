@@ -1,34 +1,73 @@
 {
-  "_설명": "프로토타입 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준). 스킬 계수·MP·쿨타임·속성은 data/skills.csv에서 읽음.",
-
+  "_설명": "프로토타입 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준). 스킬 계수·MP·쿨타임·속성은 data/skills.csv, 층 유형·신규 몬은 data/floors_sector*.csv, 보스 배율·페이즈·예고 시간은 data/boss_common_rules.csv에서 읽음.",
   "depth_tolerance": 12,
-  "floor_band": [258, 344],
-
+  "floor_band": [
+    258,
+    344
+  ],
   "weapons": {
-    "longsword":   { "attack": 20, "magic": 0 },
-    "mace":        { "attack": 18, "magic": 12 },
-    "elven_blade": { "attack": 16, "magic": 10 },
-    "great_axe":   { "attack": 24, "magic": 0 },
-    "arcane_staff":{ "attack": 8,  "magic": 26 },
-    "dual_dagger": { "attack": 15, "magic": 0 }
+    "longsword": {
+      "attack": 20,
+      "magic": 0
+    },
+    "mace": {
+      "attack": 18,
+      "magic": 12
+    },
+    "elven_blade": {
+      "attack": 16,
+      "magic": 10
+    },
+    "great_axe": {
+      "attack": 24,
+      "magic": 0
+    },
+    "arcane_staff": {
+      "attack": 8,
+      "magic": 26
+    },
+    "dual_dagger": {
+      "attack": 15,
+      "magic": 0
+    }
   },
   "class_weapon": {
-    "fighter": "longsword", "paladin": "mace", "elf": "elven_blade",
-    "dwarf": "great_axe", "mage": "arcane_staff", "thief": "dual_dagger"
+    "fighter": "longsword",
+    "paladin": "mace",
+    "elf": "elven_blade",
+    "dwarf": "great_axe",
+    "mage": "arcane_staff",
+    "thief": "dual_dagger"
   },
-  "class_defense": { "heavy": 20, "light": 10, "cloth": 5 },
-  "ranged_classes": ["mage", "elf"],
-
+  "class_defense": {
+    "heavy": 20,
+    "light": 10,
+    "cloth": 5
+  },
+  "ranged_classes": [
+    "mage",
+    "elf"
+  ],
   "party": {
-    "_설명": "출진 명단(최대 5명, 첫 번째가 리더). level은 모두 같음. unlock_all_skills=true면 해금 레벨과 상관없이 스킬 4개를 다 씀(4단계 확인용).",
-    "roster": ["fighter", "paladin", "elf", "dwarf", "mage"],
+    "_설명": "출진 명단(최대 5명, 첫 번째가 리더). level_mode가 recommended면 레벨 = 층÷2(최소 min_level, 기획서 4-2 권장 레벨), fixed면 level 값. unlock_all_skills=true면 해금 레벨과 상관없이 스킬을 다 씀(확인용).",
+    "roster": [
+      "fighter",
+      "paladin",
+      "elf",
+      "dwarf",
+      "mage"
+    ],
     "level": 10,
     "unlock_all_skills": true,
-    "swap_cooldown": 3.0
+    "swap_cooldown": 3.0,
+    "level_mode": "recommended",
+    "min_level": 3
   },
-
   "player": {
-    "walk_speed": [110, 70],
+    "walk_speed": [
+      110,
+      70
+    ],
     "run_mult": 1.8,
     "double_tap": 0.25,
     "jump_velocity": 250,
@@ -41,7 +80,10 @@
     "invuln_after_hurt": 0.4,
     "knockdown_time": 0.9,
     "combo_reset": 0.5,
-    "hurtbox": [22, 58],
+    "hurtbox": [
+      22,
+      58
+    ],
     "mp_regen": 3.0,
     "cloth_mp_regen_mult": 1.2,
     "ult_gain_hit": 4,
@@ -50,56 +92,415 @@
     "guard_drain_mult": 1.5,
     "guard_regen": 20,
     "guard_break_stun": 1.5,
-    "grab_range": [22, 6],
+    "grab_range": [
+      22,
+      6
+    ],
     "grab_hold": 1.2,
     "throw_speed": 260,
     "dash_attack_push": 150
   },
-
   "attacks": {
-    "attack_1":    { "coef": "light_combo:0", "hit_frame": 1, "hitbox": [10, -40, 40, 24], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0, "stagger": 15 },
-    "attack_2":    { "coef": "light_combo:1", "hit_frame": 1, "hitbox": [10, -40, 42, 26], "knockback": 30,  "lunge": 10, "hitstop": 0.045, "shake": 1.0, "stagger": 15 },
-    "attack_3":    { "coef": "light_combo:2", "hit_frame": 2, "hitbox": [10, -40, 46, 24], "knockback": 40,  "lunge": 14, "hitstop": 0.055, "shake": 1.5, "stagger": 20 },
-    "attack_4":    { "coef": "light_combo:3", "hit_frame": 3, "hitbox": [0, -46, 54, 40],  "knockback": 150, "lunge": 18, "hitstop": 0.09,  "shake": 3.0, "knockdown": true, "stagger": 40 },
-    "heavy":       { "coef": "heavy",         "hit_frame": 3, "hitbox": [4, -44, 48, 44],  "knockback": 120, "lunge": 12, "hitstop": 0.1,   "shake": 4.0, "knockdown": true, "stagger": 40 },
-    "jump_attack": { "coef": "jump_attack",   "hit_frame": 1, "hitbox": [4, -40, 44, 40],  "knockback": 60,  "lunge": 0,  "hitstop": 0.06,  "shake": 2.0, "stagger": 25 },
-    "dash_attack": { "coef": "dash_attack",   "hit_frame": 2, "hitbox": [6, -40, 44, 30],  "knockback": 150, "lunge": 20, "hitstop": 0.07,  "shake": 2.5, "knockdown": true, "stagger": 40 }
+    "attack_1": {
+      "coef": "light_combo:0",
+      "hit_frame": 1,
+      "hitbox": [
+        10,
+        -40,
+        40,
+        24
+      ],
+      "knockback": 30,
+      "lunge": 10,
+      "hitstop": 0.045,
+      "shake": 1.0,
+      "stagger": 15
+    },
+    "attack_2": {
+      "coef": "light_combo:1",
+      "hit_frame": 1,
+      "hitbox": [
+        10,
+        -40,
+        42,
+        26
+      ],
+      "knockback": 30,
+      "lunge": 10,
+      "hitstop": 0.045,
+      "shake": 1.0,
+      "stagger": 15
+    },
+    "attack_3": {
+      "coef": "light_combo:2",
+      "hit_frame": 2,
+      "hitbox": [
+        10,
+        -40,
+        46,
+        24
+      ],
+      "knockback": 40,
+      "lunge": 14,
+      "hitstop": 0.055,
+      "shake": 1.5,
+      "stagger": 20
+    },
+    "attack_4": {
+      "coef": "light_combo:3",
+      "hit_frame": 3,
+      "hitbox": [
+        0,
+        -46,
+        54,
+        40
+      ],
+      "knockback": 150,
+      "lunge": 18,
+      "hitstop": 0.09,
+      "shake": 3.0,
+      "knockdown": true,
+      "stagger": 40
+    },
+    "heavy": {
+      "coef": "heavy",
+      "hit_frame": 3,
+      "hitbox": [
+        4,
+        -44,
+        48,
+        44
+      ],
+      "knockback": 120,
+      "lunge": 12,
+      "hitstop": 0.1,
+      "shake": 4.0,
+      "knockdown": true,
+      "stagger": 40
+    },
+    "jump_attack": {
+      "coef": "jump_attack",
+      "hit_frame": 1,
+      "hitbox": [
+        4,
+        -40,
+        44,
+        40
+      ],
+      "knockback": 60,
+      "lunge": 0,
+      "hitstop": 0.06,
+      "shake": 2.0,
+      "stagger": 25
+    },
+    "dash_attack": {
+      "coef": "dash_attack",
+      "hit_frame": 2,
+      "hitbox": [
+        6,
+        -40,
+        44,
+        30
+      ],
+      "knockback": 150,
+      "lunge": 20,
+      "hitstop": 0.07,
+      "shake": 2.5,
+      "knockdown": true,
+      "stagger": 40
+    }
   },
-
   "skills": {
     "_설명": "스킬 동작 모양. kind: melee(앞쪽 범위), circle(자기 주변), dash(돌진하며 타격), projectile(투사체), target_area(앞쪽 지점에 범위), chain(연쇄), screen(화면 전체), buff(아군 버프), heal, counter(반격 자세), teleport(뒤로 순간이동), summon(정령). hits가 없으면 skills.csv의 '× N회'를 씀.",
-    "crescent_slash":    { "kind": "melee",  "range": 56, "height": 40, "pull": 30, "fx": "slash", "color": "ffffff" },
-    "iron_rush":         { "kind": "dash",   "distance": 130, "time": 0.25, "width": 40, "stun": true, "fx": "trail", "color": "ffe0a0" },
-    "whirlwind_strike":  { "kind": "circle", "radius": 46, "interval": 0.15, "fx": "ring", "color": "e0e8ff" },
-    "blade_storm":       { "kind": "circle", "radius": 90, "hits": 8, "interval": 0.12, "fx": "ring", "color": "ffd060" },
-    "parry_counter":     { "kind": "counter","window": 0.8, "fx": "ring", "color": "ffffff" },
-    "light_judgment":    { "kind": "target_area", "offset": 64, "radius": 30, "bonus_vs": "dark", "bonus": 1.5, "delay": 0.15, "fx": "pillar", "color": "fff2a0" },
-    "aegis_reflect":     { "kind": "counter","window": 0.6, "stun": true, "fx": "ring", "color": "a0d0ff" },
-    "sacred_aura":       { "kind": "buff",   "defense_mult": 1.25, "duration": 10, "cleanse_every": 2, "fx": "ring", "color": "fff2a0" },
-    "divine_cross":      { "kind": "screen", "hits": 2, "interval": 0.25, "fx": "cross", "color": "fff2a0" },
-    "healing_light":     { "kind": "heal",   "radius": 140, "ratio": 0.25, "fx": "ring", "color": "a0ffb0" },
-    "swift_dance":       { "kind": "melee",  "range": 44, "height": 36, "interval": 0.1, "step": 8, "fx": "slash", "color": "c0ffc0" },
-    "elemental_arrow":   { "kind": "projectile", "speed": 360, "life": 0.9, "radius": 10, "statuses": { "lightning": ["paralysis", 1], "ice": ["freeze", 2] }, "shape": "arrow", "color": "fff080" },
-    "wind_cutter":       { "kind": "projectile", "speed": 300, "life": 1.2, "radius": 12, "pierce": true, "shape": "crescent", "color": "c0ffe0" },
-    "starfall_arrow":    { "kind": "screen", "hits": 3, "interval": 0.2, "status": ["paralysis", 1], "fx": "bolt", "color": "fff080" },
-    "spirit_summon":     { "kind": "summon", "duration": 10, "interval": 1.0, "speed": 320, "range": 220, "shape": "orb", "color": "a0e0ff" },
-    "earth_shaker":      { "kind": "target_area", "offset": 34, "radius": 42, "launch": true, "fx": "ring", "color": "d0a070" },
-    "blast_charge":      { "kind": "dash",   "distance": 90, "time": 0.22, "width": 44, "status": ["burn", 1], "fx": "trail", "color": "ff8040" },
-    "stone_skin":        { "kind": "buff",   "self_only": true, "phys_taken_mult": 0.6, "knockback_immune": true, "duration": 8, "fx": "ring", "color": "b0a090" },
-    "mountain_breaker":  { "kind": "target_area", "offset": 40, "radius": 110, "launch": true, "fx": "ring", "color": "d0a070" },
-    "powder_storm":      { "kind": "projectile", "speed": 150, "life": 0.6, "radius": 22, "lob": true, "spread": 70, "interval": 0.1, "explode": 24, "status": ["burn", 1], "shape": "bomb", "color": "403020" },
-    "fireball":          { "kind": "projectile", "speed": 240, "life": 1.2, "radius": 10, "explode": 34, "status": ["burn", 1], "shape": "orb", "color": "ff7030" },
-    "chain_lightning":   { "kind": "chain",  "range": 150, "jump": 90, "max_targets": 5, "status": ["paralysis", 1], "fx": "bolt", "color": "fff080" },
-    "ice_nova":          { "kind": "circle", "radius": 64, "status": ["freeze", 5], "fx": "ring", "color": "a0e0ff" },
-    "arcane_apocalypse": { "kind": "screen", "hits": 4, "interval": 0.2, "fx": "ring", "color": "d080ff" },
-    "meteor":            { "kind": "target_area", "offset": 90, "radius": 50, "delay": 1.0, "telegraph": true, "status": ["burn", 1], "fx": "pillar", "color": "ff6020" },
-    "shadow_step":       { "kind": "teleport", "range": 200, "behind": 22, "sure_crit": true, "fx": "trail", "color": "a060ff" },
-    "poison_fan":        { "kind": "projectile", "speed": 300, "life": 0.6, "radius": 8, "spread_deg": 40, "status": ["poison", 1], "shape": "knife", "color": "90ff60" },
-    "plunder":           { "kind": "melee",  "range": 40, "height": 36, "steal_chance": 0.3, "fx": "slash", "color": "ffd060" },
-    "thousand_blades":   { "kind": "circle", "radius": 70, "interval": 0.07, "fx": "slash", "color": "e0c0ff" },
-    "smoke_bomb":        { "kind": "circle", "radius": 80, "status": ["blind", 1], "no_damage": true, "fx": "ring", "color": "6040a0" }
+    "crescent_slash": {
+      "kind": "melee",
+      "range": 56,
+      "height": 40,
+      "pull": 30,
+      "fx": "slash",
+      "color": "ffffff"
+    },
+    "iron_rush": {
+      "kind": "dash",
+      "distance": 130,
+      "time": 0.25,
+      "width": 40,
+      "stun": true,
+      "fx": "trail",
+      "color": "ffe0a0"
+    },
+    "whirlwind_strike": {
+      "kind": "circle",
+      "radius": 46,
+      "interval": 0.15,
+      "fx": "ring",
+      "color": "e0e8ff"
+    },
+    "blade_storm": {
+      "kind": "circle",
+      "radius": 90,
+      "hits": 8,
+      "interval": 0.12,
+      "fx": "ring",
+      "color": "ffd060"
+    },
+    "parry_counter": {
+      "kind": "counter",
+      "window": 0.8,
+      "fx": "ring",
+      "color": "ffffff"
+    },
+    "light_judgment": {
+      "kind": "target_area",
+      "offset": 64,
+      "radius": 30,
+      "bonus_vs": "dark",
+      "bonus": 1.5,
+      "delay": 0.15,
+      "fx": "pillar",
+      "color": "fff2a0"
+    },
+    "aegis_reflect": {
+      "kind": "counter",
+      "window": 0.6,
+      "stun": true,
+      "fx": "ring",
+      "color": "a0d0ff"
+    },
+    "sacred_aura": {
+      "kind": "buff",
+      "defense_mult": 1.25,
+      "duration": 10,
+      "cleanse_every": 2,
+      "fx": "ring",
+      "color": "fff2a0"
+    },
+    "divine_cross": {
+      "kind": "screen",
+      "hits": 2,
+      "interval": 0.25,
+      "fx": "cross",
+      "color": "fff2a0"
+    },
+    "healing_light": {
+      "kind": "heal",
+      "radius": 140,
+      "ratio": 0.25,
+      "fx": "ring",
+      "color": "a0ffb0"
+    },
+    "swift_dance": {
+      "kind": "melee",
+      "range": 44,
+      "height": 36,
+      "interval": 0.1,
+      "step": 8,
+      "fx": "slash",
+      "color": "c0ffc0"
+    },
+    "elemental_arrow": {
+      "kind": "projectile",
+      "speed": 360,
+      "life": 0.9,
+      "radius": 10,
+      "statuses": {
+        "lightning": [
+          "paralysis",
+          1
+        ],
+        "ice": [
+          "freeze",
+          2
+        ]
+      },
+      "shape": "arrow",
+      "color": "fff080"
+    },
+    "wind_cutter": {
+      "kind": "projectile",
+      "speed": 300,
+      "life": 1.2,
+      "radius": 12,
+      "pierce": true,
+      "shape": "crescent",
+      "color": "c0ffe0"
+    },
+    "starfall_arrow": {
+      "kind": "screen",
+      "hits": 3,
+      "interval": 0.2,
+      "status": [
+        "paralysis",
+        1
+      ],
+      "fx": "bolt",
+      "color": "fff080"
+    },
+    "spirit_summon": {
+      "kind": "summon",
+      "duration": 10,
+      "interval": 1.0,
+      "speed": 320,
+      "range": 220,
+      "shape": "orb",
+      "color": "a0e0ff"
+    },
+    "earth_shaker": {
+      "kind": "target_area",
+      "offset": 34,
+      "radius": 42,
+      "launch": true,
+      "fx": "ring",
+      "color": "d0a070"
+    },
+    "blast_charge": {
+      "kind": "dash",
+      "distance": 90,
+      "time": 0.22,
+      "width": 44,
+      "status": [
+        "burn",
+        1
+      ],
+      "fx": "trail",
+      "color": "ff8040"
+    },
+    "stone_skin": {
+      "kind": "buff",
+      "self_only": true,
+      "phys_taken_mult": 0.6,
+      "knockback_immune": true,
+      "duration": 8,
+      "fx": "ring",
+      "color": "b0a090"
+    },
+    "mountain_breaker": {
+      "kind": "target_area",
+      "offset": 40,
+      "radius": 110,
+      "launch": true,
+      "fx": "ring",
+      "color": "d0a070"
+    },
+    "powder_storm": {
+      "kind": "projectile",
+      "speed": 150,
+      "life": 0.6,
+      "radius": 22,
+      "lob": true,
+      "spread": 70,
+      "interval": 0.1,
+      "explode": 24,
+      "status": [
+        "burn",
+        1
+      ],
+      "shape": "bomb",
+      "color": "403020"
+    },
+    "fireball": {
+      "kind": "projectile",
+      "speed": 240,
+      "life": 1.2,
+      "radius": 10,
+      "explode": 34,
+      "status": [
+        "burn",
+        1
+      ],
+      "shape": "orb",
+      "color": "ff7030"
+    },
+    "chain_lightning": {
+      "kind": "chain",
+      "range": 150,
+      "jump": 90,
+      "max_targets": 5,
+      "status": [
+        "paralysis",
+        1
+      ],
+      "fx": "bolt",
+      "color": "fff080"
+    },
+    "ice_nova": {
+      "kind": "circle",
+      "radius": 64,
+      "status": [
+        "freeze",
+        5
+      ],
+      "fx": "ring",
+      "color": "a0e0ff"
+    },
+    "arcane_apocalypse": {
+      "kind": "screen",
+      "hits": 4,
+      "interval": 0.2,
+      "fx": "ring",
+      "color": "d080ff"
+    },
+    "meteor": {
+      "kind": "target_area",
+      "offset": 90,
+      "radius": 50,
+      "delay": 1.0,
+      "telegraph": true,
+      "status": [
+        "burn",
+        1
+      ],
+      "fx": "pillar",
+      "color": "ff6020"
+    },
+    "shadow_step": {
+      "kind": "teleport",
+      "range": 200,
+      "behind": 22,
+      "sure_crit": true,
+      "fx": "trail",
+      "color": "a060ff"
+    },
+    "poison_fan": {
+      "kind": "projectile",
+      "speed": 300,
+      "life": 0.6,
+      "radius": 8,
+      "spread_deg": 40,
+      "status": [
+        "poison",
+        1
+      ],
+      "shape": "knife",
+      "color": "90ff60"
+    },
+    "plunder": {
+      "kind": "melee",
+      "range": 40,
+      "height": 36,
+      "steal_chance": 0.3,
+      "fx": "slash",
+      "color": "ffd060"
+    },
+    "thousand_blades": {
+      "kind": "circle",
+      "radius": 70,
+      "interval": 0.07,
+      "fx": "slash",
+      "color": "e0c0ff"
+    },
+    "smoke_bomb": {
+      "kind": "circle",
+      "radius": 80,
+      "status": [
+        "blind",
+        1
+      ],
+      "no_damage": true,
+      "fx": "ring",
+      "color": "6040a0"
+    }
   },
-
   "status": {
     "freeze_speed_per_3": 0.1,
     "freeze_full_stacks": 10,
@@ -108,59 +509,990 @@
     "paralysis_stagger": 0.15,
     "blind_miss": 0.5
   },
-
   "ai": {
     "melee_distance": 26,
     "ranged_distance": 110,
-    "skill_interval": [1.5, 3.0],
+    "skill_interval": [
+      1.5,
+      3.0
+    ],
     "ult_min_enemies": 2,
     "guard_chance": 0.3,
     "dodge_chance": 0.2,
-    "follow_offsets": [[-40, -24], [-40, 24], [-80, -12], [-80, 12]]
+    "follow_offsets": [
+      [
+        -40,
+        -24
+      ],
+      [
+        -40,
+        24
+      ],
+      [
+        -80,
+        -12
+      ],
+      [
+        -80,
+        12
+      ]
+    ]
   },
-
   "monsters": {
     "1": {
-      "texture": "res://assets/monsters/mob_001.png",
-      "base_hp": 120,
+      "_name": "고블린 정찰병"
+    },
+    "2": {
+      "_name": "고블린 투창병",
+      "kind": "ranged",
+      "base_hp": 100,
+      "base_attack": 16,
+      "keep_distance": 130,
+      "windup": 0.6,
+      "attack_cooldown": [
+        1.6,
+        2.4
+      ],
+      "projectile": {
+        "speed": 230,
+        "shape": "arrow",
+        "color": "c8b080",
+        "life": 1.4,
+        "radius": 8
+      }
+    },
+    "3": {
+      "_name": "고블린 몽둥이병",
+      "base_hp": 160,
+      "base_attack": 26,
+      "move_speed": [
+        60,
+        40
+      ],
+      "windup": 0.7,
+      "hitbox": [
+        4,
+        -40,
+        36,
+        30
+      ],
+      "knockdown": true,
+      "attack_cooldown": [
+        1.4,
+        2.2
+      ],
+      "stagger": 40
+    },
+    "4": {
+      "_name": "자이언트 쥐",
+      "base_hp": 60,
+      "base_attack": 10,
+      "move_speed": [
+        115,
+        62
+      ],
+      "windup": 0.3,
+      "hurtbox": [
+        28,
+        24
+      ],
+      "hitbox": [
+        6,
+        -16,
+        24,
+        16
+      ],
+      "ignore_token": true,
+      "attack_cooldown": [
+        0.8,
+        1.4
+      ]
+    },
+    "5": {
+      "_name": "숲 거미",
+      "kind": "ranged",
+      "base_hp": 110,
+      "base_attack": 14,
+      "keep_distance": 110,
+      "hurtbox": [
+        40,
+        26
+      ],
+      "projectile": {
+        "speed": 200,
+        "shape": "orb",
+        "color": "f0f0f0",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "freeze",
+          3
+        ]
+      }
+    },
+    "6": {
+      "_name": "코볼트 습격병",
+      "base_hp": 110,
       "base_attack": 18,
-      "defense": 0,
-      "move_speed": [88, 52],
-      "attack_range": 30,
-      "windup": 0.45,
-      "attack_time": 0.18,
-      "recover": 0.5,
-      "attack_cooldown": [1.0, 1.8],
-      "lunge": 16,
-      "hitbox": [6, -32, 30, 20],
-      "hurtbox": [24, 50],
-      "hitstun": 0.35,
-      "knockdown_time": 0.7,
-      "max_attackers": 3,
-      "stagger": 20
+      "move_speed": [
+        84,
+        50
+      ],
+      "ignore_token": true
+    },
+    "7": {
+      "_name": "코볼트 사수",
+      "kind": "ranged",
+      "base_hp": 90,
+      "base_attack": 17,
+      "keep_distance": 150,
+      "projectile": {
+        "speed": 280,
+        "shape": "arrow",
+        "color": "a08060",
+        "life": 1.4,
+        "radius": 8
+      }
+    },
+    "8": {
+      "_name": "슬라임",
+      "base_hp": 150,
+      "base_attack": 14,
+      "move_speed": [
+        50,
+        32
+      ],
+      "phys_taken_mult": 0.7,
+      "split": 2,
+      "hurtbox": [
+        30,
+        30
+      ],
+      "hitbox": [
+        4,
+        -20,
+        26,
+        18
+      ],
+      "hop": true
+    },
+    "9": {
+      "_name": "독 슬라임",
+      "base_hp": 140,
+      "base_attack": 12,
+      "move_speed": [
+        50,
+        32
+      ],
+      "phys_taken_mult": 0.7,
+      "poison_touch": 0.35,
+      "attack_status": [
+        "poison",
+        1
+      ],
+      "hurtbox": [
+        30,
+        30
+      ],
+      "hitbox": [
+        4,
+        -20,
+        26,
+        18
+      ],
+      "hop": true
+    },
+    "10": {
+      "_name": "마이코니드",
+      "kind": "support",
+      "base_hp": 130,
+      "base_attack": 12,
+      "move_speed": [
+        45,
+        30
+      ],
+      "keep_distance": 90,
+      "spore": {
+        "radius": 36,
+        "duration": 4.0,
+        "tick_coef": 0.25,
+        "status": [
+          "poison",
+          1
+        ],
+        "cooldown": 5.0,
+        "color": "c0a060"
+      }
+    },
+    "11": {
+      "_name": "들개 늑대",
+      "base_hp": 120,
+      "base_attack": 20,
+      "move_speed": [
+        125,
+        62
+      ],
+      "windup": 0.35,
+      "lunge": 40,
+      "attack_range": 44,
+      "hurtbox": [
+        40,
+        28
+      ],
+      "hitbox": [
+        0,
+        -24,
+        40,
+        20
+      ]
+    },
+    "12": {
+      "_name": "산적 견습생",
+      "base_hp": 170,
+      "base_attack": 22,
+      "move_speed": [
+        70,
+        45
+      ],
+      "guard_chance": 0.4
+    },
+    "13": {
+      "_name": "산적 궁수",
+      "kind": "ranged",
+      "base_hp": 110,
+      "base_attack": 20,
+      "keep_distance": 160,
+      "diagonal": true,
+      "projectile": {
+        "speed": 300,
+        "shape": "arrow",
+        "color": "e0d0a0",
+        "life": 1.4,
+        "radius": 8
+      }
+    },
+    "14": {
+      "_name": "해골 병사",
+      "base_hp": 140,
+      "base_attack": 20,
+      "move_speed": [
+        70,
+        45
+      ],
+      "revive": 2.0
+    },
+    "15": {
+      "_name": "해골 궁수",
+      "kind": "ranged",
+      "base_hp": 110,
+      "base_attack": 20,
+      "keep_distance": 140,
+      "projectile": {
+        "speed": 270,
+        "shape": "arrow",
+        "color": "f0f0e0",
+        "life": 1.4,
+        "radius": 8
+      }
+    },
+    "16": {
+      "_name": "박쥐 군락",
+      "base_hp": 90,
+      "base_attack": 14,
+      "move_speed": [
+        125,
+        72
+      ],
+      "hover": 22,
+      "lunge": 30,
+      "hurtbox": [
+        44,
+        24
+      ],
+      "ignore_token": true
+    },
+    "17": {
+      "_name": "임프",
+      "kind": "caster",
+      "base_hp": 110,
+      "base_attack": 18,
+      "keep_distance": 120,
+      "teleport_every": 4.0,
+      "projectile": {
+        "speed": 200,
+        "shape": "orb",
+        "color": "ff7030",
+        "life": 1.4,
+        "radius": 8,
+        "status": [
+          "burn",
+          1
+        ]
+      }
+    },
+    "18": {
+      "_name": "늪지 개구리",
+      "kind": "pull",
+      "base_hp": 170,
+      "base_attack": 20,
+      "move_speed": [
+        60,
+        40
+      ],
+      "keep_distance": 90,
+      "pull_range": 120,
+      "hurtbox": [
+        40,
+        28
+      ],
+      "attack_status": [
+        "poison",
+        1
+      ]
+    },
+    "19": {
+      "_name": "목재 골렘",
+      "base_hp": 400,
+      "base_attack": 24,
+      "move_speed": [
+        40,
+        26
+      ],
+      "windup": 0.9,
+      "hitbox": [
+        4,
+        -60,
+        44,
+        40
+      ],
+      "hurtbox": [
+        40,
+        90
+      ],
+      "knockdown": true,
+      "knock_immune": true,
+      "stagger": 40
+    },
+    "20": {
+      "_name": "허수아비 수호자",
+      "kind": "spin",
+      "base_hp": 260,
+      "base_attack": 18,
+      "move_speed": [
+        70,
+        40
+      ],
+      "spin_radius": 44,
+      "lunge": 36
     }
   },
-
   "feel": {
     "shake_decay": 18.0,
     "damage_number_rise": 18,
     "damage_number_time": 0.6,
     "go_blink": 0.35
   },
-
-  "stages": {
-    "floor_01": {
-      "floor": 1,
-      "background": "ch01",
-      "monster": "1",
-      "monster_hp_mult": 3.0,
-      "_monster_hp_mult": "4단계 확인용: 5명·10레벨 파티에 맞춰 고블린 HP를 임시로 늘림",
-      "zones": [
-        { "left": 0,   "waves": [4, 5, 6] },
-        { "left": 640, "waves": [5, 6, 7] }
+  "monster_defaults": {
+    "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진).",
+    "base_hp": 120,
+    "base_attack": 18,
+    "defense": 0,
+    "move_speed": [
+      88,
+      52
+    ],
+    "attack_range": 30,
+    "windup": 0.45,
+    "attack_time": 0.18,
+    "recover": 0.5,
+    "attack_cooldown": [
+      1.0,
+      1.8
+    ],
+    "lunge": 16,
+    "hitbox": [
+      6,
+      -32,
+      30,
+      20
+    ],
+    "hurtbox": [
+      24,
+      50
+    ],
+    "hitstun": 0.35,
+    "knockdown_time": 0.7,
+    "max_attackers": 3,
+    "stagger": 20,
+    "kind": "melee"
+  },
+  "elite": {
+    "_설명": "정예 개체 (기획서 7-1): HP ×2, 크기 120%, 엘리트 전초 층에서 비율 50%",
+    "hp_mult": 2.0,
+    "scale": 1.2,
+    "ratio": 0.5
+  },
+  "floors": {
+    "_설명": "층 구성. backgrounds: 섹터별 [첫 층, 끝 층, 배경]. layouts: 층 유형별 구역 → 웨이브 마리 수, \"boss\"는 보스 등장. 웨이브 구성은 기획서 7-1 역할 비율, 신규 몬 30~40%.",
+    "backgrounds": {
+      "1": [
+        [
+          1,
+          10,
+          "ch01"
+        ],
+        [
+          11,
+          20,
+          "ch02"
+        ]
       ],
-      "wave_delay": 0.8,
-      "pool_size": 7
+      "2": [
+        [
+          21,
+          30,
+          "ch03"
+        ],
+        [
+          31,
+          40,
+          "ch04"
+        ]
+      ],
+      "3": [
+        [
+          41,
+          50,
+          "ch05"
+        ],
+        [
+          51,
+          60,
+          "ch06"
+        ]
+      ],
+      "4": [
+        [
+          61,
+          70,
+          "ch07"
+        ],
+        [
+          71,
+          80,
+          "ch08"
+        ]
+      ],
+      "5": [
+        [
+          81,
+          90,
+          "ch09"
+        ],
+        [
+          91,
+          100,
+          "ch10"
+        ]
+      ],
+      "6": [
+        [
+          101,
+          110,
+          "ch11"
+        ],
+        [
+          111,
+          120,
+          "ch12"
+        ]
+      ]
+    },
+    "new_monster_ratio": [
+      0.3,
+      0.4
+    ],
+    "role_slots": {
+      "front": [
+        1,
+        2
+      ],
+      "ranged": [
+        1,
+        2
+      ],
+      "mobile": [
+        1,
+        2
+      ],
+      "disrupt": [
+        0,
+        1
+      ],
+      "support": [
+        0,
+        1
+      ]
+    },
+    "layouts": {
+      "intro": [
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "normal": [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "event": [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "elite_outpost": [
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          7,
+          7
+        ]
+      ],
+      "elite_boss": [
+        [
+          4,
+          5
+        ],
+        [
+          "boss"
+        ]
+      ],
+      "midboss": [
+        [
+          5,
+          6
+        ],
+        [
+          "boss"
+        ]
+      ],
+      "dragon_sub": [
+        [
+          "boss"
+        ]
+      ],
+      "dragon": [
+        [
+          "boss"
+        ]
+      ]
+    },
+    "zone_gap": 640,
+    "wave_delay": 0.8,
+    "reference_base_hp": 120,
+    "boss_attack_mult": 1.6,
+    "intro_training": [
+      "19",
+      "20"
+    ],
+    "max_floor": 20,
+    "_max_floor": "지금 데이터(몬스터·보스 설정)가 있는 마지막 층. 섹터 2를 넣으면 늘림"
+  },
+  "hazard": {
+    "tick": 0.5
+  },
+  "bosses": {
+    "_설명": "보스 (기획서 6-1~6-5). HP 배율·페이즈 수·예고 시간·그로기·광폭화는 data/boss_common_rules.csv. 여기는 그림·크기·패턴. 패턴 kind: combo(앞 연타), charge(돌진), summon(소환), breath(앞쪽 지속 피해), circle(주변 강타), hazard(바닥 장판), volley(투사체 부채꼴), dive(날아올라 내려찍기).",
+    "queen_spider": {
+      "floor": 5,
+      "category": "elite_boss",
+      "texture": "res://assets/bosses/elite_005F.png",
+      "source": "5",
+      "hurtbox": [
+        80,
+        50
+      ],
+      "move_speed": [
+        60,
+        36
+      ],
+      "groggy": 300,
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.3,
+            "rect": [
+              0,
+              -40,
+              70,
+              40
+            ],
+            "coef": 1.0,
+            "weight": 3
+          },
+          {
+            "kind": "hazard",
+            "count": 3,
+            "radius": 40,
+            "duration": 7,
+            "tick_coef": 0.15,
+            "status": [
+              "freeze",
+              2
+            ],
+            "placement": "targets",
+            "color": "e8e8f0",
+            "weight": 2
+          },
+          {
+            "kind": "summon",
+            "monster": "5",
+            "count": 2,
+            "weight": 1,
+            "cooldown": 10
+          }
+        ]
+      ]
+    },
+    "spore_lord": {
+      "floor": 15,
+      "category": "elite_boss",
+      "texture": "res://assets/bosses/elite_015F.png",
+      "source": "10",
+      "hurtbox": [
+        60,
+        70
+      ],
+      "move_speed": [
+        45,
+        30
+      ],
+      "groggy": 300,
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.35,
+            "rect": [
+              0,
+              -50,
+              60,
+              44
+            ],
+            "coef": 1.1,
+            "weight": 2
+          },
+          {
+            "kind": "hazard",
+            "count": 4,
+            "radius": 44,
+            "duration": 6,
+            "tick_coef": 0.2,
+            "status": [
+              "poison",
+              1
+            ],
+            "extra_status": [
+              "blind",
+              1
+            ],
+            "placement": "targets",
+            "color": "c0a060",
+            "weight": 3
+          },
+          {
+            "kind": "summon",
+            "monster": "10",
+            "count": 2,
+            "weight": 1,
+            "cooldown": 12
+          }
+        ]
+      ]
+    },
+    "grog": {
+      "floor": 10,
+      "category": "midboss",
+      "texture": "res://assets/bosses/midboss_goblin_warlord_grog.png",
+      "hurtbox": [
+        50,
+        90
+      ],
+      "move_speed": [
+        70,
+        42
+      ],
+      "groggy": 400,
+      "phases": [
+        [
+          {
+            "kind": "combo",
+            "hits": 3,
+            "interval": 0.28,
+            "rect": [
+              0,
+              -60,
+              70,
+              50
+            ],
+            "coef": 0.9,
+            "weight": 3
+          },
+          {
+            "kind": "charge",
+            "distance": 420,
+            "speed": 380,
+            "width": 24,
+            "coef": 1.4,
+            "knockdown": true,
+            "weight": 2
+          }
+        ],
+        [
+          {
+            "kind": "combo",
+            "hits": 4,
+            "interval": 0.22,
+            "rect": [
+              0,
+              -60,
+              76,
+              50
+            ],
+            "coef": 0.9,
+            "weight": 3
+          },
+          {
+            "kind": "charge",
+            "distance": 460,
+            "speed": 420,
+            "width": 24,
+            "coef": 1.4,
+            "knockdown": true,
+            "weight": 2
+          },
+          {
+            "kind": "summon",
+            "monster": "1",
+            "count": 2,
+            "extra_monster": "3",
+            "weight": 2,
+            "cooldown": 9
+          }
+        ]
+      ]
+    },
+    "arachnes": {
+      "floor": 19,
+      "category": "dragon_sub",
+      "texture": "res://assets/bosses/boss_wyvern_arachnes.png",
+      "hurtbox": [
+        110,
+        110
+      ],
+      "move_speed": [
+        80,
+        45
+      ],
+      "groggy": 600,
+      "phases": [
+        [
+          {
+            "kind": "volley",
+            "count": 7,
+            "spread_deg": 60,
+            "speed": 240,
+            "coef": 0.5,
+            "status": [
+              "poison",
+              1
+            ],
+            "shape": "knife",
+            "color": "b060ff",
+            "weight": 3
+          },
+          {
+            "kind": "dive",
+            "repeat": 1,
+            "radius": 50,
+            "coef": 1.5,
+            "knockdown": true,
+            "weight": 2
+          },
+          {
+            "kind": "combo",
+            "hits": 2,
+            "interval": 0.3,
+            "rect": [
+              0,
+              -70,
+              90,
+              60
+            ],
+            "coef": 1.0,
+            "weight": 2
+          }
+        ],
+        [
+          {
+            "kind": "volley",
+            "count": 9,
+            "spread_deg": 70,
+            "speed": 260,
+            "coef": 0.5,
+            "status": [
+              "poison",
+              1
+            ],
+            "shape": "knife",
+            "color": "b060ff",
+            "weight": 2
+          },
+          {
+            "kind": "dive",
+            "repeat": 3,
+            "radius": 50,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 3
+          }
+        ]
+      ]
+    },
+    "green_dragon": {
+      "floor": 20,
+      "category": "dragon",
+      "texture": "res://assets/bosses/boss_green_dragon.png",
+      "hurtbox": [
+        150,
+        130
+      ],
+      "move_speed": [
+        50,
+        30
+      ],
+      "groggy": 900,
+      "phases": [
+        [
+          {
+            "kind": "breath",
+            "length": 240,
+            "width": 30,
+            "duration": 1.2,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "poison",
+              1
+            ],
+            "color": "80e060",
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 90,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 2
+          }
+        ],
+        [
+          {
+            "kind": "hazard",
+            "count": 3,
+            "radius": 50,
+            "duration": 9,
+            "tick_coef": 0.2,
+            "status": [
+              "poison",
+              1
+            ],
+            "placement": "corners",
+            "color": "80e060",
+            "weight": 2
+          },
+          {
+            "kind": "breath",
+            "length": 260,
+            "width": 32,
+            "duration": 1.2,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "poison",
+              1
+            ],
+            "color": "80e060",
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 90,
+            "coef": 1.3,
+            "knockdown": true,
+            "weight": 1
+          }
+        ],
+        [
+          {
+            "kind": "hazard",
+            "count": 4,
+            "radius": 70,
+            "duration": 9,
+            "tick_coef": 0.22,
+            "status": [
+              "poison",
+              2
+            ],
+            "placement": "corners",
+            "color": "80e060",
+            "weight": 2
+          },
+          {
+            "kind": "breath",
+            "length": 280,
+            "width": 34,
+            "duration": 1.0,
+            "ticks": 5,
+            "coef": 0.45,
+            "status": [
+              "poison",
+              1
+            ],
+            "color": "80e060",
+            "repeat": 2,
+            "weight": 3
+          },
+          {
+            "kind": "circle",
+            "radius": 100,
+            "coef": 1.4,
+            "knockdown": true,
+            "weight": 1
+          }
+        ]
+      ]
     }
   }
 }

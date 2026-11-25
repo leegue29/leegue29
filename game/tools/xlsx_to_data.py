@@ -124,6 +124,25 @@ SKILL_IDS = {
 SKILL_SLOTS = {"1": "skill_1", "3": "skill_2", "6": "skill_3", "10": "ultimate", "15": "passive", "25": "skill_4"}
 STATUS_IDS = {"화상": "burn", "빙결": "freeze", "마비": "paralysis", "중독": "poison", "기절": "stun", "실명": "blind"}
 
+FLOOR_TYPES = {"도입 + 튜토리얼": "intro", "도입 + 튜토리얼 (분기)": "intro_branch", "일반": "normal",
+               "이벤트": "event", "이벤트 (분기)": "event_branch", "정예보스": "elite_boss",
+               "엘리트 전초": "elite_outpost", "중간보스": "midboss", "드래곤 하위 보스": "dragon_sub",
+               "드래곤": "dragon", "드래곤 (최종)": "dragon_final"}
+FLOOR_SCHEMA = {
+    "columns": {"층": "floor", "유형": "type", "장면": "scene", "신규 몬": "new_monsters", "신규 변이체": "new_monsters",
+                "핵심 내용": "content"},
+    "values": {"type": FLOOR_TYPES},
+}
+BOSS_SCHEMA = {
+    "columns": {"층": "floor", "보스": "name", "드래곤": "name", "정예보스": "name", "속성": "element", "약점": "weakness",
+                "핵심 패턴": "pattern", "2페이즈": "phase2", "2페이즈 (HP 50%)": "phase2",
+                "1페이즈": "phase1", "3페이즈": "phase3", "신화 세트 (3세트 효과)": "mythic_set",
+                "원본 몬": "source_monster", "더해지는 기술": "added_skill"},
+    "values": {"element": {**ELEMENT_IDS, "신성·화염": "holy|fire"},
+               "weakness": {**ELEMENT_IDS, "없음 (총력전)": "none"}},
+    "optional": True,
+}
+
 TABLE_SCHEMAS: dict[str, dict] = {
     "skills": {
         "columns": {"직업": "class", "스킬": "id", "해금 Lv": "unlock_level", "속성": "element",
@@ -133,6 +152,14 @@ TABLE_SCHEMAS: dict[str, dict] = {
         "keep_ko": ["id"],
         "derive": {"slot": ("unlock_level", SKILL_SLOTS)},
     },
+    "boss_common_rules": {
+        "columns": {"항목": "item", "정예보스": "elite_boss", "중간보스": "midboss",
+                    "드래곤 하위 보스": "dragon_sub", "드래곤": "dragon"},
+        "values": {"item": {"HP (같은 층 일반 몬 대비)": "hp_mult", "페이즈": "phases", "그로기 게이지": "groggy",
+                            "공격 예고(텔레그래프)": "telegraph", "부위 파괴": "part_break", "제한 시간": "time_limit"}},
+    },
+    "elite_bosses": BOSS_SCHEMA, "midbosses": BOSS_SCHEMA, "dragon_subbosses": BOSS_SCHEMA, "dragons": BOSS_SCHEMA,
+    **{f"floors_sector{i}": {**FLOOR_SCHEMA, "optional": True} for i in range(1, 7)},
     "status_effects": {
         "columns": {"상태이상": "status", "원인": "cause", "효과": "effect", "지속": "duration"},
         "values": {"status": STATUS_IDS},
@@ -172,7 +199,7 @@ def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
         return rows
     header = [schema["columns"].get(h, h) for h in rows[0]]
     missing = set(schema["columns"]) - set(rows[0])
-    if missing:
+    if missing and not schema.get("optional", False):
         print(f"  ! {name}: xlsx에서 열을 찾지 못함 {sorted(missing)}")
     keep_ko = schema.get("keep_ko", [])
     derive: dict = schema.get("derive", {})
