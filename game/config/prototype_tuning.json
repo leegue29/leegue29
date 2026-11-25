@@ -44,6 +44,10 @@
     "mage",
     "elf"
   ],
+  "floor_info": {
+    "_설명": "출진 전 층 정보 화면 (기획서 2-7). max_monsters = 보여줄 주력 몬스터 수 (이번 층 새 몬 먼저, 그다음 최근에 나온 몬)",
+    "max_monsters": 5
+  },
   "party": {
     "_설명": "출진 명단은 저장 데이터(GameState.profile.roster). 테스트·저장 없이 시작할 때만 fallback_roster를 씀. unlock_all_skills=true면 해금 레벨과 상관없이 스킬을 다 씀(확인용).",
     "fallback_roster": [
@@ -57,7 +61,8 @@
     "fallback_grade": "C",
     "unlock_all_skills": false,
     "swap_cooldown": 3.0,
-    "max_members": 5
+    "max_members": 5,
+    "preset_slots": 3
   },
   "player": {
     "walk_speed": [

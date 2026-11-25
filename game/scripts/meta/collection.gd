@@ -137,6 +137,8 @@ static func remove_char(uid: int) -> void:
 		if int(it.get("owner", 0)) == uid:
 			it["owner"] = 0
 	profile()["roster"].erase(uid)
+	for pr: Variant in profile().get("presets", []):
+		(pr as Array).erase(uid)
 	var chars: Array = profile()["chars"]
 	for i: int in chars.size():
 		if int(chars[i]["uid"]) == uid:
@@ -284,3 +286,39 @@ static func item_name(it: Dictionary) -> String:
 	if it["kind"] == "ring":
 		name = TranslationServer.translate("ITEM_RING_" + String(it.get("element", "fire")).to_upper())
 	return name
+
+
+# ---------------------------------------------------------------- 명단 프리셋 (기획서 2-7)
+## profile.presets = [[uid, ...], ...] (칸 수 tuning party.preset_slots). 성향은 캐릭터마다 저장돼 있어 uid만 둠
+
+static func presets() -> Array:
+	var n: int = int(tuning()["party"].get("preset_slots", 3))
+	if not profile().has("presets"):
+		profile()["presets"] = []
+	var list: Array = profile()["presets"]
+	while list.size() < n:
+		list.append([])
+	return list
+
+
+static func preset_save(slot: int) -> void:
+	presets()[slot] = profile()["roster"].duplicate()
+
+
+## 프리셋을 지금 명단으로. 없어진(분해·합성된) 캐릭터는 빼고, 빠진 수를 돌려줌. 빈 프리셋이면 -1
+static func preset_load(slot: int) -> int:
+	var src: Array = presets()[slot]
+	if src.is_empty():
+		return -1
+	var roster: Array = []
+	var missing: int = 0
+	var cap: int = int(tuning()["party"]["max_members"])
+	for uid: Variant in src:
+		if not char_by_uid(int(uid)).is_empty() and roster.size() < cap and not roster.has(int(uid)):
+			roster.append(int(uid))
+		else:
+			missing += 1
+	if roster.is_empty():
+		return -1
+	profile()["roster"] = roster
+	return missing

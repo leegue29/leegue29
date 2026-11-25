@@ -89,15 +89,9 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	groggy_max = float(_bcfg.get("groggy", 300))
 
 	# 속성·약점: 정예는 원본 몬, 나머지는 보스 표
-	if category == "elite_boss":
-		var src: Dictionary = DataDB.get_monster(_bcfg["source"])
-		element = src.get("element", "physical")
-		weakness = src.get("weakness", "")
-	else:
-		var table: String = {"midboss": "midbosses", "dragon_sub": "dragon_subbosses", "dragon": "dragons"}[category]
-		var row: Dictionary = DataDB.get_row(table, "floor", str(int(_bcfg["floor"])))
-		element = row.get("element", "physical")
-		weakness = row.get("weakness", "")
+	var ew: Dictionary = FloorInfo.boss_element(id)
+	element = ew["element"]
+	weakness = ew["weakness"]
 	phase = 0
 	groggy = 0.0
 	enraged = false

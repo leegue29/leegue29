@@ -1,6 +1,6 @@
 extends Control
 ## 로비 (기획서 2장, 3장). 탭: 출진 / 캐릭터 / 합성 / 상점 / 시스템
-## - 출진: 층 고르기, 출진 명단 5칸(기획서 2-7), 전투 속도·자동 전투·반복 횟수·자동 카드 선택(3-5)
+## - 출진: 층 고르기, 출진 명단 5칸·명단 프리셋 3개·층 정보(기획서 2-7), 전투 속도·자동 전투·반복 횟수·자동 카드 선택(3-5)
 ## - 캐릭터: 보유 캐릭터, 능력치, 장비 3칸(무기·방어구·반지), 명단 넣기·빼기, 분해
 ## - 합성: 대상 + 재료(합성치 %·금화), 경험치팩 (2-3, 2-4, 2-6)
 ## - 상점: 진열 6칸, 랜덤 1회·10연 (3-3), 금화만
@@ -16,6 +16,8 @@ var _fusion_target: int = 0
 var _picker: String = ""          # roster_slot / equip_slot
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
+var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
+var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
 var _last_draw: Array = []
 var _content: Control
 var _gold_label: Label
@@ -144,6 +146,15 @@ func _build_sortie() -> void:
 	if _picker == "roster_slot":
 		_build_roster_picker(mid)
 	else:
+		var views: HBoxContainer = UiKit.hbox(3)
+		mid.add_child(views)
+		for v: String in ["roster", "info"]:
+			var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(100, 16))
+			vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
+			views.add_child(vb)
+	if _picker == "" and _mid_view == "info":
+		_build_floor_info(mid)
+	elif _picker == "":
 		var roster: Array = GameState.profile["roster"]
 		mid.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
 		for i: int in int(DataDB.get_tuning()["party"]["max_members"]):
@@ -164,6 +175,7 @@ func _build_sortie() -> void:
 				sb.tooltip_text = tr("STANCE_HINT")
 				row.add_child(sb)
 		mid.add_child(UiKit.label(tr("SORTIE_HINT"), 7, UiKit.DIM))
+		_add_presets(mid)
 		# 직업 시너지 (기획서 2-7)
 		var classes: Array = []
 		for uid: Variant in roster:
@@ -182,6 +194,8 @@ func _build_sortie() -> void:
 	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
 	if plan["boss_id"] != "":
 		right.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 8, Color(1, 0.5, 0.45)))
+		var bw: Dictionary = FloorInfo.boss_element(String(plan["boss_id"]))   # 보스 속성·약점 (기획서 2-7 층 정보)
+		right.add_child(UiKit.label(tr("INFO_BOSS_LINE") % [FloorInfo.elem_text(bw["element"]), FloorInfo.elem_text(bw["weakness"])], 7, UiKit.DIM))
 	if plan["type"] == "dragon":
 		_add_challenge(right)
 	var cleared: bool = GameState.is_cleared(_floor)
@@ -229,6 +243,85 @@ func _add_challenge(box: VBoxContainer) -> void:
 		box.add_child(l)
 
 
+## 명단 프리셋 (기획서 2-7): 칸 3개. 평소엔 눌러서 불러오고, '저장'을 켜면 지금 명단을 그 칸에 저장
+func _add_presets(box: VBoxContainer) -> void:
+	var row: HBoxContainer = UiKit.hbox(3)
+	box.add_child(row)
+	row.add_child(UiKit.label(tr("PRESET_TITLE"), 7, UiKit.FOCUS))
+	var list: Array = Collection.presets()
+	for i: int in list.size():
+		var empty: bool = (list[i] as Array).is_empty()
+		var text: String = tr("PRESET_SLOT") % (i + 1)
+		if not empty:
+			text += " (%d)" % (list[i] as Array).size()
+		var b: Button = UiKit.button(text, _press_preset.bind(i), Vector2(44, 16))
+		b.disabled = empty and not _preset_save
+		if _preset_save:
+			b.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+		row.add_child(b)
+	var sb: Button = UiKit.button(tr("PRESET_SAVE_CANCEL" if _preset_save else "PRESET_SAVE"), _toggle_preset_save, Vector2(36, 16))
+	sb.disabled = GameState.profile["roster"].is_empty() and not _preset_save
+	row.add_child(sb)
+
+
+func _toggle_preset_save() -> void:
+	_preset_save = not _preset_save
+	_refresh()
+
+
+func _press_preset(slot: int) -> void:
+	if _preset_save:
+		Collection.preset_save(slot)
+		_preset_save = false
+		_save()
+		_say(tr("PRESET_SAVED") % (slot + 1))
+		AudioBus.sfx("ui_select")
+	else:
+		var missing: int = Collection.preset_load(slot)
+		if missing < 0:
+			_say(tr("PRESET_EMPTY"))
+			return
+		_save()
+		_say(tr("PRESET_LOADED") % (slot + 1) + ("" if missing == 0 else "  " + tr("PRESET_MISSING") % missing))
+		AudioBus.sfx("ui_select")
+	_refresh()
+
+
+func _set_mid_view(v: String) -> void:
+	_mid_view = v
+	_preset_save = false
+	_refresh()
+
+
+## 층 정보 (기획서 2-7): 주력 몬스터 속성·약점, 잘 듣는 속성, 보스, 추천 직업 아이콘
+func _build_floor_info(box: VBoxContainer) -> void:
+	var info: Dictionary = FloorInfo.compute(_floor)
+	box.add_child(UiKit.label(tr("INFO_MONSTERS"), 8, UiKit.FOCUS))
+	for m: Dictionary in info["monsters"]:
+		var text: String = tr("INFO_MONSTER_LINE") % [tr("MON_" + String(m["id"])), FloorInfo.elem_text(m["element"]), FloorInfo.elem_text(m["weakness"])]
+		box.add_child(UiKit.label(("★ " if m["new"] else "· ") + text, 7, Color(1, 0.85, 0.3) if m["new"] else UiKit.TEXT))
+	if not info["weak"].is_empty():
+		var weak: PackedStringArray = []
+		for w: Array in info["weak"].slice(0, 2):
+			weak.append(FloorInfo.elem_text(w[0]))
+		box.add_child(UiKit.label(tr("INFO_WEAK") % " · ".join(weak), 7, Color(0.6, 1, 0.7)))
+	# 추천 직업: 아이콘 + 이름, 명단 중 몇 명이 맞는지
+	var classes: Array = []
+	for uid: Variant in GameState.profile["roster"]:
+		classes.append(Collection.class_of(Collection.char_by_uid(int(uid))["id"]))
+	box.add_child(UiKit.label(tr("INFO_RECOMMEND") % [FloorInfo.matched(info, classes), classes.size()], 8, UiKit.FOCUS))
+	var icons: HBoxContainer = UiKit.hbox(2)
+	box.add_child(icons)
+	var names: PackedStringArray = []
+	for cid: String in info["recommend"]:
+		icons.add_child(UiKit.char_icon(cid, 20))
+		names.append(tr("CLASS_" + cid.to_upper()))
+	var nl: Label = UiKit.label(" · ".join(names), 7)
+	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icons.add_child(nl)
+	box.add_child(UiKit.label(tr(info["reason_key"]), 7, UiKit.DIM))
+
+
 func _cycle_stance(uid: int) -> void:
 	var c: Dictionary = Collection.char_by_uid(uid)
 	if c.is_empty():
@@ -240,6 +333,7 @@ func _cycle_stance(uid: int) -> void:
 
 func _select_floor(f: int) -> void:
 	_floor = f
+	_preset_save = false
 	if not GameState.is_cleared(f):
 		GameState.run["auto"] = false
 	_refresh()

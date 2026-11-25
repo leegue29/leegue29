@@ -421,3 +421,74 @@ STANCE_SUPPORT,지원형,Support,支援型
 STANCE_HINT,성향: 눌러서 공격형 → 방어형 → 지원형,Stance: press to cycle Aggressive → Defensive → Support,性格：按下切换 进攻型 → 防守型 → 支援型
 BREAK_POTION,상자에서 포션을 찾았다! (+1),Found a potion in the crate! (+1),在箱子里找到了药水！（+1）
 BREAK_HEAL,상자 속 약초로 회복했다,Healed with herbs from the crate,用箱子里的草药恢复了
+SORTIE_VIEW_ROSTER,출진 명단,Party,出征名单
+SORTIE_VIEW_INFO,층 정보,Floor Info,楼层情报
+PRESET_TITLE,프리셋,Presets,预设
+PRESET_SLOT,%d번,#%d,%d号
+PRESET_SAVE,저장,Save,保存
+PRESET_SAVE_CANCEL,취소,Cancel,取消
+PRESET_SAVED,지금 명단을 프리셋 %d번에 저장했어요,Saved the current party to preset #%d,已将当前名单保存到预设%d号
+PRESET_LOADED,프리셋 %d번 명단을 불러왔어요,Loaded party preset #%d,已读取预设%d号名单
+PRESET_MISSING,(없어진 캐릭터 %d명은 빠졌어요),(%d missing character(s) left out),（已移除%d名不存在的角色）
+PRESET_EMPTY,빈 프리셋이에요,That preset is empty,该预设为空
+INFO_MONSTERS,주력 몬스터 (★ 첫 등장),Main enemies (★ new),主要怪物（★ 首次登场）
+INFO_MONSTER_LINE,%s  %s · 약점 %s,%s  %s · weak %s,%s  %s · 弱点 %s
+INFO_WEAK,잘 듣는 속성: %s,Effective elements: %s,有效属性：%s
+INFO_BOSS_LINE,%s 공격 · 약점 %s,%s attacks · weak to %s,%s 攻击 · 弱点 %s
+INFO_RECOMMEND,추천 직업 (명단 %d/%d명),Recommended (party %d/%d),推荐职业（名单 %d/%d人）
+INFO_REASON_S1,파이어볼·블래스트 차지로 독 몬스터의 약점을 찔러요,Fireball and Blast Charge hit poison foes' weakness,用火球术·爆破冲锋攻击毒属性怪物的弱点
+INFO_REASON_S2,화염 피해와 중갑 강인도로 거인을 버텨요,Fire damage and heavy-armor poise to hold off giants,以火焰伤害与重甲韧性抵挡巨人
+INFO_REASON_S3,아이스 노바·냉기 화살로 화염 몬스터를 얼려요,Ice Nova and frost arrows against fire foes,用冰霜新星·冰冷之箭对付火焰怪物
+INFO_REASON_S4,라이트 저지먼트와 상태이상 정화,Light Judgment and status cleansing,圣光审判与净化异常状态
+INFO_REASON_S5,신성 피해와 패리 카운터,Holy damage and parry counters,神圣伤害与格挡反击
+INFO_REASON_S6,백어택 치명타와 높은 화력,Back-attack crits and raw firepower,背袭暴击与强大火力
+ELEM_PHYSICAL,물리,Physical,物理
+ELEM_FIRE,화염,Fire,火焰
+ELEM_ICE,냉기,Ice,冰冷
+ELEM_POISON,독,Poison,毒
+ELEM_LIGHTNING,번개,Lightning,雷电
+ELEM_HOLY,신성,Holy,神圣
+ELEM_DARK,암흑,Dark,暗黑
+ELEM_BACK,뒤치기,Back attack,背袭
+ELEM_HEAVY,강공격,Heavy attack,重击
+ELEM_NONE,없음,None,无
+MON_1,고블린 정찰병,Goblin Scout,哥布林斥候
+MON_2,고블린 투창병,Goblin Javelineer,哥布林投矛兵
+MON_3,고블린 몽둥이병,Goblin Clubber,哥布林棍棒兵
+MON_4,자이언트 쥐,Giant Rat,巨鼠
+MON_5,숲 거미,Forest Spider,森林蜘蛛
+MON_6,코볼트 습격병,Kobold Raider,狗头人袭击者
+MON_7,코볼트 사수,Kobold Archer,狗头人射手
+MON_8,슬라임,Slime,史莱姆
+MON_9,독 슬라임,Poison Slime,毒史莱姆
+MON_10,마이코니드,Myconid,蕈人
+MON_11,들개 늑대,Feral Wolf,野狼
+MON_12,산적 견습생,Bandit Recruit,见习山贼
+MON_13,산적 궁수,Bandit Archer,山贼弓手
+MON_14,해골 병사,Skeleton Soldier,骷髅士兵
+MON_15,해골 궁수,Skeleton Archer,骷髅弓手
+MON_16,박쥐 군락,Bat Swarm,蝙蝠群
+MON_17,임프,Imp,小恶魔
+MON_18,늪지 개구리,Swamp Frog,沼泽蛙
+MON_19,목재 골렘,Wooden Golem,木头魔像
+MON_20,허수아비 수호자,Scarecrow Guardian,稻草人守卫
+MON_21,홉고블린 전사,Hobgoblin Warrior,大哥布林战士
+MON_22,홉고블린 도끼병,Hobgoblin Axeman,大哥布林斧兵
+MON_23,오크 전사,Orc Warrior,兽人战士
+MON_24,오크 광전사,Orc Berserker,兽人狂战士
+MON_25,오크 주술사,Orc Shaman,兽人萨满
+MON_26,설원 늑대,Snow Wolf,雪原狼
+MON_27,아이스 임프,Ice Imp,冰霜小恶魔
+MON_28,프로스트 고블린,Frost Goblin,冰霜哥布林
+MON_29,구울,Ghoul,食尸鬼
+MON_30,좀비 보병,Zombie Footman,僵尸步兵
+MON_31,하피,Harpy,鹰身女妖
+MON_32,스톤 가고일,Stone Gargoyle,石像鬼
+MON_33,리자드맨 창병,Lizardman Spearman,蜥蜴人枪兵
+MON_34,리자드맨 투사,Lizardman Brawler,蜥蜴人斗士
+MON_35,동굴 트롤,Cave Troll,洞穴巨魔
+MON_36,스콜피온,Scorpion,蝎子
+MON_37,위습,Wisp,鬼火
+MON_38,도적 암살자,Rogue Assassin,盗贼刺客
+MON_39,방패병,Shieldbearer,盾兵
+MON_40,폭약병,Bomber,炸药兵

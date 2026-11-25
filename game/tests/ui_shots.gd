@@ -1,5 +1,5 @@
 extends Node
-## 메뉴 화면 캡처 (창 모드에서만): 타이틀, 직업 고르기, 로비 탭 5개, 캐릭터 장비 고르기, 카드 보상, 드래곤 도전 조건, 설정 탭, 일시정지.
+## 메뉴 화면 캡처 (창 모드에서만): 타이틀, 직업 고르기, 로비 탭 5개, 층 정보·명단 프리셋, 캐릭터 장비 고르기, 카드 보상, 드래곤 도전 조건, 설정 탭, 일시정지.
 ## 실행: godot --path . res://tests/ui_shots.tscn -- --shots=폴더
 ## 실제 저장은 건드리지 않음 (user://test_saves_ui/).
 
@@ -37,6 +37,16 @@ func _ready() -> void:
 		func() -> void: _shot("03_sortie"),
 		func() -> void: _node.call("_open_roster_picker", 2),
 		func() -> void: _shot("04_roster_pick"),
+		func() -> void: (func() -> void:
+			_node.set("_picker", "")
+			Collection.preset_save(0)
+			_node.set("_floor", 10)
+			_node.call("_set_mid_view", "info")).call(),
+		func() -> void: _shot("04b_floor_info"),
+		func() -> void: _node.call("_set_mid_view", "roster"),
+		func() -> void: _node.call("_toggle_preset_save"),
+		func() -> void: _shot("04c_preset_save"),
+		func() -> void: _node.call("_toggle_preset_save"),
 		func() -> void: _node.call("_set_tab", "chars"),
 		func() -> void: _shot("05_chars"),
 		func() -> void: _node.call("_open_equip_picker", "weapon"),
