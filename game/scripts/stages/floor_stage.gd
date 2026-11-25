@@ -16,6 +16,12 @@ const MAX_DAMAGE_NUMBERS: int = 30
 const MAX_PROJECTILES: int = 60
 const MAX_FX: int = 200
 const MAX_HAZARDS: int = 20
+## 튜토리얼 힌트 문구의 %s 자리에 들어갈 키 (Input Map에서 이름을 읽음)
+const HINT_KEYS: Dictionary = {
+	"HINT_COMBO": ["attack_light"], "HINT_HEAVY": ["attack_heavy"], "HINT_JUMP": ["jump", "attack_light"],
+	"HINT_DODGE": ["dodge"], "HINT_GUARD": ["guard"],
+	"HINT_SKILL": ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"], "HINT_SWAP": ["swap_next", "swap_prev"],
+}
 
 @export var auto_waves: bool = true            # 테스트에서는 끄고 직접 몬스터를 놓음
 @export var roster_override: Array = []        # 테스트용 출진 명단 (비어 있으면 tuning의 party.roster)
@@ -470,7 +476,11 @@ func _update_hints(delta: float) -> void:
 	_hint_timer -= delta
 	if _hint_timer <= 0.0:
 		_hint_timer = 4.0
-		_hud.show_hint(tr(_hints.pop_front()))
+		var key: String = _hints.pop_front()
+		var names: Array = []
+		for action: String in HINT_KEYS.get(key, []):
+			names.append(Hud.key_name(action))
+		_hud.show_hint(tr(key) % names if not names.is_empty() else tr(key))
 
 
 # ---------------------------------------------------------------- 적 찾기

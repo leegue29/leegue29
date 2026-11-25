@@ -73,11 +73,11 @@ BOSS_ARACHNES,맹독 와이번 아라크네스,Venom Wyvern Arachnes,剧毒飞�
 BOSS_GREEN_DRAGON,그린 드래곤,Green Dragon,绿龙
 EVENT_F3,대장간에 대장장이가 갇혀 있다! 고블린을 물리쳐 구해 내자.,The blacksmith is trapped in the smithy! Drive off the goblins to rescue him.,铁匠被困在铁匠铺里！击退哥布林救出他。
 EVENT_F13,사냥꾼 오두막에서 탑의 문장이 새겨진 단서를 찾았다.,You found a clue bearing the Tower's crest in the hunter's cabin.,你在猎人小屋里发现了刻有高塔纹章的线索。
-HINT_MOVE,이동: WASD / 방향키 · 같은 방향 두 번 = 달리기,Move: WASD / Arrows · Tap twice to run,移动：WASD / 方向键 · 同方向按两次 = 奔跑
-HINT_COMBO,J 연타: 약공격 4타 콤보,Tap J: 4-hit light combo,连按 J：轻攻击四连击
-HINT_HEAVY,K: 강공격 (콤보 중에 누르면 이어짐),K: Heavy attack (chains from a combo),K：重攻击（连击中按下可衔接）
-HINT_JUMP,Space: 점프 · 공중에서 J = 점프 공격,Space: Jump · J in the air = jump attack,空格：跳跃 · 空中按 J = 跳跃攻击
-HINT_DODGE,L: 회피 (잠깐 무적),L: Dodge (brief invincibility),L：闪避（短暂无敌）
-HINT_GUARD,Shift 누르고 있기: 가드 (게이지가 다 닳으면 기절),Hold Shift: Guard (stunned if the gauge breaks),按住 Shift：防御（防御值耗尽会眩晕）
-HINT_SKILL,U·I·O·P: 스킬 · Q: 필살기 (노란 게이지),U·I·O·P: Skills · Q: Ultimate (yellow gauge),U·I·O·P：技能 · Q：必杀技（黄色能量条）
-HINT_SWAP,Tab / E: 리더 교체,Tab / E: Switch leader,Tab / E：切换队长
+HINT_MOVE,이동: 방향키 · 같은 방향 두 번 = 달리기,Move: Arrow keys · Tap twice to run,移动：方向键 · 同方向按两次 = 奔跑
+HINT_COMBO,%s 연타: 약공격 4타 콤보,Tap %s: 4-hit light combo,连按 %s：轻攻击四连击
+HINT_HEAVY,%s: 강공격 (콤보 중에 누르면 이어짐),%s: Heavy attack (chains from a combo),%s：重攻击（连击中按下可衔接）
+HINT_JUMP,%s: 점프 · 공중에서 %s = 점프 공격,%s: Jump · %s in the air = jump attack,%s：跳跃 · 空中按 %s = 跳跃攻击
+HINT_DODGE,%s: 회피 (잠깐 무적),%s: Dodge (brief invincibility),%s：闪避（短暂无敌）
+HINT_GUARD,%s 누르고 있기: 가드 (게이지가 다 닳으면 기절),Hold %s: Guard (stunned if the gauge breaks),按住 %s：防御（防御值耗尽会眩晕）
+HINT_SKILL,%s·%s·%s·%s: 스킬 · %s: 필살기 (노란 게이지),%s·%s·%s·%s: Skills · %s: Ultimate (yellow gauge),%s·%s·%s·%s：技能 · %s：必杀技（黄色能量条）
+HINT_SWAP,%s / %s: 리더 교체,%s / %s: Switch leader,%s / %s：切换队长

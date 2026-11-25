@@ -156,17 +156,17 @@ func _dash_setup() -> void:
 	_ctx["ran"] = false
 	_ctx["keys"] = true
 	_ctx["run_frames"] = 0
-	_key(KEY_D, true)
+	_key(KEY_RIGHT, true)
 	_wait = 2
 
 
 func _dash_tap2() -> void:
-	_key(KEY_D, false)
+	_key(KEY_RIGHT, false)
 	_wait = 2
 
 
 func _dash_attack() -> void:
-	_key(KEY_D, true)   # 다시 누름 → 달리기
+	_key(KEY_RIGHT, true)   # 다시 누름 → 달리기
 	_wait = 3
 
 
@@ -182,14 +182,14 @@ func _dash_run() -> void:
 	var m: Monster = _ctx["m"]
 	_ctx["run_frames"] = int(_ctx["run_frames"]) + 1
 	if absf(m.position.x - f.position.x) < 44.0 or f.position.x > 300.0 or int(_ctx["run_frames"]) > 120:
-		_key(KEY_J, true)
+		_key(KEY_A, true)
 		_wait = 2   # 키 이벤트는 다음 프레임에 처리됨
 		_steps.insert(_step + 1, func() -> void:
-			_key(KEY_J, false)
+			_key(KEY_A, false)
 			_ctx["dash_anim"] = f._sprite.animation
 			_wait = 40)
 		_steps.insert(_step + 2, func() -> void:
-			_key(KEY_D, false)
+			_key(KEY_RIGHT, false)
 			_ctx["keys"] = false
 			_ok(_ctx.get("dash_anim", "") == "dash_attack" and m.hp < 100000,
 					"대시 공격: 달리다 공격하면 대시 공격 (동작 %s, 적 피해 %d)" % [_ctx.get("dash_anim", ""), 100000 - m.hp]))

@@ -80,12 +80,17 @@ func _ready() -> void:
 	_hint.size.x = 640
 
 
-## Input Map에 등록된 첫 키보드 키 이름
-func _key_name(action: String) -> String:
+## Input Map에 등록된 첫 키보드 키 이름 (키를 바꾸면 화면 글자도 따라 바뀜)
+static func key_name(action: String) -> String:
 	for ev: InputEvent in InputMap.action_get_events(action):
 		if ev is InputEventKey:
-			return OS.get_keycode_string((ev as InputEventKey).physical_keycode)
+			var code: Key = (ev as InputEventKey).physical_keycode
+			return "`" if code == KEY_QUOTELEFT else OS.get_keycode_string(code)
 	return "?"
+
+
+func _key_name(action: String) -> String:
+	return Hud.key_name(action)
 
 
 func _rect(pos: Vector2, rect_size: Vector2, color: Color) -> ColorRect:
