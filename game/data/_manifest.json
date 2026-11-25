@@ -1,0 +1,280 @@
+{
+  "source": "웜스파이어_게임데이터.xlsx",
+  "tables": [
+    {
+      "file": "overview.csv",
+      "sheet": "01 개요",
+      "rows": 8
+    },
+    {
+      "file": "stats_derived.csv",
+      "sheet": "02 1-1. 스탯과 파생 능력치",
+      "rows": 5
+    },
+    {
+      "file": "status_effects.csv",
+      "sheet": "03 1-3. 속성과 상태이상",
+      "rows": 6
+    },
+    {
+      "file": "class_base_stats.csv",
+      "sheet": "04 1-4. 직업별 기본 스탯",
+      "rows": 6
+    },
+    {
+      "file": "armor_weights.csv",
+      "sheet": "05 1-4. 직업별 기본 스탯 2",
+      "rows": 3
+    },
+    {
+      "file": "common_actions.csv",
+      "sheet": "06 1-5. 공통 조작",
+      "rows": 7
+    },
+    {
+      "file": "skills.csv",
+      "sheet": "07 1-6. 스킬 테이블",
+      "rows": 36
+    },
+    {
+      "file": "class_equipment.csv",
+      "sheet": "08 1-7. 직업별 장비",
+      "rows": 7
+    },
+    {
+      "file": "grades.csv",
+      "sheet": "09 2-1. 등급표",
+      "rows": 6
+    },
+    {
+      "file": "grade_visuals.csv",
+      "sheet": "10 2-2. 등급별 색·모양·효과",
+      "rows": 6
+    },
+    {
+      "file": "fusion_rules.csv",
+      "sheet": "11 2-3. 합성 규칙",
+      "rows": 5
+    },
+    {
+      "file": "gold_exp_packs.csv",
+      "sheet": "12 2-4. 금화와 경험치팩",
+      "rows": 6
+    },
+    {
+      "file": "character_roster.csv",
+      "sheet": "13 2-5. 캐릭터 구성 직업 캐릭터와 하위 캐릭터",
+      "rows": 6
+    },
+    {
+      "file": "character_types.csv",
+      "sheet": "14 2-5. 캐릭터 구성 직업 캐릭터와 하위 캐릭터 2",
+      "rows": 8
+    },
+    {
+      "file": "sub_character_fusion.csv",
+      "sheet": "15 2-6. 하위 캐릭터 합성",
+      "rows": 7
+    },
+    {
+      "file": "sortie_recommend.csv",
+      "sheet": "16 2-7. 출진 명단",
+      "rows": 6
+    },
+    {
+      "file": "card_composition.csv",
+      "sheet": "17 3-1. 카드 구성",
+      "rows": 3
+    },
+    {
+      "file": "card_grade_caps.csv",
+      "sheet": "18 3-2. 카드 등급 확률",
+      "rows": 3
+    },
+    {
+      "file": "card_grade_rates.csv",
+      "sheet": "19 3-2. 카드 등급 확률 2",
+      "rows": 6
+    },
+    {
+      "file": "shop.csv",
+      "sheet": "20 3-3. 상점",
+      "rows": 3
+    },
+    {
+      "file": "dragon_requirements.csv",
+      "sheet": "21 3-6. 성장 밸런스 드래곤 도전 조건과 예상 반복",
+      "rows": 6
+    },
+    {
+      "file": "midboss_class_checks.csv",
+      "sheet": "22 3-6. 성장 밸런스 드래곤 도전 조건과 예상 반복",
+      "rows": 5
+    },
+    {
+      "file": "sector_floor_pattern.csv",
+      "sheet": "23 4-1. 섹터 안 20층 패턴",
+      "rows": 8
+    },
+    {
+      "file": "difficulty_curve.csv",
+      "sheet": "24 4-2. 난이도 곡선",
+      "rows": 6
+    },
+    {
+      "file": "sector_tutorials.csv",
+      "sheet": "25 4-3. 섹터 도입 튜토리얼",
+      "rows": 6
+    },
+    {
+      "file": "sectors.csv",
+      "sheet": "26 5-1. 섹터 구성",
+      "rows": 6
+    },
+    {
+      "file": "floors_sector1.csv",
+      "sheet": "27 5-2. 섹터 1 — 안개 낀 국경과 독의 숲",
+      "rows": 20
+    },
+    {
+      "file": "floors_sector2.csv",
+      "sheet": "28 5-3. 섹터 2 — 설원의 성채와 거인의 협곡",
+      "rows": 20
+    },
+    {
+      "file": "floors_sector3.csv",
+      "sheet": "29 5-4. 섹터 3 — 잿빛 화산",
+      "rows": 20
+    },
+    {
+      "file": "floors_sector4.csv",
+      "sheet": "30 5-5. 섹터 4 — 잊힌 묘지와 심연",
+      "rows": 20
+    },
+    {
+      "file": "floors_sector5.csv",
+      "sheet": "31 5-6. 섹터 5 — 타락한 성채",
+      "rows": 20
+    },
+    {
+      "file": "floors_sector6.csv",
+      "sheet": "32 5-7. 섹터 6 — 천공의 신전",
+      "rows": 20
+    },
+    {
+      "file": "boss_common_rules.csv",
+      "sheet": "33 6-1. 보스 공통 규칙",
+      "rows": 6
+    },
+    {
+      "file": "dragons.csv",
+      "sheet": "34 6-2. 드래곤 6종",
+      "rows": 6
+    },
+    {
+      "file": "dragon_subbosses.csv",
+      "sheet": "35 6-3. 드래곤 하위 보스 6종",
+      "rows": 6
+    },
+    {
+      "file": "midbosses.csv",
+      "sheet": "36 6-4. 중간보스 6종",
+      "rows": 6
+    },
+    {
+      "file": "elite_bosses.csv",
+      "sheet": "37 6-5. 정예보스 12종",
+      "rows": 12
+    },
+    {
+      "file": "monsters_tier1.csv",
+      "sheet": "38 7-2. Tier 1",
+      "rows": 20
+    },
+    {
+      "file": "monsters_tier2.csv",
+      "sheet": "39 7-3. Tier 2",
+      "rows": 20
+    },
+    {
+      "file": "monsters_tier3.csv",
+      "sheet": "40 7-4. Tier 3",
+      "rows": 20
+    },
+    {
+      "file": "monsters_tier4.csv",
+      "sheet": "41 7-5. Tier 4",
+      "rows": 20
+    },
+    {
+      "file": "monsters_tier5.csv",
+      "sheet": "42 7-6. Tier 5",
+      "rows": 20
+    },
+    {
+      "file": "monsters_variants.csv",
+      "sheet": "43 7-7. 101~120층 변이체와 용족 친위대",
+      "rows": 13
+    },
+    {
+      "file": "difficulty_combat.csv",
+      "sheet": "44 8-2. 난이도별 전투 수치",
+      "rows": 9
+    },
+    {
+      "file": "difficulty_dragon_requirements.csv",
+      "sheet": "45 8-3. 난이도별 드래곤 도전 조건과 반복 횟수",
+      "rows": 6
+    },
+    {
+      "file": "difficulty_repeat_counts.csv",
+      "sheet": "46 8-3. 난이도별 드래곤 도전 조건과 반복 횟수 2",
+      "rows": 7
+    },
+    {
+      "file": "awakening.csv",
+      "sheet": "47 8-4. 각성 ★",
+      "rows": 6
+    },
+    {
+      "file": "floor_expansion.csv",
+      "sheet": "48 8-5. 층 확장 규칙",
+      "rows": 8
+    },
+    {
+      "file": "release_plan.csv",
+      "sheet": "49 9-1. 출시 범위와 업데이트 계획",
+      "rows": 7
+    },
+    {
+      "file": "sprite_variants.csv",
+      "sheet": "50 9-2. 그림 분량 줄이기 색·장식만 바꾼 변형",
+      "rows": 16
+    },
+    {
+      "file": "languages.csv",
+      "sheet": "51 9-3. 언어",
+      "rows": 2
+    },
+    {
+      "file": "system_requirements.csv",
+      "sheet": "52 9-4. 최적화",
+      "rows": 5
+    },
+    {
+      "file": "concurrency_limits.csv",
+      "sheet": "53 9-4. 최적화 2",
+      "rows": 5
+    },
+    {
+      "file": "controls.csv",
+      "sheet": "54 9-5. 조작과 설정 메뉴",
+      "rows": 13
+    },
+    {
+      "file": "settings_menu.csv",
+      "sheet": "55 9-5. 조작과 설정 메뉴 2",
+      "rows": 5
+    }
+  ]
+}

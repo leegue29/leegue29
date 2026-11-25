@@ -1,0 +1,12 @@
+# Godot 캐시
+game/.godot/
+game/export/
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+
+# 큰 보관용 폴더 (원본 백업·전송 임시)
+_이전버전/
+_전송임시/
