@@ -31,6 +31,7 @@ const HINT_KEYS: Dictionary = {
 @export var fallback_grade_override: String = ""  # 테스트용 파티 등급·장비 등급
 @export var fallback_set: String = ""              # 테스트용: 이 신화 세트를 무기·방어구·반지 순으로 fallback_set_pieces부위 (plain = 세트 없는 신화 등급)
 @export var fallback_set_pieces: int = 0
+@export var fallback_opts: bool = false            # 테스트용: 파티 장비에 등급만큼 추가 옵션을 뽑아 붙임
 
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
 var incoming_damage_mult: float = 1.0          # 파티가 받는 피해 배율 (드래곤 도전 조건 미달, 기획서 3-6·8-2)
@@ -214,6 +215,10 @@ func _party_builds() -> Array:
 				var set_id: String = "" if fallback_set == "plain" else fallback_set   # plain = 세트 없는 신화 등급 (비교용)
 				b[slot] = {"kind": Mythic.kind_for(cls, slot), "grade": mg, "enh": 0, "set": set_id,
 						"element": String(Mythic.cfg()["sets"].get(set_id, {}).get("ring_element", "")) if slot == "ring" else ""}
+		if fallback_opts:
+			for slot: String in Collection.SLOTS:
+				if b.has(slot):
+					EquipOptions.fill(b[slot])
 		out.append(b)
 	return out
 
@@ -1036,6 +1041,7 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 		emult *= float(p.get("bonus", 1.5))
 	emult *= m.status.consume_freeze_bonus()
 	emult *= atk_member.passive_damage_mult(m, element)   # 패시브 (기획서 1-6)
+	emult *= atk_member.option_damage_mult(m, element, String(p.get("skill", "")))   # 장비 추가 옵션 (2-1)
 	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.stats["crit_rate"])
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
 	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense, emult, Combat.CRIT_MULT if crit else 1.0)

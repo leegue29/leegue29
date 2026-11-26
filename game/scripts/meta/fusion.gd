@@ -86,6 +86,8 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 			star_up = true
 		else:
 			target["grade"] = Grades.from_step(Grades.step(target["grade"]) + 1)
+			if not is_char:
+				EquipOptions.fill(target)   # 등급이 오르면 모자란 추가 옵션·고유 효과를 붙임
 		target["fusion"] = 0.0
 		up = true
 	return {"ok": true, "grade_up": up, "star_up": star_up, "reason": ""}

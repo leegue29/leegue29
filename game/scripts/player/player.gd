@@ -48,6 +48,9 @@ var element_taken_mult: float = 1.0  # 받는 속성 피해 배율 (시너지: �
 var set_resist: Dictionary = {}       # 신화 2세트: 속성 → 저항 비율 (기획서 6-2)
 var set_on_hit: Array = []            # 신화 3세트: 공격이 맞으면 [{status, stacks, chance, stack_cap, cooldown}]
 var set_proc_next: Dictionary = {}    # 신화 3세트: 상태이상 → 다음에 걸 수 있는 시각 (clock)
+var opts: Dictionary = {}             # 장비 추가 옵션 합계 {id: %} (기획서 2-1)
+var uniques: Array = []               # 장비 고유 효과 id
+var last_stand_ready: bool = false    # 방어구 고유: 이번 층에서 아직 안 썼으면 true
 var _crit_ready_until: float = -1.0  # 숲의 감각: 회피 뒤 이 시각까지 다음 공격 치명타
 var damage_dealt: int = 0         # 통계 (테스트·결과 화면용)
 var skills_cast: int = 0
@@ -132,6 +135,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 			cooldowns[row["slot"]] = 0.0
 
 	_setup_passive(unlock_all)
+	_setup_options()
 
 	status = StatusEffects.new()
 	status.dot_damage.connect(_on_dot)
@@ -167,6 +171,36 @@ func _setup_passive(unlock_all: bool) -> void:
 	_mp_regen *= float(passive.get("mp_regen_mult", 1.0))
 	_speed *= float(passive.get("speed_mult", 1.0))
 	cooldown_mult *= float(passive.get("cooldown_mult", 1.0))
+
+
+## 장비 추가 옵션 중 능력치 밖의 것 (강인도·쿨타임·MP 회복·고유 효과)
+func _setup_options() -> void:
+	opts = stats.get("opts", {})
+	uniques = stats.get("uniques", [])
+	poise *= 1.0 + float(opts.get("poise", 0)) / 100.0
+	cooldown_mult *= 1.0 - float(opts.get("cooldown", 0)) / 100.0
+	_mp_regen *= 1.0 + float(opts.get("mp_regen", 0)) / 100.0
+	last_stand_ready = "last_stand" in uniques
+	if "ult_start" in uniques:
+		ult = float(EquipOptions.unique_cfg("ult_start")["value"])
+
+
+## 내가 때릴 때 장비 옵션 피해 배율 (스킬·보스·반지 속성·빈사 적)
+func option_damage_mult(target: Monster, element: String, skill: String) -> float:
+	if opts.is_empty() and uniques.is_empty():
+		return 1.0
+	var m: float = 1.0
+	if skill != "":
+		m += float(opts.get("skill_dmg", 0)) / 100.0
+	if target is Boss:
+		m += float(opts.get("boss_dmg", 0)) / 100.0
+	if ring_element != "" and element == ring_element:
+		m += float(opts.get("elem_dmg", 0)) / 100.0
+	if "execute" in uniques:
+		var u: Dictionary = EquipOptions.unique_cfg("execute")
+		if float(target.hp) <= float(target.max_hp) * float(u["threshold"]):
+			m += float(u["value"]) / 100.0
+	return m
 
 
 func has_passive() -> bool:
@@ -222,7 +256,7 @@ func skill_coef_mult(slot: String) -> float:
 
 ## 필살기 게이지 충전 배율 (S 등급부터 +15%)
 func ult_gain_mult() -> float:
-	return 1.15 if Grades.step(grade) >= Grades.step("S") else 1.0
+	return (1.15 if Grades.step(grade) >= Grades.step("S") else 1.0) * (1.0 + float(opts.get("ult_gain", 0)) / 100.0)
 
 
 static func _foot_offset(key: String) -> Vector2:
@@ -743,6 +777,14 @@ func receive_hit(hit: Dictionary) -> void:
 	if not set_resist.is_empty():
 		dmg = roundi(dmg * Mythic.resist_mult(set_resist, String(hit.get("element", ""))))
 	dmg = roundi(dmg * status.consume_freeze_bonus())
+	if opts.has("dmg_taken"):
+		dmg = roundi(dmg * (1.0 - float(opts["dmg_taken"]) / 100.0))
+	# 방어구 고유 효과: 층마다 한 번, 쓰러질 피해를 HP 1로 버팀
+	if last_stand_ready and dmg >= hp and hp > 1:
+		last_stand_ready = false
+		dmg = hp - 1
+		set_invulnerable(float(EquipOptions.unique_cfg("last_stand").get("invuln", 1.0)))
+		print("[Party] %s 버티기 (방어구 고유 효과)" % class_id)
 	hp = maxi(0, hp - dmg)
 	hp_changed.emit(hp, max_hp)
 	stage.show_number(self, dmg, "player")

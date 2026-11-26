@@ -558,6 +558,11 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 		var b: Button = UiKit.button(text, _open_equip_picker.bind(slot), Vector2(360, 18))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(b)
+		if not it.is_empty() and EquipOptions.line(it) != "":
+			var ol: Label = UiKit.label(EquipOptions.line(it), 7, UiKit.DIM)
+			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # 신화는 옵션 4개 + 고유 효과라 길어짐
+			ol.custom_minimum_size = Vector2(360, 0)
+			box.add_child(ol)
 	var row: HBoxContainer = UiKit.hbox(6)
 	box.add_child(row)
 	var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
@@ -699,6 +704,11 @@ func _build_fusion() -> void:
 	head.add_child(UiKit.grade_badge(target["grade"], _fusion_items, int(target.get("stars", 0))))
 	if _fusion_items:
 		head.add_child(UiKit.label(tr("ITEM_ENH") % [int(target["enh"]), Grades.enhance_cap(target["grade"])], 8, UiKit.DIM))
+		if EquipOptions.line(target) != "":
+			var ol: Label = UiKit.label(EquipOptions.line(target), 7, UiKit.DIM)
+			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ol.custom_minimum_size = Vector2(360, 0)
+			right.add_child(ol)
 	else:
 		head.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(target["level"]), Grades.level_cap(target["grade"])], 8, UiKit.DIM))
 	right.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(target["fusion"]) * 100.0), 8))

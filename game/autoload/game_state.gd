@@ -66,6 +66,8 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 
 func load_profile(data: Dictionary) -> void:
 	profile = data
+	for it: Variant in profile.get("items", []):   # 추가 옵션이 생기기 전 저장: 모자란 옵션을 채움
+		EquipOptions.fill(it as Dictionary)
 	difficulty = int(data.get("difficulty", 1)) as Difficulty
 	current_floor = mini(int(data.get("highest", 0)) + 1, int(DataDB.get_tuning()["floors"].get("max_floor", 20)))
 

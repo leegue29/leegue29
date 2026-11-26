@@ -529,3 +529,19 @@ EVENT_F13_TAKE,단서를 챙긴다 (사냥꾼의 비상금 금화 %d),Take the c
 CAGE_FREED,포로를 풀어 주었다! 파티 회복 (%d/%d),Prisoner freed! Party healed (%d/%d),救出俘虏！队伍恢复（%d/%d）
 CAGE_REWARD,포로 %d/%d명 해방 · 사례금 금화 %d,Freed %d/%d prisoners · Reward: %d gold,解救俘虏 %d/%d 名 · 酬金 金币 %d
 TUTORIAL_FUSION,합성 안내: 왼쪽에서 올릴 캐릭터를 고르고 아래 재료(시작 때 받은 하위 캐릭터)를 누르면 합성치가 올라요,Fusion guide: pick a character on the left and select a material below (your starting support character) to raise Fusion,合成指引：在左侧选择角色，再选择下方材料（开局获得的辅助角色）即可提升合成值
+OPT_ATTACK_PCT,공격력 +%d%%,Attack +%d%%,攻击力 +%d%%
+OPT_CRIT_RATE,치명타 +%d%%,Crit rate +%d%%,暴击率 +%d%%
+OPT_SKILL_DMG,스킬 피해 +%d%%,Skill damage +%d%%,技能伤害 +%d%%
+OPT_BOSS_DMG,보스 피해 +%d%%,Boss damage +%d%%,首领伤害 +%d%%
+OPT_ULT_GAIN,필살기 충전 +%d%%,Ultimate charge +%d%%,必杀充能 +%d%%
+OPT_HP_PCT,HP +%d%%,HP +%d%%,生命 +%d%%
+OPT_DEF_PCT,방어력 +%d%%,Defense +%d%%,防御力 +%d%%
+OPT_DMG_TAKEN,받는 피해 -%d%%,Damage taken -%d%%,受到伤害 -%d%%
+OPT_POISE,강인도 +%d%%,Poise +%d%%,韧性 +%d%%
+OPT_MP_REGEN,MP 회복 +%d%%,MP regen +%d%%,MP恢复 +%d%%
+OPT_ELEM_DMG,반지 속성 피해 +%d%%,Ring element damage +%d%%,戒指属性伤害 +%d%%
+OPT_COOLDOWN,쿨타임 -%d%%,Cooldown -%d%%,冷却 -%d%%
+OPT_MP_PCT,MP +%d%%,MP +%d%%,MP +%d%%
+OPT_UNIQUE_EXECUTE,고유: 빈사 적 피해 +%d%%,Unique: +%d%% damage to weakened foes,专属：对濒死敌人伤害 +%d%%
+OPT_UNIQUE_LAST_STAND,고유: 층마다 한 번 쓰러지지 않고 버팀,Unique: survive a fatal hit once per floor,专属：每层一次免于倒下
+OPT_UNIQUE_ULT_START,고유: 필살기 게이지 %d로 시작,Unique: start with %d ultimate gauge,专属：开局必杀槽 %d

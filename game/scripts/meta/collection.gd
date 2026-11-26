@@ -5,6 +5,7 @@ extends RefCounted
 ## 캐릭터: {uid, id, grade, stars, level, exp, fusion}   id = fighter… 또는 하위 캐릭터 squire…
 ## 장비:   {uid, kind, grade, stars, enh, enh_exp, fusion, element, set, owner}   kind = longsword… / plate_armor… / ring
 ## stars = 각성 ★ (SSS 다음, 기획서 8-4), set = 신화 세트 id (jade…, 기획서 6-2). 옛 저장에는 없을 수 있어 .get으로 읽음
+## opts = 추가 옵션 [{id, value}], unique = 고유 효과 id (EquipOptions, 기획서 2-1)
 ## 신화 세트 조각: profile.shards = {jade: n, …}
 ## 경험치팩: profile.packs = {char_S, char_M, char_L, equip_S, equip_M, equip_L}
 
@@ -107,7 +108,8 @@ static func add_item(kind: String, grade: String, element: String = "", set_id: 
 	if kind == "ring" and element == "":
 		element = tuning()["ring"]["elements"].pick_random()
 	var it: Dictionary = {"uid": _uid(), "kind": kind, "grade": grade, "stars": 0, "enh": 0, "enh_exp": 0, "fusion": 0.0,
-			"element": element, "set": set_id, "owner": 0}
+			"element": element, "set": set_id, "owner": 0, "opts": []}
+	EquipOptions.fill(it)
 	profile()["items"].append(it)
 	return it
 
@@ -254,7 +256,8 @@ static func member_build(c: Dictionary) -> Dictionary:
 		var it: Dictionary = equipped(int(c["uid"]), slot)
 		if not it.is_empty():
 			b[slot] = {"kind": it["kind"], "grade": it["grade"], "stars": int(it.get("stars", 0)), "enh": int(it["enh"]),
-					"element": it.get("element", ""), "set": String(it.get("set", ""))}
+					"element": it.get("element", ""), "set": String(it.get("set", "")),
+					"opts": it.get("opts", []), "unique": String(it.get("unique", ""))}
 	return b
 
 

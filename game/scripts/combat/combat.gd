@@ -68,15 +68,21 @@ static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary
 	var phys: float = w_atk + s["str"] * 2.0
 	if class_row.get("class", "") in ["elf", "thief"]:
 		phys += s["dex"] * 2.0
+	# 장비 추가 옵션 (기획서 2-1): 능력치에 바로 붙는 것만 여기서, 나머지는 opts로 넘겨 Player·FloorStage가 씀
+	var ot: Dictionary = EquipOptions.totals(build)
+	var o: Dictionary = ot["sum"]
+	var atk_mult: float = 1.0 + float(o.get("attack_pct", 0)) / 100.0
 	return {
-		"max_hp": roundi(100.0 + s["con"] * 12.0 + level * 8.0 + hp_bonus),
-		"max_mp": roundi(50.0 + (s["int"] + s["wis"]) * 5.0),
-		"phys_attack": phys,
-		"magic_attack": w_mag + s["int"] * 2.5,
-		"holy_attack": w_mag + s["wis"] * 2.0,
-		"crit_rate": 0.05 + s["dex"] * 0.003,
-		"defense": def,
+		"max_hp": roundi((100.0 + s["con"] * 12.0 + level * 8.0 + hp_bonus) * (1.0 + float(o.get("hp_pct", 0)) / 100.0)),
+		"max_mp": roundi((50.0 + (s["int"] + s["wis"]) * 5.0) * (1.0 + float(o.get("mp_pct", 0)) / 100.0)),
+		"phys_attack": phys * atk_mult,
+		"magic_attack": (w_mag + s["int"] * 2.5) * atk_mult,
+		"holy_attack": (w_mag + s["wis"] * 2.0) * atk_mult,
+		"crit_rate": 0.05 + s["dex"] * 0.003 + float(o.get("crit_rate", 0)) / 100.0,
+		"defense": def * (1.0 + float(o.get("def_pct", 0)) / 100.0),
 		"ring_element": ring_element,
+		"opts": o,
+		"uniques": ot["unique"],
 	}
 
 

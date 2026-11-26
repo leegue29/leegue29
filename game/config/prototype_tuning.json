@@ -5,6 +5,19 @@
     "difficulties": [2],
     "cost": [10000, 15000, 20000, 25000, 30000]
   },
+  "equip_options": {
+    "_설명": "장비 추가 옵션 (기획서 2-1). 개수는 data/grades.csv equip_options, 종류·범위는 기획서에 없어 임시값. pools[부위][id] = [최소, 최대] % (장비가 생길 때 겹치지 않게 뽑음). unique = 전설·신화 부위 고유 효과: execute = 대상 HP threshold 이하면 피해 +value%, last_stand = 층마다 한 번 쓰러질 피해를 HP 1로 버팀(invuln초 무적), ult_start = 층 시작 때 필살기 게이지 value",
+    "pools": {
+      "weapon": {"attack_pct": [3, 8], "crit_rate": [2, 5], "skill_dmg": [4, 10], "boss_dmg": [4, 10], "ult_gain": [5, 12]},
+      "armor": {"hp_pct": [4, 10], "def_pct": [5, 12], "dmg_taken": [2, 6], "poise": [10, 25], "mp_regen": [5, 15]},
+      "ring": {"hp_pct": [3, 8], "attack_pct": [2, 6], "elem_dmg": [5, 12], "cooldown": [2, 6], "mp_pct": [5, 12]}
+    },
+    "unique": {
+      "weapon": {"id": "execute", "threshold": 0.3, "value": 20},
+      "armor": {"id": "last_stand", "invuln": 1.0},
+      "ring": {"id": "ult_start", "value": 30}
+    }
+  },
   "mythic": {
     "_설명": "신화 세트 (기획서 6-2). 드래곤 재도전에서 조각(개수는 data/difficulty_combat.csv mythic_set_pieces), shard_cost개로 자기 직업용 1부위(craft_grade). 2세트 = 그 드래곤 속성 저항 resist_2set, 3세트 = on_hit (공격이 맞으면 chance 확률로 상태이상 stacks, 단 대상이 이미 stack_cap 이상이면 안 쌓고, 한 캐릭터가 cooldown초에 한 번만). 7-17 측정: 상한·간격이 없으면 독 5중첩이 계속 유지돼 보스전이 절반으로 짧아짐 → 독은 1중첩까지, 빙결은 얼어붙기(10) 전 6까지. 60층 이후 세트의 3세트 효과는 그 섹터를 만들 때 넣음. chance는 임시값",
     "shard_cost": 30,
