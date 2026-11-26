@@ -144,8 +144,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	var hurt: Array = _cfg["hurtbox"]
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = load("res://assets/characters/%s/%s_frames.tres" % [char_id, char_id])
-	Player.tune_frames(_sprite.sprite_frames)
+	_sprite.sprite_frames = Player.frames_for(char_id)
 	_sprite.offset = _foot_offset("characters/%s/base" % char_id)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_sprite.frame_changed.connect(_on_frame_changed)
@@ -880,6 +879,38 @@ func _play(anim: String) -> void:
 
 
 ## 동작별 초당 프레임을 조절값대로 (같은 SpriteFrames를 여러 캐릭터가 같이 쓰므로 한 번만)
+## 캐릭터 동작 그림 (한 번 읽으면 보관 — 층마다 다시 읽으면 5명에 약 0.18초 멈춤)
+static var _frames_cache: Dictionary = {}
+static var _frames_loading: Dictionary = {}   # 로비에서 뒤로 불러오는 중인 캐릭터
+
+
+static func _frames_path(id: String) -> String:
+	return "res://assets/characters/%s/%s_frames.tres" % [id, id]
+
+
+## 로비에서 출진 명단의 동작 그림을 뒤에서(스레드) 미리 불러 둠
+static func warm_frames(ids: Array) -> void:
+	for id: Variant in ids:
+		var s: String = String(id)
+		if _frames_cache.has(s) or _frames_loading.has(s) or not ResourceLoader.exists(_frames_path(s)):
+			continue
+		if ResourceLoader.load_threaded_request(_frames_path(s)) == OK:
+			_frames_loading[s] = true
+
+
+static func frames_for(id: String) -> SpriteFrames:
+	if not _frames_cache.has(id):
+		var f: SpriteFrames
+		if _frames_loading.has(id):
+			_frames_loading.erase(id)
+			f = ResourceLoader.load_threaded_get(_frames_path(id)) as SpriteFrames
+		else:
+			f = load(_frames_path(id))
+		Player.tune_frames(f)
+		_frames_cache[id] = f
+	return _frames_cache[id]
+
+
 static func tune_frames(frames: SpriteFrames) -> void:
 	if frames == null or frames.has_meta("anim_tuned"):
 		return

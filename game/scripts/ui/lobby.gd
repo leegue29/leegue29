@@ -6,6 +6,7 @@ extends Control
 ## - 상점: 진열 6칸, 랜덤 1회·10연 (3-3), 금화만
 ## 저장: 합성·구매 직후, 명단을 바꾼 뒤, 로비로 돌아올 때 자동 (9-6)
 
+const FLOOR_SCENE: String = "res://scenes/stages/floor.tscn"
 const TABS: Array[String] = ["sortie", "chars", "fusion", "shop", "system"]
 
 var _tab: String = "sortie"
@@ -36,6 +37,11 @@ func _ready() -> void:
 	GameState.in_battle = false
 	Engine.time_scale = 1.0
 	AudioBus.music("lobby")
+	# 출진할 때 1초쯤 멈추지 않게 전투 화면과 명단 캐릭터 그림을 뒤에서 미리 불러 둠
+	if ResourceLoader.load_threaded_get_status(FLOOR_SCENE) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(FLOOR_SCENE)
+	Player.warm_frames(GameState.profile["roster"].map(func(uid: Variant) -> String:
+		return String(Collection.char_by_uid(int(uid)).get("id", ""))))
 	var bg: ColorRect = ColorRect.new()
 	bg.color = UiKit.BG
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -403,7 +409,10 @@ func _start() -> void:
 			"pick": GameState.profile["settings"].get("pick", "character"), "results": []}
 	GameState.current_floor = _floor
 	_save()
-	get_tree().change_scene_to_file("res://scenes/stages/floor.tscn")
+	if ResourceLoader.load_threaded_get_status(FLOOR_SCENE) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(FLOOR_SCENE) as PackedScene)
+	else:
+		get_tree().change_scene_to_file(FLOOR_SCENE)
 
 
 func _open_roster_picker(slot: int) -> void:

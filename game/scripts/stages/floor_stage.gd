@@ -1300,8 +1300,9 @@ func add_shake(amount: float) -> void:
 func _hitstop(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	Engine.time_scale = 0.05
-	_hitstop_left = maxf(_hitstop_left, seconds)
+	# 완전히 멈추면 툭툭 끊겨 보여서, 아주 느리게(tuning feel.hitstop_scale) + 길이 배율(hitstop_mult)
+	Engine.time_scale = _base_time_scale * float(_feel.get("hitstop_scale", 0.05))
+	_hitstop_left = maxf(_hitstop_left, seconds * float(_feel.get("hitstop_mult", 1.0)))
 
 
 # ---------------------------------------------------------------- 풀에서 꺼내 쓰는 것들

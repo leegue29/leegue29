@@ -7,12 +7,21 @@ const LAYERS: Array[String] = ["1sky", "2far", "3near", "4ground"]
 const SCROLL: Array[float] = [0.1, 0.35, 0.65, 1.0]
 const EDGE_EXTEND: float = 80.0   # 위·아래로 늘일 높이 (16:10은 20씩이면 충분, 더 높은 화면 대비)
 
+## 마지막 챕터 배경 그림 보관 (같은 챕터 층을 이어 갈 때 다시 읽지 않게)
+static var _cache_chapter: String = ""
+static var _cache: Array = []
+
 
 func build(chapter: String) -> void:
 	for child: Node in get_children():
 		child.queue_free()   # 층에 들어갈 때만 부름 (전투 중 아님)
+	if chapter != _cache_chapter:
+		_cache = []
+		for layer: String in LAYERS:
+			_cache.append(load("res://assets/backgrounds/%s/%s.png" % [chapter, layer]))
+		_cache_chapter = chapter
 	for i: int in LAYERS.size():
-		var tex: Texture2D = load("res://assets/backgrounds/%s/%s.png" % [chapter, LAYERS[i]])
+		var tex: Texture2D = _cache[i]
 		if tex == null:
 			push_error("[StageBackground] 배경 없음: %s/%s" % [chapter, LAYERS[i]])
 			continue

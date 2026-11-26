@@ -5,11 +5,13 @@ extends Node
 ##   같은 소리는 gap초 안에 다시 울리지 않고, 음높이를 조금씩 흔들어 반복이 덜 거슬리게 함.
 ## - 음악: 플레이어 2개로 서로 엇갈려 줄였다 키움(크로스페이드). 끝과 처음이 이어지게 반복.
 ## 버스: 효과음 SFX, 음악 Music (볼륨은 설정 화면, GameSettings).
-## 지금 소리 파일은 임시 합성(tools/make_placeholder_audio.py).
+## - 모든 소리 파일은 시작할 때 뒤에서(스레드) 미리 불러 둠. 전투 중 처음 울리는 소리를 그때 불러오면
+##   한 번에 7~28ms씩 화면이 멈췄음(전투 끊김 원인).
 
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _streams: Dictionary = {}     # 경로 -> AudioStream
+var _loading: Dictionary = {}     # 뒤에서 불러오는 중인 경로 -> true
 var _last_play: Dictionary = {}   # 소리 이름 -> 마지막으로 울린 시각
 var _music_players: Array[AudioStreamPlayer] = []
 var _music_on: int = 0
@@ -32,7 +34,22 @@ func _ready() -> void:
 		m.volume_db = -80.0
 		add_child(m)
 		_music_players.append(m)
+	_preload_all(cfg)
 	print("[AudioBus] 준비됨 (효과음 %d개 소리 칸, 음악 %d곡)" % [_sfx_players.size(), cfg.get("music", {}).size()])
+
+
+## 효과음·음악 파일을 모두 뒤에서 불러오기 시작 (끝나기 전에 울리면 그 소리만 기다림)
+func _preload_all(cfg: Dictionary) -> void:
+	var paths: Array = []
+	for e: Variant in cfg.get("sfx", {}).values():
+		paths.append(String((e as Dictionary).get("file", "")))
+	for path: Variant in cfg.get("music", {}).values():
+		paths.append(String(path))
+	for path: String in paths:
+		if path == "" or _loading.has(path) or _streams.has(path) or not ResourceLoader.exists(path):
+			continue
+		if ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
+			_loading[path] = true
 
 
 func _cfg() -> Dictionary:
@@ -41,7 +58,11 @@ func _cfg() -> Dictionary:
 
 func _stream(path: String) -> AudioStream:
 	if not _streams.has(path):
-		_streams[path] = load(path) if ResourceLoader.exists(path) else null
+		if _loading.has(path):
+			_loading.erase(path)
+			_streams[path] = ResourceLoader.load_threaded_get(path) as AudioStream
+		else:
+			_streams[path] = load(path) if ResourceLoader.exists(path) else null
 		if _streams[path] == null:
 			push_warning("[AudioBus] 소리 파일 없음: %s" % path)
 	return _streams[path]
