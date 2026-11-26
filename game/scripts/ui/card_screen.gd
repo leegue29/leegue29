@@ -1,7 +1,7 @@
 class_name CardScreen
 extends CanvasLayer
 ## 층 클리어 카드 보상 화면 (기획서 3-1) + 다음 행동 메뉴.
-## show_cards(): 카드 3장 중 picks장 고르기 → finished(picked)
+## show_cards(): 뒤집어 놓은 카드 3장 중 picks장 고르기 → 고른 카드만 뒤집혀 내용이 보이고 잠깐 뒤 finished(picked)
 ## show_menu(): 다음 층 / 다시 하기 / 로비 → menu_chosen(choice)
 
 signal finished(picked: Array)
@@ -13,6 +13,8 @@ var _picks: int = 1
 var _picked: Array = []
 var _buttons: Array[Button] = []
 var _info: Label
+var _locked: bool = false   # 다 고른 뒤 결과를 보여 주는 동안 더 못 누름
+const REVEAL_WAIT: float = 0.9   # 마지막 카드를 뒤집고 넘어가기까지 (초)
 
 
 func _ready() -> void:
@@ -40,6 +42,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	_picks = picks
 	_picked = []
 	_buttons = []
+	_locked = false
 	var v: VBoxContainer = UiKit.vbox(6)
 	v.position = Vector2(110, 40)
 	v.custom_minimum_size = Vector2(420, 0)
@@ -63,7 +66,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(h)
 	for i: int in cards.size():
-		var b: Button = UiKit.card_button(cards[i], _on_card.bind(i))
+		var b: Button = UiKit.card_button(cards[i], _on_card.bind(i), Vector2(110, 120), true)
 		h.add_child(b)
 		_buttons.append(b)
 	_info = UiKit.label("", 8, UiKit.DIM)
@@ -90,23 +93,32 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 				var k: int = remaining[CardRewards.auto_pick(options, order)]
 				remaining.erase(k)
 				_picked.append(_cards[k])
-			_done())
+				UiKit.flip_card(_buttons[k])
+			_finish_after(minf(wait, REVEAL_WAIT)))
 
 
 func _on_card(i: int) -> void:
-	if _buttons[i].disabled:
+	if _buttons[i].disabled or _locked:
 		return
 	_picked.append(_cards[i])
 	_buttons[i].disabled = true
+	UiKit.flip_card(_buttons[i])   # 고른 카드만 뒤집힘
 	AudioBus.sfx("gold" if _cards[i].get("type", "") == "gold" else "card_pick")
 	if _picked.size() >= _picks:
-		_done()
+		_finish_after(REVEAL_WAIT)
 	else:
 		_info.text = tr("CARD_PICK_MORE") % (_picks - _picked.size())
 		for b: Button in _buttons:
 			if not b.disabled:
 				b.grab_focus()
 				break
+
+
+## 다 골랐으면 뒤집힌 카드를 잠깐 보여 주고 넘어감 (히트스톱·배속과 상관없이)
+func _finish_after(seconds: float) -> void:
+	_locked = true
+	_info.text = ""
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(_done)
 
 
 func _done() -> void:

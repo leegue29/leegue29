@@ -188,8 +188,8 @@ static func card_widget(card: Dictionary) -> VBoxContainer:
 	return v
 
 
-## 등급 색 테두리 버튼 안에 카드 넣기
-static func card_button(card: Dictionary, on_press: Callable, size: Vector2 = Vector2(110, 120)) -> Button:
+## 등급 색 테두리 버튼 안에 카드 넣기. face_down이면 뒷면(CardBack)으로 깔고, flip_card()로 뒤집음
+static func card_button(card: Dictionary, on_press: Callable, size: Vector2 = Vector2(110, 120), face_down: bool = false) -> Button:
 	var b: Button = button("", on_press, size)
 	var col: Color = Grades.color(card.get("grade", "C")) if card["type"] in ["character", "equip"] else BORDER
 	b.add_theme_stylebox_override("normal", box(PANEL, col, 2))
@@ -202,7 +202,35 @@ static func card_button(card: Dictionary, on_press: Callable, size: Vector2 = Ve
 		if c is Control:
 			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(w)
+	if face_down:
+		var front_style: StyleBoxFlat = box(PANEL, col, 2)
+		var back_style: StyleBoxFlat = box(PANEL, BORDER, 2)
+		b.add_theme_stylebox_override("normal", back_style)
+		b.add_theme_stylebox_override("disabled", back_style)
+		w.visible = false
+		var back: CardBack = CardBack.new()
+		b.add_child(back)
+		b.set_meta("front", w)
+		b.set_meta("back", back)
+		b.set_meta("front_style", front_style)
 	return b
+
+
+## 뒷면 카드를 뒤집어 앞면을 보여 줌 (가로로 접혔다 펴짐, 히트스톱·배속과 상관없이 0.24초)
+static func flip_card(b: Button) -> void:
+	if not b.has_meta("back") or not (b.get_meta("back") as Control).visible:
+		return
+	b.pivot_offset = b.size / 2.0
+	var tw: Tween = b.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(b, "scale:x", 0.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		(b.get_meta("back") as Control).visible = false
+		(b.get_meta("front") as Control).visible = true
+		var st: StyleBoxFlat = b.get_meta("front_style")
+		b.add_theme_stylebox_override("normal", st)
+		b.add_theme_stylebox_override("disabled", st))
+	tw.tween_property(b, "scale:x", 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## 약공격(A) 키도 '고르기'로 씀: 포커스된 버튼을 누름

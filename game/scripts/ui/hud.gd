@@ -7,7 +7,10 @@ extends CanvasLayer
 ## - 위쪽 가운데: 보스 이름·HP·페이즈·그로기 게이지 / 층 제목·이벤트 배너 / 아래쪽: 튜토리얼 힌트
 
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
-const SLOT_W: float = 30.0   # 스킬 칸 너비 (컨트롤러 이름 "LB+RB"가 들어가게)
+const SLOT_W: float = 22.0   # 스킬 칸(아이콘) 한 변
+const SLOT_Y: float = 38.0
+const ICON_DIR: String = "res://assets/ui/skills/"
+const POTION_ICON: String = "res://assets/ui/potion.png"
 
 var _party: Array[Player] = []
 var _leader: Player
@@ -17,7 +20,7 @@ var _ult: Array[ColorRect] = []
 var _guard: Array[ColorRect] = []
 var _name_label: Label
 var _hp_text: Label
-var _slots: Array = []           # [배경, 쿨타임 덮개, 글자]
+var _slots: Array = []           # [배경, 쿨타임 덮개, 키 글자, 아이콘]
 var _party_rows: Array = []      # [이름, HP 채움, 리더 표시]
 var _swap_label: Label
 var _wave_label: Label
@@ -39,7 +42,9 @@ var _banner_time: float = 0.0
 var _hint: Label
 var _hint_time: float = 0.0
 var _run_label: Label
-var _potion_label: Label
+var _potion_label: Label        # 개수 (×3)
+var _potion_key: Label
+var _potion_icon: TextureRect
 
 
 func _ready() -> void:
@@ -50,16 +55,23 @@ func _ready() -> void:
 	_mp = _bar(Vector2(10, 23), 120, 3, Color(0.3, 0.5, 1.0))
 	_ult = _bar(Vector2(10, 28), 120, 3, Color(1.0, 0.8, 0.2))
 	_guard = _bar(Vector2(10, 33), 60, 2, Color(0.7, 0.85, 1.0))
+	# 스킬 칸: 아이콘 위에 쿨타임 덮개, 왼쪽 아래에 작은 키 글자
 	for i: int in SLOT_KEYS.size():
 		var x: float = 10.0 + i * (SLOT_W + 3.0)
-		var bg: ColorRect = _rect(Vector2(x, 40), Vector2(SLOT_W, 14), Color(0.1, 0.08, 0.12, 0.85))
-		var cover: ColorRect = _rect(Vector2(x, 40), Vector2(SLOT_W, 14), Color(0, 0, 0, 0.6))
-		var key: Label = _label(Vector2(x, 41), 7, HORIZONTAL_ALIGNMENT_CENTER)
-		key.size.x = SLOT_W
+		var bg: ColorRect = _rect(Vector2(x - 1, SLOT_Y - 1), Vector2(SLOT_W + 2, SLOT_W + 2), Color(0.1, 0.08, 0.12, 0.85))
+		var icon: TextureRect = _icon(Vector2(x, SLOT_Y))
+		var cover: ColorRect = _rect(Vector2(x, SLOT_Y), Vector2(SLOT_W, SLOT_W), Color(0, 0, 0, 0.6))
+		var key: Label = _key_label(Vector2(x, SLOT_Y))
 		key.text = _key_name(SLOT_KEYS[i])
-		_slots.append([bg, cover, key])
-	_potion_label = _label(Vector2(10.0 + SLOT_KEYS.size() * (SLOT_W + 3.0), 43), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_wave_label = _label(Vector2(10, 58), 7, HORIZONTAL_ALIGNMENT_LEFT)
+		_slots.append([bg, cover, key, icon])
+	# 포션: 아이콘 + 왼쪽 아래 키 + 오른쪽 아래 개수
+	var px: float = 10.0 + SLOT_KEYS.size() * (SLOT_W + 3.0) + 4.0
+	_potion_icon = _icon(Vector2(px, SLOT_Y))
+	if ResourceLoader.exists(POTION_ICON):
+		_potion_icon.texture = load(POTION_ICON)
+	_potion_key = _key_label(Vector2(px, SLOT_Y))
+	_potion_label = _label(Vector2(px + SLOT_W - 1, SLOT_Y + SLOT_W - 13), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_wave_label = _label(Vector2(10, 64), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_swap_label = _label(Vector2(560, 4), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label = _label(Vector2(540, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label.text = tr("UI_GO")
@@ -70,7 +82,7 @@ func _ready() -> void:
 	_sub_label.size.x = 640
 	_skill_label = _label(Vector2(0, 96), 12, HORIZONTAL_ALIGNMENT_CENTER)
 	_skill_label.size.x = 640
-	_floor_label = _label(Vector2(10, 71), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_floor_label = _label(Vector2(10, 77), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_boss_name = _label(Vector2(170, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_name.size.x = 300
 	_boss_hp = _bar(Vector2(180, 18), 280, 6, Color(0.8, 0.15, 0.25))
@@ -117,6 +129,24 @@ func _set_bar(bar: Array[ColorRect], ratio: float) -> void:
 	bar[1].size.x = roundf(float(bar[1].get_meta("full")) * clampf(ratio, 0.0, 1.0))
 
 
+func _icon(pos: Vector2) -> TextureRect:
+	var t: TextureRect = TextureRect.new()
+	t.position = pos
+	t.size = Vector2(SLOT_W, SLOT_W)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # 아이콘은 크게 그려 줄인 것이라 부드럽게
+	add_child(t)
+	return t
+
+
+## 칸 왼쪽 아래에 붙는 작은 키 글자
+func _key_label(slot_pos: Vector2) -> Label:
+	var l: Label = _label(slot_pos + Vector2(0, SLOT_W - 12), 6, HORIZONTAL_ALIGNMENT_LEFT)
+	l.label_settings.outline_size = 2
+	return l
+
+
 func _label(pos: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
 	var l: Label = Label.new()
 	l.position = pos
@@ -145,6 +175,9 @@ func bind_party(members: Array[Player]) -> void:
 func set_leader(p: Player) -> void:
 	_leader = p
 	if p != null:
+		for i: int in SLOT_KEYS.size():
+			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
+			(_slots[i][3] as TextureRect).texture = load(path) if path != "" and ResourceLoader.exists(path) else null
 		_name_label.text = "%s  Lv%d" % [tr("CLASS_" + p.class_id.to_upper()), p.level]
 
 
@@ -161,7 +194,9 @@ var _potions: int = 0
 
 func set_potions(n: int) -> void:
 	_potions = n
-	_potion_label.text = tr("UI_POTION") % [_key_name("potion"), n]
+	_potion_key.text = _key_name("potion")
+	_potion_label.text = "×%d" % n
+	_potion_icon.modulate = Color(1, 1, 1) if n > 0 else Color(0.4, 0.4, 0.4)
 	_potion_label.modulate = Color(1, 1, 1) if n > 0 else Color(0.5, 0.5, 0.5)
 
 
@@ -262,16 +297,16 @@ func _process(delta: float) -> void:
 			var slot: String = SLOT_KEYS[i]
 			var cover: ColorRect = _slots[i][1]
 			if not p.skills.has(slot):
-				cover.size.y = 14
+				cover.size.y = SLOT_W
 				cover.color = Color(0, 0, 0, 0.8)
 			elif slot == "ultimate":
 				cover.color = Color(0, 0, 0, 0.6)
-				cover.size.y = roundf(14.0 * (1.0 - p.ult / 100.0))
+				cover.size.y = roundf(SLOT_W * (1.0 - p.ult / 100.0))
 			else:
 				var cd_total: float = DataDB.parse_number_at(p.skills[slot].get("cooldown", ""), 0, 1.0)
 				var left: float = float(p.cooldowns.get(slot, 0.0))
 				cover.color = Color(0.1, 0.1, 0.4, 0.7) if p.mp < float(p.skills[slot].get("mp", 0)) and left <= 0.0 else Color(0, 0, 0, 0.6)
-				cover.size.y = 14.0 if (p.mp < float(p.skills[slot].get("mp", 0)) and left <= 0.0) else roundf(14.0 * left / maxf(cd_total, 0.01))
+				cover.size.y = SLOT_W if (p.mp < float(p.skills[slot].get("mp", 0)) and left <= 0.0) else roundf(SLOT_W * left / maxf(cd_total, 0.01))
 	for i: int in _party_rows.size():
 		var m: Player = _party[i]
 		_set_bar(_party_rows[i][1], float(m.hp) / float(m.max_hp))
