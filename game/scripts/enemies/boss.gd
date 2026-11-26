@@ -85,7 +85,7 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	for pc: Dictionary in _bcfg.get("parts", []):
 		var php: float = float(max_hp) * float(pc.get("hp_ratio", 0.1))
 		parts.append({"id": String(pc["id"]), "rule": String(pc.get("rule", "back")), "hp": php, "max_hp": php,
-				"seals": String(pc.get("seals", "")), "broken": false})
+				"seals": String(pc.get("seals", "")), "broken": false, "skill_mult": float(pc.get("skill_mult", 1.0))})
 	groggy_max = float(_bcfg.get("groggy", 300))
 
 	# 속성·약점: 정예는 원본 몬, 나머지는 보스 표
@@ -489,20 +489,30 @@ func _on_dot(amount: int, _kind: String) -> void:
 
 
 ## 부위에 피해 쌓기: back = 등 뒤에서 친 공격, air = 점프 공격(공중)이나 스킬
+## 스킬로 깎는 양은 부위의 skill_mult배 (7-19: 날개가 스킬만으로 싸움 시작 10초 만에 부서져서 0.4).
+## 한 공격은 한 부위만 깎음: 맞는 부위가 여럿이면 가장 많이 깎이는 쪽 (등 뒤 스킬은 날개 40%보다 꼬리 100%)
 func _damage_parts(hit: Dictionary, dmg: int) -> void:
 	var attacker: BeltActor = hit.get("attacker", null) as BeltActor
 	if attacker == null or parts.is_empty() or is_dead:
 		return
 	var behind: bool = (attacker.position.x - position.x) * float(facing) < 0.0
 	var air: bool = attacker.z > 4.0 or String(hit.get("skill", "")) != ""
+	var by_skill: bool = String(hit.get("skill", "")) != "" and attacker.z <= 4.0
+	var best: Dictionary = {}
+	var best_rate: float = 0.0
 	for pt: Dictionary in parts:
 		if pt["broken"]:
 			continue
 		if (pt["rule"] == "back" and behind) or (pt["rule"] == "air" and air):
-			pt["hp"] = float(pt["hp"]) - float(dmg)
-			if float(pt["hp"]) <= 0.0:
-				_break_part(pt)
-			return   # 한 번에 한 부위만
+			var rate: float = float(pt.get("skill_mult", 1.0)) if by_skill and pt["rule"] == "air" else 1.0
+			if rate > best_rate:
+				best = pt
+				best_rate = rate
+	if best.is_empty():
+		return
+	best["hp"] = float(best["hp"]) - float(dmg) * best_rate
+	if float(best["hp"]) <= 0.0:
+		_break_part(best)
 
 
 func _break_part(pt: Dictionary) -> void:
@@ -517,7 +527,7 @@ func _break_part(pt: Dictionary) -> void:
 	stage.spawn_fx({"kind": "burst", "pos": position + Vector2(0, -50), "radius": 50.0, "color": Color(1, 0.9, 0.5), "life": 0.5})
 	stage.add_shake(5.0)
 	stage.on_part_broken(self, pt)
-	print("[Boss] 부위 파괴: %s → %s 봉인" % [pt["id"], pt["seals"]])
+	print("[Boss] 부위 파괴: %s → %s 봉인 (%.0f초, HP %d%%)" % [pt["id"], pt["seals"], _fight_time, roundi(100.0 * float(hp) / float(max_hp))])
 
 
 func parts_text() -> String:

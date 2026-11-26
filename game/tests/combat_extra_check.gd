@@ -152,6 +152,20 @@ func _parts() -> void:
 	b.invulnerable_until = 0.0
 	st.deal_hit(p, b, {"coef": 3.0})
 	_ok(float(b.parts[0]["hp"]) == front_hp, "앞에서 땅에 선 채 치면 날개는 안 깎임")
+	# 7-19: 스킬은 날개를 skill_mult만큼만, 점프 공격은 다 깎음
+	var hp0: float = float(b.hp)
+	b.invulnerable_until = 0.0
+	st.deal_hit(p, b, {"coef": 3.0, "skill": "test"})
+	var by_skill: float = front_hp - float(b.parts[0]["hp"])
+	var dealt: float = hp0 - float(b.hp)
+	_ok(is_equal_approx(by_skill, dealt * float(b.parts[0]["skill_mult"])), "스킬은 날개를 %.0f%%만 깎음 (%.0f/%.0f)" % [float(b.parts[0]["skill_mult"]) * 100.0, by_skill, dealt])
+	var wing_hp: float = float(b.parts[0]["hp"])
+	p.z = 20.0
+	hp0 = float(b.hp)
+	b.invulnerable_until = 0.0
+	st.deal_hit(p, b, {"coef": 3.0})
+	_ok(is_equal_approx(wing_hp - float(b.parts[0]["hp"]), hp0 - float(b.hp)), "점프 공격은 날개를 다 깎음")
+	p.z = 0.0
 	hits = 0
 	while not b.parts[0]["broken"] and hits < 400:
 		b.invulnerable_until = 0.0

@@ -1779,7 +1779,7 @@
     "tick": 0.5
   },
   "bosses": {
-    "_parts": "부위 파괴 (기획서 6-1: 드래곤 하위 보스 1곳, 드래곤 날개·꼬리). rule: back = 등 뒤에서 친 공격, air = 점프 공격·스킬. 부위 HP = 최대 HP × hp_ratio, 부수면 seals 패턴이 봉인되고 그로기가 쌓임. 수치·봉인 패턴은 임시값",
+    "_parts": "부위 파괴 (기획서 6-1: 드래곤 하위 보스 1곳, 드래곤 날개·꼬리). rule: back = 등 뒤에서 친 공격, air = 점프 공격·스킬. 부위 HP = 최대 HP × hp_ratio, 부수면 seals 패턴이 봉인되고 그로기가 쌓임. skill_mult = 스킬로 깎는 비율(없으면 1). 7-19 측정: 날개가 스킬만으로 싸움 시작 10여 초(HP 85%)에 매번 부서져 0.4 (한 공격이 여러 부위에 맞으면 가장 많이 깎이는 부위로). 수치·봉인 패턴은 임시값",
     "_설명": "보스 (기획서 6-1~6-5). HP 배율·페이즈 수·예고 시간·그로기·광폭화는 data/boss_common_rules.csv. 여기는 그림·크기·패턴. 패턴 kind: combo(앞 연타), charge(돌진), summon(소환), breath(앞쪽 지속 피해), circle(주변 강타), hazard(바닥 장판), volley(투사체 부채꼴), dive(날아올라 내려찍기). 패턴 공통 옵션: status(맞으면 상태이상), cooldown(다시 쓰기까지 초), if_flag([저장 플래그 이름, 값] — 그 선택을 했을 때만 씀, 예: 33층에서 영주를 믿었으면 39층에 영주 합류). regen은 보스용 재생(원본 몬의 재생 대신 씀).",
     "queen_spider": {
       "floor": 5,
@@ -2044,7 +2044,7 @@
     "green_dragon": {
       "floor": 20,
       "category": "dragon",
-      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "hazard"}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
+      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "hazard", "skill_mult": 0.4}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
       "texture": "res://assets/bosses/boss_green_dragon.png",
       "hurtbox": [
         150,
@@ -2478,7 +2478,7 @@
     "silver_dragon": {
       "floor": 40,
       "category": "dragon",
-      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "dive"}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
+      "parts": [{"id": "wing", "rule": "air", "hp_ratio": 0.07, "seals": "dive", "skill_mult": 0.4}, {"id": "tail", "rule": "back", "hp_ratio": 0.07, "seals": "circle"}],
       "texture": "res://assets/bosses/boss_silver_dragon.png",
       "hurtbox": [
         150,
