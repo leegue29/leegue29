@@ -545,3 +545,25 @@ OPT_MP_PCT,MP +%d%%,MP +%d%%,MP +%d%%
 OPT_UNIQUE_EXECUTE,고유: 빈사 적 피해 +%d%%,Unique: +%d%% damage to weakened foes,专属：对濒死敌人伤害 +%d%%
 OPT_UNIQUE_LAST_STAND,고유: 층마다 한 번 쓰러지지 않고 버팀,Unique: survive a fatal hit once per floor,专属：每层一次免于倒下
 OPT_UNIQUE_ULT_START,고유: 필살기 게이지 %d로 시작,Unique: start with %d ultimate gauge,专属：开局必杀槽 %d
+ACH_TITLE,업적 %d/%d,Achievements %d/%d,成就 %d/%d
+ACH_UNLOCKED,업적 달성: %s,Achievement unlocked: %s,达成成就：%s
+ACH_DRAGON_GREEN,독안개의 끝,End of the Toxic Mist,毒雾的尽头
+ACH_DRAGON_GREEN_DESC,20층 그린 드래곤을 쓰러뜨리기,Defeat the Green Dragon on Floor 20,击败第20层的绿龙
+ACH_DRAGON_SILVER,얼어붙은 왕좌,The Frozen Throne,冰封王座
+ACH_DRAGON_SILVER_DESC,40층 실버 드래곤을 쓰러뜨리기,Defeat the Silver Dragon on Floor 40,击败第40层的银龙
+ACH_FIRST_FUSION,첫 합성,First Fusion,首次合成
+ACH_FIRST_FUSION_DESC,캐릭터나 장비를 처음으로 합성하기,Fuse a character or item for the first time,首次合成角色或装备
+ACH_FIRST_SSS,전설 너머,Beyond Legend,超越传说
+ACH_FIRST_SSS_DESC,SSS 등급 캐릭터 얻기,Obtain an SSS-grade character,获得SSS级角色
+ACH_FIRST_AWAKEN,각성,Awakening,觉醒
+ACH_FIRST_AWAKEN_DESC,캐릭터나 장비를 처음으로 각성(★)하기,Awaken (★) a character or item for the first time,首次觉醒（★）角色或装备
+ACH_PARTY_OF_FIVE,다섯 영웅,Party of Five,五人小队
+ACH_PARTY_OF_FIVE_DESC,5명 파티로 출진하기,Set out with a full party of five,以五人队伍出征
+ACH_COLLECT_ALL,모두 모였다,All Together,全员集结
+ACH_COLLECT_ALL_DESC,직업 캐릭터 6명과 하위 캐릭터 6명 모두 모으기,Collect all 6 main and 6 support characters,集齐6名职业角色和6名辅助角色
+ACH_CLEAR40_EASY,설원 정복 (쉬움),Snowfield Conquered (Easy),征服雪原（简单）
+ACH_CLEAR40_EASY_DESC,쉬움에서 40층 클리어,Clear Floor 40 on Easy,在简单难度通关第40层
+ACH_CLEAR40_NORMAL,설원 정복 (보통),Snowfield Conquered (Normal),征服雪原（普通）
+ACH_CLEAR40_NORMAL_DESC,보통에서 40층 클리어,Clear Floor 40 on Normal,在普通难度通关第40层
+ACH_CLEAR40_HARD,설원 정복 (어려움),Snowfield Conquered (Hard),征服雪原（困难）
+ACH_CLEAR40_HARD_DESC,어려움에서 40층 클리어,Clear Floor 40 on Hard,在困难难度通关第40层

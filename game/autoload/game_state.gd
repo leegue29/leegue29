@@ -116,4 +116,5 @@ func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	if first:
 		Shop.on_floor_first_clear(floor_num)
 	var unlocked: bool = DifficultyRules.on_floor_cleared(floor_num)
+	Achievements.on_floor_cleared(floor_num)
 	return {"first": first, "exp": exp, "levels": levels, "hard_unlocked": unlocked}

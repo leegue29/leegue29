@@ -5,6 +5,21 @@
     "difficulties": [2],
     "cost": [10000, 15000, 20000, 25000, 30000]
   },
+  "achievements": {
+    "_설명": "업적 (기획서 9-8). 앞서 해보기는 40층까지의 업적만. kind: boss_kill(match boss), floor_clear(match floor·difficulty 0 쉬움·1 보통·2 어려움), fusion, awaken, char_grade(match grade), sortie(match members), collect(match kinds = 보유 캐릭터 종류 수). '난이도별 120층'은 지금 마지막 층인 40층으로. 이름·설명은 번역 키 ACH_<ID>, ACH_<ID>_DESC",
+    "list": [
+      {"id": "dragon_green", "kind": "boss_kill", "match": {"boss": "green_dragon"}},
+      {"id": "dragon_silver", "kind": "boss_kill", "match": {"boss": "silver_dragon"}},
+      {"id": "first_fusion", "kind": "fusion"},
+      {"id": "first_sss", "kind": "char_grade", "match": {"grade": "SSS"}},
+      {"id": "first_awaken", "kind": "awaken"},
+      {"id": "party_of_five", "kind": "sortie", "match": {"members": 5}},
+      {"id": "collect_all", "kind": "collect", "match": {"kinds": 12}},
+      {"id": "clear40_easy", "kind": "floor_clear", "match": {"floor": 40, "difficulty": 0}},
+      {"id": "clear40_normal", "kind": "floor_clear", "match": {"floor": 40, "difficulty": 1}},
+      {"id": "clear40_hard", "kind": "floor_clear", "match": {"floor": 40, "difficulty": 2}}
+    ]
+  },
   "equip_options": {
     "_설명": "장비 추가 옵션 (기획서 2-1). 개수는 data/grades.csv equip_options, 종류·범위는 기획서에 없어 임시값. pools[부위][id] = [최소, 최대] % (장비가 생길 때 겹치지 않게 뽑음). unique = 전설·신화 부위 고유 효과: execute = 대상 HP threshold 이하면 피해 +value%, last_stand = 층마다 한 번 쓰러질 피해를 HP 1로 버팀(invuln초 무적), ult_start = 층 시작 때 필살기 게이지 value",
     "pools": {

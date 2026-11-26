@@ -90,6 +90,7 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 				EquipOptions.fill(target)   # 등급이 오르면 모자란 추가 옵션·고유 효과를 붙임
 		target["fusion"] = 0.0
 		up = true
+	Achievements.on_fusion(target, is_char, star_up)
 	return {"ok": true, "grade_up": up, "star_up": star_up, "reason": ""}
 
 

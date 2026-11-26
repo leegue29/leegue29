@@ -70,6 +70,10 @@ func _ready() -> void:
 		_msg.text = _result_summary()
 		GameState.run["results"] = []
 		GameState.run.erase("stop_reason")
+	# 로비에서 새로 달성한 업적 (합성·용병 등)
+	var got: Array[String] = Achievements.take_pending()
+	if not got.is_empty():
+		_msg.text = tr("ACH_UNLOCKED") % Achievements.title(got[-1])
 	# 3층 대장장이를 구한 뒤 처음 돌아오면 합성 안내 (기획서 5-2: 시작 때 받은 하위 캐릭터로)
 	if GameState.get_flag("tutorial_fusion") == "pending":
 		GameState.set_flag("tutorial_fusion", "done")
@@ -111,6 +115,14 @@ func _refresh() -> void:
 			_build_shop()
 		"system":
 			_build_system()
+
+
+func _process(_delta: float) -> void:
+	# 로비에서 합성 등으로 새로 달성한 업적 알림
+	var got: Array[String] = Achievements.take_pending()
+	if not got.is_empty():
+		_say(tr("ACH_UNLOCKED") % Achievements.title(got[-1]))
+		AudioBus.sfx("level_up")
 
 
 func _say(text: String) -> void:
@@ -931,4 +943,19 @@ func _build_system() -> void:
 		SaveManager.save_current()
 		get_tree().change_scene_to_file("res://scenes/ui/title.tscn"), Vector2(200, 20)))
 	v.add_child(UiKit.label(tr("SYS_SAVE_PATH") % ProjectSettings.globalize_path(SaveManager.save_dir), 7, UiKit.DIM))
+	# 업적 (기획서 9-8, 계정 데이터)
+	v.add_child(UiKit.label(tr("ACH_TITLE") % [Achievements.unlocked_count(), Achievements.list().size()], 9, UiKit.FOCUS))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 1)
+	v.add_child(grid)
+	for a: Dictionary in Achievements.list():
+		var id: String = String(a["id"])
+		var done: bool = Achievements.is_unlocked(id)
+		var row: VBoxContainer = UiKit.vbox(0)
+		row.custom_minimum_size = Vector2(300, 0)
+		row.add_child(UiKit.label(("✓ " if done else "· ") + Achievements.title(id), 8, UiKit.FOCUS if done else UiKit.TEXT))
+		row.add_child(UiKit.label("   " + Achievements.desc(id), 7, UiKit.DIM))
+		grid.add_child(row)
 	b.grab_focus.call_deferred()

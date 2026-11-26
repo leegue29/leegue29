@@ -101,6 +101,7 @@ static func _uid() -> int:
 static func add_char(id: String, grade: String) -> Dictionary:
 	var c: Dictionary = {"uid": _uid(), "id": id, "grade": grade, "stars": 0, "level": 1, "exp": 0, "fusion": 0.0}
 	profile()["chars"].append(c)
+	Achievements.check_collection()   # 12명 모으기·SSS (카드·용병으로 얻었을 때)
 	return c
 
 

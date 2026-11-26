@@ -133,6 +133,7 @@ func _ready() -> void:
 		_actors.add_child(p)
 		p.died.connect(_on_member_died)
 		party.append(p)
+	Achievements.on_sortie(party.size())
 	_set_leader(party[0])
 	_apply_synergy()
 
@@ -552,6 +553,9 @@ func _apply_challenge() -> void:
 
 
 func _process(delta: float) -> void:
+	for id: String in Achievements.take_pending():   # 업적 알림 (기획서 9-8)
+		_hud.show_banner(tr("ACH_UNLOCKED") % Achievements.title(id), 3.0)
+		AudioBus.sfx("level_up")
 	_phase_timer += delta
 	if _hitstop_left > 0.0:
 		_hitstop_left -= delta / maxf(Engine.time_scale, 0.001)
@@ -786,6 +790,7 @@ func _on_monster_died(actor: BeltActor) -> void:
 
 
 func _on_boss_died(_actor: BeltActor) -> void:
+	Achievements.on_boss_killed(boss.boss_id)
 	# 보스가 쓰러지면 남은 소환수도 함께 쓰러짐
 	for n: Node in _monster_pool.active_nodes():
 		var m: Monster = n as Monster
