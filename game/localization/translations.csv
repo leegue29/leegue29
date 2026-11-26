@@ -576,3 +576,45 @@ CART_BROKEN,불타는 수레를 부쉈다!,Smashed the burning cart!,砸毁了�
 TRACE_F8,"찢어진 옷자락과 마을 사람의 짐... 누군가 숲 쪽으로 끌려간 흔적이다.","A torn sleeve and a villager's pack... someone was dragged toward the forest.",撕破的衣角和村民的行囊……有人被拖往森林的痕迹。
 UI_DEMO_TAG,체험판 (1~10층),Demo (Floors 1–10),试玩版（第1～10层）
 DEMO_END,체험판은 여기까지예요! 본편에서 탑의 꼭대기를 향해 계속 올라가세요.,That's the end of the demo! Keep climbing the tower in the full game.,试玩版到此结束！请在正式版中继续攀登高塔。
+STAT_STR,힘,STR,力量
+STAT_DEX,민첩,DEX,敏捷
+STAT_INT,지능,INT,智力
+STAT_WIS,지혜,WIS,智慧
+STAT_CON,체력,CON,体质
+ARMOR_HEAVY,중갑,Heavy armor,重甲
+ARMOR_LIGHT,경갑,Light armor,轻甲
+ARMOR_CLOTH,천옷,Cloth,布衣
+CLASS_INFO_LINE,조작 난이도 %s · 주 능력치 %s · %s,Difficulty %s · Main stat %s · %s,操作难度 %s · 主属性 %s · %s
+CLASS_SKILLS,스킬 (레벨이 오르면 열려요),Skills (unlock as you level up),技能（随等级提升解锁）
+CLASS_TAG_PASSIVE,패시브,Passive,被动
+CLASS_START_HINT,공격·Enter: 이 직업으로 시작    Esc: 뒤로,Attack/Enter: Start with this class    Esc: Back,攻击/Enter：以此职业开始    Esc：返回
+SKILL_DESC_CRESCENT_SLASH,"피해 180%, 적을 끌어모음","180% damage, pulls enemies in","180%伤害，聚拢敌人"
+SKILL_DESC_IRON_RUSH,"돌진해 피해 220%, 경직","Charge for 220% damage, staggers","突进造成220%伤害，硬直"
+SKILL_DESC_WHIRLWIND_STRIKE,"주변에 피해 90% × 5회","90% damage × 5 around you","周围90%伤害 × 5次"
+SKILL_DESC_BLADE_STORM,피해 1200%,1200% damage,1200%伤害
+SKILL_DESC_PARRY_COUNTER,가드에 성공하면 반격 300%,Counter for 300% after a successful guard,格挡成功时反击300%
+SKILL_DESC_LIGHT_JUDGMENT,"피해 200%, 언데드·암흑 ×1.5","200% damage, ×1.5 vs undead/dark","200%伤害，对亡灵·暗黑 ×1.5"
+SKILL_DESC_AEGIS_REFLECT,"타이밍 가드로 150% 반사, 기절","Timed guard reflects 150%, stuns","精准格挡反射150%，眩晕"
+SKILL_DESC_SACRED_AURA,"10초간 아군 방어 +25%, 상태이상 정화","Allies +25% defense for 10s, cleanses ailments","10秒内友军防御+25%，净化异常状态"
+SKILL_DESC_DIVINE_CROSS,"피해 1000%, 일반 언데드 즉사","1000% damage, slays normal undead","1000%伤害，普通亡灵即死"
+SKILL_DESC_HEALING_LIGHT,주변 아군 HP 25% 회복,Heals nearby allies 25% HP,恢复周围友军25%生命
+SKILL_DESC_SWIFT_DANCE,"스텝으로 움직이며 60% × 6회","60% × 6 while stepping","移动中60% × 6次"
+SKILL_DESC_ELEMENTAL_ARROW,"피해 160%, 마비 또는 빙결","160% damage, shock or freeze","160%伤害，麻痹或冰冻"
+SKILL_DESC_WIND_CUTTER,"한 줄을 꿰뚫는 140%","140% piercing line","贯穿一条线140%"
+SKILL_DESC_STARFALL_ARROW,"화면 전체에 피해 900%","900% damage to the whole screen","全屏900%伤害"
+SKILL_DESC_SPIRIT_SUMMON,"10초간 정령이 40%씩 자동 사격","A spirit auto-fires 40% shots for 10s","精灵10秒内自动射击40%"
+SKILL_DESC_EARTH_SHAKER,"피해 200%, 적을 띄움","200% damage, launches enemies","200%伤害，击飞敌人"
+SKILL_DESC_BLAST_CHARGE,"피해 250%, 방어막 파괴, 화상","250% damage, breaks shields, burns","250%伤害，破盾，灼烧"
+SKILL_DESC_STONE_SKIN,"8초간 받는 물리 피해 -40%, 밀림 면역","-40% physical damage taken for 8s, no knockback","8秒内受到物理伤害-40%，免疫击退"
+SKILL_DESC_MOUNTAIN_BREAKER,피해 1300%,1300% damage,1300%伤害
+SKILL_DESC_POWDER_STORM,화약통 8개 투척 (각 80%),Throws 8 powder kegs (80% each),投掷8个火药桶（各80%）
+SKILL_DESC_FIREBALL,"피해 220%, 폭발 범위, 화상","220% damage, explosion, burns","220%伤害，爆炸范围，灼烧"
+SKILL_DESC_CHAIN_LIGHTNING,"피해 150%, 최대 5체 연쇄, 마비","150% damage, chains up to 5, shocks","150%伤害，最多连锁5个，麻痹"
+SKILL_DESC_ICE_NOVA,"주변에 피해 250%, 빙결","250% damage around you, freezes","周围250%伤害，冰冻"
+SKILL_DESC_ARCANE_APOCALYPSE,피해 1100%,1100% damage,1100%伤害
+SKILL_DESC_METEOR,"1초 뒤 떨어지는 운석 600%","Meteor lands after 1s for 600%","1秒后陨石落下600%"
+SKILL_DESC_SHADOW_STEP,"피해 170%, 뒤에서 맞히면 치명타","170% damage, back hits always crit","170%伤害，背后命中必定暴击"
+SKILL_DESC_POISON_FAN,"독침 5발 (각 50%), 중독","5 poison darts (50% each), poisons","5发毒针（各50%），中毒"
+SKILL_DESC_PLUNDER,"피해 120%, 30% 확률로 금화 강탈","120% damage, 30% chance to steal gold","120%伤害，30%几率夺取金币"
+SKILL_DESC_THOUSAND_BLADES,피해 100% × 12회,100% damage × 12,100%伤害 × 12次
+SKILL_DESC_SMOKE_BOMB,적을 5초간 실명,Blinds enemies for 5s,使敌人失明5秒

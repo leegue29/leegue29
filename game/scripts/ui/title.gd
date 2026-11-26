@@ -5,6 +5,7 @@ extends Control
 var _box: VBoxContainer
 var _mode: String = "slots"
 var _slot: int = 1
+var _picker: ClassPicker
 
 
 func _ready() -> void:
@@ -85,37 +86,10 @@ func _pick_slot(d: int) -> void:
 
 func _show_classes() -> void:
 	_mode = "classes"
-	UiKit.clear(_box)
-	_box.position = Vector2(60, 90)
-	_box.add_child(UiKit.label(tr("TITLE_PICK_CLASS"), 10, UiKit.FOCUS))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
-	_box.add_child(grid)
-	var first: Button = null
-	for c: String in Collection.class_ids():
-		var b: Button = UiKit.button("", _new_game.bind(c), Vector2(166, 74))
-		var row: HBoxContainer = UiKit.hbox(4)
-		row.position = Vector2(4, 4)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var icon: TextureRect = UiKit.char_icon(c, 64)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(icon)
-		var info: VBoxContainer = UiKit.vbox(1)
-		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		info.add_child(UiKit.label(Collection.char_name(c), 10))
-		var desc: Label = UiKit.label(tr("CLASS_DESC_" + c.to_upper()), 7, UiKit.DIM)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size = Vector2(90, 0)
-		info.add_child(desc)
-		row.add_child(info)
-		b.add_child(row)
-		grid.add_child(b)
-		if first == null:
-			first = b
-	_box.add_child(UiKit.label(tr("TITLE_BACK_HINT"), 7, UiKit.DIM))
-	first.grab_focus.call_deferred()
+	_box.visible = false   # 아래 슬롯 버튼으로 포커스가 새지 않게
+	_picker = ClassPicker.new()
+	add_child(_picker)
+	_picker.picked.connect(_new_game)
 
 
 func _new_game(class_id: String) -> void:
@@ -128,6 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if UiKit.accept_with_attack(event, get_viewport()):
 		get_viewport().set_input_as_handled()
 	elif (event.is_action_pressed("ui_cancel") or event.is_action_pressed("dodge")) and _mode == "classes":
-		_box.position = Vector2(170, 100)
+		_picker.queue_free()
+		_picker = null
+		_box.visible = true
 		_show_slots()
 		get_viewport().set_input_as_handled()
