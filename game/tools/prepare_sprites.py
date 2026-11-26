@@ -327,11 +327,27 @@ def do_characters() -> None:
     print(f"캐릭터 {len(chars)}명")
 
 
+def redrawn_v2() -> set[str]:
+    """새 그림(05_몬스터_v2, tools/prepare_monsters.py가 만듦)이 있는 몬스터·보스 이름 — 덮어쓰지 않음"""
+    v2 = SRC_DIR / "05_몬스터_v2" / "원본_TopView"
+    names: set[str] = set()
+    if not v2.exists():
+        return names
+    for p in v2.glob("mobs_*.png"):
+        k = int(p.stem.split("_")[1])
+        names.update(f"mob_{n:03d}" for n in range(k * 6 + 1, k * 6 + 7) if n <= 40)
+    names.update(p.stem for p in v2.glob("*.png") if not p.stem.startswith("mobs_"))
+    return names
+
+
 def do_single(folder: str, out_sub: str, pattern: str, kind: str) -> None:
     src_dir = SRC_DIR / folder
     count = 0
+    skip_v2 = redrawn_v2()
     for p in sorted(src_dir.glob(pattern)):
         if SKIP_RE.search(p.name):
+            continue
+        if p.stem in skip_v2:
             continue
         im = Image.open(p)
         cell = im.height

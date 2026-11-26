@@ -12,6 +12,7 @@
 | `assets/ui/potion.png`, `mana_potion.png`, `gold.png`, `chest.png`, `key.png`, `antidote.png` | `09_UI/원본_TopView/icons_items.png` | 아이템 아이콘 | TOPVIEW · GPT Image 2.5 Flare (생성형 이미지, 2026-11-26) | 가공 스크립트 `tools/prepare_icons.py`로 자르기·배경 투명화·44px 축소 |
 | `assets/backgrounds/ch01~ch04/1sky·2far·3near·4ground.png` (1~40층 배경 4챕터 × 4겹, 2026-11-26 새로 만듦) | `06_배경_v2/원본_TopView/chNN_master.png`(전체 그림) + `chNN_<겹>.png`(겹 분리 편집) | 배경 | TOPVIEW · GPT Image 2 (전체 그림 생성 + 이미지 편집으로 겹 분리) | 가공 스크립트 `tools/prepare_backgrounds.py`로 높이 360 축소·마젠타 배경 투명화·먼 숲 아래 채우기·바닥 위 가장자리 늘리기·좌우 거울 반복 |
 | `assets/characters/<캐릭터>/*.png` (12명 전원, base.png 빼고 동작 띠 — 주 직업 6명 13장, 하위 캐릭터 6명 5장, 2026-11-26 새로 그림) | `01_캐릭터_v2/원본_TopView/<캐릭터>/` (design.png 새 디자인 + 동작별 격자) ← 예전 `01_캐릭터/anim_<캐릭터>_*.png` | 캐릭터 동작 | TOPVIEW · GPT Image 2 (예전 동작 띠를 격자로 넣고 이미지 편집으로 다시 그림) | 가공 스크립트 `tools/prepare_characters.py`로 마젠타 투명화·96px 축소·동작별 키 맞춤(일부 띠는 눈으로 정한 배율)·발밑 정렬·가장자리 번짐 정리 |
+| `assets/monsters/mob_001~040.png`, `assets/bosses/elite_005F·015F·025F·035F.png`, `midboss_goblin_warlord_grog.png`, `midboss_frost_giant_ymir.png`, `boss_green_dragon.png`, `boss_silver_dragon.png` (1~40층 몬스터·보스 48장, 2026-11-26 새로 그림) | `05_몬스터_v2/원본_TopView/` (몬스터는 6마리 묶음 `mobs_0~6.png`, 보스는 한 장씩) ← 예전 `05_몬스터`·`03_보스`·`04_중간보스&정예` | 몬스터·보스 | TOPVIEW · GPT Image 2 (예전 그림을 넣고 이미지 편집으로 다시 그림) | 가공 스크립트 `tools/prepare_monsters.py`로 배경 투명화·예전 크기로 축소·몸통 키 맞춤·발밑 정렬·가장자리 번짐 정리 |
 
 <!-- AUTO:BEGIN prepare_sprites.py -->
 아래 표는 `tools/prepare_sprites.py`가 자동으로 만들어요. 직접 고치지 마세요.
@@ -55,17 +56,11 @@
 | `assets/bosses/boss_demon_duke_azazel.png` | `03_보스/boss_demon_duke_azazel.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_glacier_golem_cryos.png` | `03_보스/boss_glacier_golem_cryos.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_gold_dragon.png` | `03_보스/boss_gold_dragon.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/boss_green_dragon.png` | `03_보스/boss_green_dragon.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_lava_behemoth_magmadon.png` | `03_보스/boss_lava_behemoth_magmadon.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_red_dragon.png` | `03_보스/boss_red_dragon.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_shadow_lich_belzebut.png` | `03_보스/boss_shadow_lich_belzebut.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/boss_silver_dragon.png` | `03_보스/boss_silver_dragon.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_sun_avatar_solaris.png` | `03_보스/boss_sun_avatar_solaris.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/boss_wyvern_arachnes.png` | `03_보스/boss_wyvern_arachnes.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/elite_005F.png` | `04_중간보스&정예/elite_005F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/elite_015F.png` | `04_중간보스&정예/elite_015F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/elite_025F.png` | `04_중간보스&정예/elite_025F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/elite_035F.png` | `04_중간보스&정예/elite_035F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/elite_045F.png` | `04_중간보스&정예/elite_045F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/elite_055F.png` | `04_중간보스&정예/elite_055F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/elite_065F.png` | `04_중간보스&정예/elite_065F.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
@@ -77,8 +72,6 @@
 | `assets/bosses/midboss_abyss_priest_malkor.png` | `04_중간보스&정예/midboss_abyss_priest_malkor.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/midboss_fallen_paladin_morgaz.png` | `04_중간보스&정예/midboss_fallen_paladin_morgaz.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/midboss_fire_lord_ignis.png` | `04_중간보스&정예/midboss_fire_lord_ignis.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/midboss_frost_giant_ymir.png` | `04_중간보스&정예/midboss_frost_giant_ymir.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/bosses/midboss_goblin_warlord_grog.png` | `04_중간보스&정예/midboss_goblin_warlord_grog.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/bosses/midboss_sky_guardian_aurelius.png` | `04_중간보스&정예/midboss_sky_guardian_aurelius.png` | boss | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/acolyte/base.png` | `01_캐릭터/base_acolyte.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/apprentice_mage/base.png` | `01_캐릭터/base_apprentice_mage.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
@@ -170,46 +163,6 @@
 | `assets/items/icon_silk_robe_S.png` | `02_무기&방어구/icon_silk_robe_S.png` | item | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/items/icon_silk_robe_SS.png` | `02_무기&방어구/icon_silk_robe_SS.png` | item | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/items/icon_silk_robe_SSS.png` | `02_무기&방어구/icon_silk_robe_SSS.png` | item | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_001.png` | `05_몬스터/mob_001.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_002.png` | `05_몬스터/mob_002.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_003.png` | `05_몬스터/mob_003.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_004.png` | `05_몬스터/mob_004.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_005.png` | `05_몬스터/mob_005.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_006.png` | `05_몬스터/mob_006.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_007.png` | `05_몬스터/mob_007.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_008.png` | `05_몬스터/mob_008.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_009.png` | `05_몬스터/mob_009.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_010.png` | `05_몬스터/mob_010.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_011.png` | `05_몬스터/mob_011.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_012.png` | `05_몬스터/mob_012.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_013.png` | `05_몬스터/mob_013.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_014.png` | `05_몬스터/mob_014.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_015.png` | `05_몬스터/mob_015.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_016.png` | `05_몬스터/mob_016.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_017.png` | `05_몬스터/mob_017.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_018.png` | `05_몬스터/mob_018.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_019.png` | `05_몬스터/mob_019.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_020.png` | `05_몬스터/mob_020.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_021.png` | `05_몬스터/mob_021.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_022.png` | `05_몬스터/mob_022.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_023.png` | `05_몬스터/mob_023.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_024.png` | `05_몬스터/mob_024.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_025.png` | `05_몬스터/mob_025.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_026.png` | `05_몬스터/mob_026.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_027.png` | `05_몬스터/mob_027.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_028.png` | `05_몬스터/mob_028.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_029.png` | `05_몬스터/mob_029.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_030.png` | `05_몬스터/mob_030.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_031.png` | `05_몬스터/mob_031.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_032.png` | `05_몬스터/mob_032.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_033.png` | `05_몬스터/mob_033.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_034.png` | `05_몬스터/mob_034.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_035.png` | `05_몬스터/mob_035.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_036.png` | `05_몬스터/mob_036.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_037.png` | `05_몬스터/mob_037.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_038.png` | `05_몬스터/mob_038.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_039.png` | `05_몬스터/mob_039.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/monsters/mob_040.png` | `05_몬스터/mob_040.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/monsters/mob_041.png` | `05_몬스터/mob_041.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/monsters/mob_042.png` | `05_몬스터/mob_042.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/monsters/mob_043.png` | `05_몬스터/mob_043.png` | monster | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
