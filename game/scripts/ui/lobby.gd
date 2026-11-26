@@ -409,6 +409,13 @@ func _start() -> void:
 			"pick": GameState.profile["settings"].get("pick", "character"), "results": []}
 	GameState.current_floor = _floor
 	_save()
+	# 드래곤 층에 처음 들어갈 때 입장 영상 (config/intro_dragon_<층>.json이 있는 층만)
+	var intro: String = "res://config/intro_dragon_%d.json" % _floor
+	if FileAccess.file_exists(intro) and GameState.get_flag("intro_seen_%d" % _floor) == "":
+		GameState.set_flag("intro_seen_%d" % _floor, "1")
+		_save()
+		TutorialVideo.play_then(get_tree(), FLOOR_SCENE, intro)
+		return
 	if ResourceLoader.load_threaded_get_status(FLOOR_SCENE) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(FLOOR_SCENE) as PackedScene)
 	else:

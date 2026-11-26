@@ -1,0 +1,10 @@
+{
+  "_note": "20층 드래곤 입장 영상 (그 층에 처음 들어갈 때 한 번). 영상은 TopView AI로 만든 것(AI_사용목록.md). 재생 화면은 scripts/ui/tutorial_video.gd.",
+  "video": "res://assets/video/intro_green_dragon.ogv",
+  "title": "INTRO_DRAGON_TITLE",
+  "length": 8.0,
+  "captions": [
+    {"from": 0.6, "to": 4.2, "hint": "INTRO_20_A", "keys": []},
+    {"from": 4.2, "to": 8.0, "hint": "INTRO_20_B", "keys": ["dodge"]}
+  ]
+}

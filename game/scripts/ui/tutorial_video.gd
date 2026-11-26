@@ -1,13 +1,15 @@
 class_name TutorialVideo
 extends Control
-## 조작 튜토리얼 영상 재생: 녹화한 실제 게임 장면(assets/video/tutorial.ogv) 위에
-## config/tutorial_video.json의 captions를 시간에 맞춰 겹쳐 보여 줌 (지금 언어·키 설정으로).
-## 새 게임을 시작할 때(난이도 슬롯마다 처음 한 번) 나오고, 끝나거나 건너뛰면 next_scene으로.
+## 안내 영상 재생: 영상(ogv) 위에 설정 파일의 captions를 시간에 맞춰 겹쳐 보여 줌 (지금 언어·키 설정으로).
+##  - 조작 튜토리얼 (config/tutorial_video.json): 새 게임을 시작할 때 (난이도 슬롯마다 처음 한 번)
+##  - 드래곤 입장 (config/intro_dragon_<층>.json): 그 층에 처음 들어갈 때
+## 끝나거나 건너뛰면 next_scene으로.
 
 const CONFIG: String = "res://config/tutorial_video.json"
 const SCENE: String = "res://scenes/ui/tutorial_video.tscn"
 
 static var next_scene: String = "res://scenes/ui/lobby.tscn"
+static var config_path: String = CONFIG
 
 var _cfg: Dictionary
 var _video: VideoStreamPlayer
@@ -21,9 +23,10 @@ var _done: bool = false
 
 
 ## 영상을 보여 준 뒤 next 장면으로 (영상 파일이 없으면 바로 next)
-static func play_then(tree: SceneTree, next: String) -> void:
+static func play_then(tree: SceneTree, next: String, config: String = CONFIG) -> void:
 	next_scene = next
-	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
+	config_path = config
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string(config))
 	if cfg is Dictionary and ResourceLoader.exists(String(cfg["video"])):
 		tree.change_scene_to_file(SCENE)
 	else:
@@ -33,7 +36,7 @@ static func play_then(tree: SceneTree, next: String) -> void:
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_cfg = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
+	_cfg = JSON.parse_string(FileAccess.get_file_as_string(config_path))
 	AudioBus.music("")
 	var black: ColorRect = ColorRect.new()
 	black.color = Color.BLACK
@@ -53,7 +56,7 @@ func _ready() -> void:
 	strip.position = Vector2(40, 290)
 	strip.size = Vector2(560, 14)
 	add_child(strip)
-	var title: Label = UiKit.label(tr("TUT_TITLE"), 7, UiKit.FOCUS)
+	var title: Label = UiKit.label(tr(String(_cfg.get("title", "TUT_TITLE"))), 7, UiKit.FOCUS)
 	title.position = Vector2(46, 290)
 	add_child(title)
 	var skip: Label = UiKit.label(tr("TUT_SKIP") % Hud.key_name("pause"), 7, UiKit.DIM)

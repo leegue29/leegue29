@@ -621,3 +621,8 @@ SKILL_DESC_SMOKE_BOMB,적을 5초간 실명,Blinds enemies for 5s,使敌人失�
 TUT_TITLE,조작 안내,How to play,操作说明
 TUT_SKIP,%s: 건너뛰기,%s: Skip,%s：跳过
 TUT_AUTO,"%s: 자동 전투 (한 번 깬 층에서 켤 수 있어요)","%s: Auto battle (available on cleared floors)","%s：自动战斗（已通关的楼层可开启）"
+INTRO_DRAGON_TITLE,드래곤 출현,A dragon appears,巨龙出现
+INTRO_20_A,"그린 드래곤 · 독 브레스와 꼬리 후려치기 · 약점: 화염","Green Dragon · Poison breath and tail swipes · Weak to fire","绿龙 · 毒息与甩尾 · 弱点：火焰"
+INTRO_20_B,"독구름 장판: 구석에 몰리지 말고 %s 회피","Poison clouds: don't get cornered, %s to dodge","毒云：别被逼到角落，按%s闪避"
+INTRO_40_A,"실버 드래곤 · 냉기 브레스와 공중 활강 · 약점: 화염","Silver Dragon · Frost breath and gliding dives · Weak to fire","银龙 · 冰息与空中滑翔 · 弱点：火焰"
+INTRO_40_B,"눈보라 낙하: 그림자를 보고 %s 회피","Blizzard drops: watch the shadow, %s to dodge","暴风雪落下：看准阴影按%s闪避"
