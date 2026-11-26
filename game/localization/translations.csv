@@ -492,3 +492,31 @@ MON_37,위습,Wisp,鬼火
 MON_38,도적 암살자,Rogue Assassin,盗贼刺客
 MON_39,방패병,Shieldbearer,盾兵
 MON_40,폭약병,Bomber,炸药兵
+FUSION_MYTHIC,신화 세트,Mythic Sets,神话套装
+FUSION_MAX_STARS,각성이 최대(★5)라 더 올릴 수 없어요,Already at max awakening (★5),觉醒已达上限（★5）
+FUSION_STAR_UP,각성! → %s,Awakened! → %s,觉醒！→ %s
+MYTHIC_CLASS,직업: %s ▶,Class: %s ▶,职业：%s ▶
+MYTHIC_HELP,드래곤을 다시 잡으면 조각이 나와요 · 조각 %d개로 1부위,Re-defeat dragons for shards · %d shards per piece,再次击败巨龙获得碎片 · %d个碎片制作1件
+MYTHIC_SHARDS,조각 %d/%d,Shards %d/%d,碎片 %d/%d
+MYTHIC_SOURCE,(%d층 드래곤 재도전),(Floor %d dragon rematch),（第%d层巨龙再战）
+MYTHIC_SET2,2세트: %s 저항 +%d%%,2-piece: %s resistance +%d%%,2件：%s抗性 +%d%%
+MYTHIC_SET3,3세트: %s,3-piece: %s,3件：%s
+MYTHIC_CRAFT,%s 만들기,Craft %s,制作%s
+MYTHIC_CRAFTED,%s 완성!,Crafted %s!,%s 制作完成！
+MYTHIC_NO_SHARDS,조각이 부족해요,Not enough shards,碎片不足
+MYTHIC_BAG_FULL,가방이 가득 찼어요,Your bag is full,背包已满
+MYTHIC_SHARDS_GOT,%s 조각 +%d,%s shards +%d,%s碎片 +%d
+MYTHIC_SHARDS_SUM,%s 조각,%s shards,%s碎片
+MYTHIC_WORN,%s 세트 %d/%d부위,%s set %d/%d pieces,%s套装 %d/%d件
+SET_JADE,비취,Jade,翡翠
+SET_SILVER,은빛,Silverlight,银光
+SET_CRIMSON,홍염,Crimson,红炎
+SET_ABYSS,심연,Abyssal,深渊
+SET_OBSIDIAN,흑요,Obsidian,黑曜
+SET_DAWN,새벽,Dawn,黎明
+SET_JADE_EFFECT,공격에 중독 부여,Attacks inflict poison,攻击附加中毒
+SET_SILVER_EFFECT,공격에 빙결 1스택,Attacks add 1 freeze stack,攻击附加1层冰冻
+SET_CRIMSON_EFFECT,스킬을 쓰면 화염 폭발,Skills trigger a fire burst,使用技能时引发火焰爆炸
+SET_ABYSS_EFFECT,가드 성공 시 적 방어 감소,Successful guards lower enemy defense,格挡成功时降低敌人防御
+SET_OBSIDIAN_EFFECT,카운터 성공 시 필살기 게이지 +20,Successful counters give +20 ultimate gauge,反击成功时必杀槽 +20
+SET_DAWN_EFFECT,전 속성 저항 +15%,All resistances +15%,全属性抗性 +15%

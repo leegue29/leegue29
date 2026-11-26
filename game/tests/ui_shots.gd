@@ -56,6 +56,11 @@ func _ready() -> void:
 			_node.set("_fusion_target", int(GameState.profile["chars"][0]["uid"]))
 			_node.call("_refresh")).call(),
 		func() -> void: _shot("07_fusion"),
+		func() -> void: (func() -> void:
+			Mythic.add_shards("jade", 42)
+			_node.call("_fusion_mythic_mode")).call(),
+		func() -> void: _shot("07b_mythic"),
+		func() -> void: _node.call("_fusion_mode", false),
 		func() -> void: _node.call("_set_tab", "shop"),
 		func() -> void: _shot("08_shop"),
 		func() -> void: _node.call("_set_tab", "system"),

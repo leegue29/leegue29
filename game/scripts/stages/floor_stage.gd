@@ -1006,6 +1006,9 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	var st: Array = p.get("status", [])
 	if st.size() >= 2 and not m.is_dead:
 		m.status.apply(st[0], int(st[1]))
+	for oh: Dictionary in atk_member.set_on_hit:   # 신화 3세트 (기획서 6-2)
+		if not m.is_dead and randf() < float(oh["chance"]):
+			m.status.apply(String(oh["status"]), int(oh["stacks"]))
 	if p.get("skill", "") == "" or atk_member.skills.get("ultimate", {}).get("id", "") != p.get("skill", ""):
 		atk_member.gain_ult(float(_tuning["player"]["ult_gain_hit"]))
 	atk_member.damage_dealt += dmg
@@ -1168,6 +1171,13 @@ func _show_rewards() -> void:
 	_clear_info = GameState.on_floor_cleared(floor_num, uids)
 	if bool(_clear_info.get("hard_unlocked", false)):
 		_hud.show_banner(tr("HARD_UNLOCKED"), 5.0)
+	# 드래곤 재도전: 그 드래곤의 신화 세트 조각 (기획서 6-2, 8-2)
+	if plan["type"] == "dragon" and not bool(_clear_info["first"]):
+		var sh: Dictionary = Mythic.roll_shards(floor_num)
+		if not sh.is_empty():
+			_clear_info["shards"] = sh
+			GameState.run["results"].append({"type": "shards", "set": sh["set"], "amount": sh["amount"], "grade": "C"})
+			_hud.show_banner(tr("MYTHIC_SHARDS_GOT") % [tr("SET_" + String(sh["set"]).to_upper()), int(sh["amount"])], 4.0)
 	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
 	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
 	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)

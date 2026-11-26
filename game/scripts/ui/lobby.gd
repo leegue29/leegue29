@@ -12,6 +12,8 @@ var _tab: String = "sortie"
 var _floor: int = 1
 var _char_uid: int = 0
 var _fusion_items: bool = false
+var _fusion_mythic: bool = false   # 합성 탭: 신화 세트 만들기 화면
+var _mythic_class: String = ""     # 신화 세트를 만들 직업
 var _fusion_target: int = 0
 var _picker: String = ""          # roster_slot / equip_slot
 var _picker_arg: Variant = null
@@ -164,7 +166,7 @@ func _build_sortie() -> void:
 			var has: bool = i < roster.size()
 			if has:
 				var c: Dictionary = Collection.char_by_uid(int(roster[i]))
-				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label(c["grade"], false), int(c["level"])]
+				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])]
 			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(150 if has else 205, 20))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			row.add_child(b)
@@ -400,7 +402,7 @@ func _build_roster_picker(box: VBoxContainer) -> void:
 	for c: Dictionary in _sorted_chars():
 		if roster.has(int(c["uid"])):
 			continue
-		var b: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label(c["grade"], false), int(c["level"])],
+		var b: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])],
 				_assign_roster.bind(int(c["uid"])), Vector2(200, 16))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)
@@ -425,8 +427,8 @@ func _assign_roster(uid: int) -> void:
 func _sorted_chars() -> Array:
 	var list: Array = GameState.profile["chars"].duplicate()
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if Grades.step(a["grade"]) != Grades.step(b["grade"]):
-			return Grades.step(a["grade"]) > Grades.step(b["grade"])
+		if Grades.rank(a) != Grades.rank(b):
+			return Grades.rank(a) > Grades.rank(b)
 		if Collection.is_sub(a["id"]) != Collection.is_sub(b["id"]):
 			return not Collection.is_sub(a["id"])
 		if int(a["level"]) != int(b["level"]):
@@ -438,6 +440,10 @@ func _sorted_chars() -> Array:
 func _result_summary() -> String:
 	var counts: Dictionary = {}
 	for c: Dictionary in GameState.run["results"]:
+		if c["type"] == "shards":
+			var sk: String = tr("MYTHIC_SHARDS_SUM") % tr("SET_" + String(c["set"]).to_upper())
+			counts[sk] = int(counts.get(sk, 0)) + int(c["amount"])
+			continue
 		var key: String = c["type"] if not c["type"] in ["character", "equip"] else "%s_%s" % [c["type"], c["grade"]]
 		counts[key] = int(counts.get(key, 0)) + 1
 	var parts: Array[String] = []
@@ -492,7 +498,7 @@ func _char_row(c: Dictionary, on_press: Callable, in_roster: bool) -> Button:
 	var name: Label = UiKit.label(("★ " if in_roster else "") + Collection.char_name(c["id"]), 8)
 	name.custom_minimum_size = Vector2(100, 0)
 	row.add_child(name)
-	row.add_child(UiKit.grade_badge(c["grade"], false))
+	row.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	row.add_child(UiKit.label("Lv%d" % int(c["level"]), 8, UiKit.DIM))
 	b.add_child(row)
 	return b
@@ -512,7 +518,7 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	var info: VBoxContainer = UiKit.vbox(2)
 	top.add_child(info)
 	info.add_child(UiKit.label(Collection.char_name(c["id"]) + ("  " + tr("CHAR_SUB_TAG") if Collection.is_sub(c["id"]) else ""), 11))
-	info.add_child(UiKit.grade_badge(c["grade"], false))
+	info.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	info.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(c["level"]), Grades.level_cap(c["grade"])], 8))
 	info.add_child(UiKit.bar(float(c["exp"]) / float(Collection.level_need(int(c["level"]))), 120, Color(0.4, 0.8, 1)))
 	info.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(c["fusion"]) * 100.0), 8, UiKit.DIM))
@@ -533,10 +539,13 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	var s: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", build["class"]), build)
 	box.add_child(UiKit.label(tr("CHAR_STATS") % [int(s["max_hp"]), int(s["max_mp"]), roundi(s["phys_attack"]),
 			roundi(s["magic_attack"]), roundi(s["defense"]), s["crit_rate"] * 100.0], 8))
+	var counts: Dictionary = Mythic.set_counts(build)
+	for set_id: String in counts:
+		box.add_child(UiKit.label(tr("MYTHIC_WORN") % [tr("SET_" + set_id.to_upper()), int(counts[set_id]), Mythic.SLOTS.size()], 8, Grades.color("SSS")))
 	for slot: String in Collection.SLOTS:
 		var it: Dictionary = Collection.equipped(int(c["uid"]), slot)
 		var text: String = tr("SLOT_" + slot.to_upper()) + ": " + (tr("SLOT_EMPTY") if it.is_empty() else
-				"%s  %s  +%d" % [Collection.item_name(it), Grades.label(it["grade"], true), int(it["enh"])])
+				"%s  %s  +%d" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"])])
 		var b: Button = UiKit.button(text, _open_equip_picker.bind(slot), Vector2(360, 18))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(b)
@@ -600,7 +609,7 @@ func _build_equip_picker(box: VBoxContainer, c: Dictionary, slot: String) -> voi
 		if int(it.get("owner", 0)) != 0:
 			var o: Dictionary = Collection.char_by_uid(int(it["owner"]))
 			owner_text = "  (" + Collection.char_name(o.get("id", "?")) + ")"
-		var b: Button = UiKit.button("%s  %s  +%d%s" % [Collection.item_name(it), Grades.label(it["grade"], true), int(it["enh"]), owner_text],
+		var b: Button = UiKit.button("%s  %s  +%d%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]), owner_text],
 				_equip.bind(int(c["uid"]), int(it["uid"])), Vector2(360, 18))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon = load(Collection.item_icon(it)) if ResourceLoader.exists(Collection.item_icon(it)) else null
@@ -628,14 +637,21 @@ func _build_fusion() -> void:
 	_content.add_child(v)
 	var modes: HBoxContainer = UiKit.hbox(4)
 	v.add_child(modes)
-	var b1: Button = UiKit.button(tr("FUSION_CHARS"), _fusion_mode.bind(false), Vector2(90, 16))
-	var b2: Button = UiKit.button(tr("FUSION_ITEMS"), _fusion_mode.bind(true), Vector2(90, 16))
+	var b1: Button = UiKit.button(tr("FUSION_CHARS"), _fusion_mode.bind(false), Vector2(80, 16))
+	var b2: Button = UiKit.button(tr("FUSION_ITEMS"), _fusion_mode.bind(true), Vector2(80, 16))
+	var b3: Button = UiKit.button(tr("FUSION_MYTHIC"), _fusion_mythic_mode, Vector2(80, 16))
 	modes.add_child(b1)
 	modes.add_child(b2)
-	(b2 if _fusion_items else b1).add_theme_color_override("font_color", UiKit.FOCUS)
+	modes.add_child(b3)
+	for mb: Button in [b1, b2, b3]:
+		mb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # 도움말이 두 줄이어도 버튼은 그대로
+	(b3 if _fusion_mythic else (b2 if _fusion_items else b1)).add_theme_color_override("font_color", UiKit.FOCUS)
+	if _fusion_mythic:
+		_build_mythic(v, b3)
+		return
 	var help: Label = UiKit.label(tr("FUSION_HELP"), 7, UiKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.custom_minimum_size = Vector2(420, 0)
+	help.custom_minimum_size = Vector2(330, 0)
 	modes.add_child(help)
 	var h: HBoxContainer = UiKit.hbox(10)
 	v.add_child(h)
@@ -649,7 +665,7 @@ func _build_fusion() -> void:
 	for e: Dictionary in targets:
 		var b: Button
 		if _fusion_items:
-			b = UiKit.button("%s  %s  +%d" % [Collection.item_name(e), Grades.label(e["grade"], true), int(e["enh"])],
+			b = UiKit.button("%s  %s  +%d" % [Collection.item_name(e), Grades.label_of(e, true), int(e["enh"])],
 					_fusion_select.bind(int(e["uid"])), Vector2(222, 18))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
@@ -671,7 +687,7 @@ func _build_fusion() -> void:
 	var head: HBoxContainer = UiKit.hbox(6)
 	right.add_child(head)
 	head.add_child(UiKit.label(name, 10))
-	head.add_child(UiKit.grade_badge(target["grade"], _fusion_items))
+	head.add_child(UiKit.grade_badge(target["grade"], _fusion_items, int(target.get("stars", 0))))
 	if _fusion_items:
 		head.add_child(UiKit.label(tr("ITEM_ENH") % [int(target["enh"]), Grades.enhance_cap(target["grade"])], 8, UiKit.DIM))
 	else:
@@ -708,20 +724,82 @@ func _build_fusion() -> void:
 			used = " ★"
 		elif _fusion_items and int(m.get("owner", 0)) != 0:
 			used = " ⚔"
-		var b: Button = UiKit.button(tr("FUSION_ROW") % [mname + used, Grades.label(m["grade"], _fusion_items),
+		var b: Button = UiKit.button(tr("FUSION_ROW") % [mname + used, Grades.label_of(m, _fusion_items),
 				roundi(float(pv["gain"]) * 100.0), UiKit.num(int(pv["cost"]))], _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		mats.add_child(b)
 		any = true
 	if not any:
-		mats.add_child(UiKit.label(tr("FUSION_NONE") if not Grades.is_max(target["grade"]) else tr("FUSION_MAX"), 8, UiKit.DIM))
+		var cap: String = Fusion.cap_reason(target)
+		mats.add_child(UiKit.label(tr(cap) if cap != "" else tr("FUSION_NONE"), 8, UiKit.DIM))
 	if focus != null:
 		focus.grab_focus.call_deferred()
 
 
 func _fusion_mode(items: bool) -> void:
 	_fusion_items = items
+	_fusion_mythic = false
 	_fusion_target = 0
+	_refresh()
+
+
+# ---------------------------------------------------------------- 신화 세트 만들기 (기획서 6-2)
+
+func _fusion_mythic_mode() -> void:
+	_fusion_mythic = true
+	_fusion_target = 0
+	_refresh()
+
+
+func _build_mythic(v: VBoxContainer, focus: Button) -> void:
+	if _mythic_class == "":
+		_mythic_class = Collection.class_ids()[0]
+	var top: HBoxContainer = UiKit.hbox(6)
+	v.add_child(top)
+	top.add_child(UiKit.button(tr("MYTHIC_CLASS") % Collection.char_name(_mythic_class), _cycle_mythic_class, Vector2(150, 16)))
+	top.add_child(UiKit.label(tr("MYTHIC_HELP") % Mythic.craft_cost(), 7, UiKit.DIM))
+	for set_id: String in Mythic.available_sets():
+		var box: VBoxContainer = UiKit.vbox(2)
+		v.add_child(box)
+		var head: HBoxContainer = UiKit.hbox(6)
+		box.add_child(head)
+		head.add_child(UiKit.label(tr("SET_" + set_id.to_upper()), 10, Grades.color("SSS")))
+		head.add_child(UiKit.label(tr("MYTHIC_SHARDS") % [Mythic.shards(set_id), Mythic.craft_cost()], 8))
+		head.add_child(UiKit.label(tr("MYTHIC_SOURCE") % Mythic.set_floor(set_id), 7, UiKit.DIM))
+		box.add_child(UiKit.label(tr("MYTHIC_SET2") % [FloorInfo.elem_text(Mythic.set_element(set_id)),
+				roundi(float(Mythic.cfg()["resist_2set"]) * 100.0)], 8, UiKit.DIM))
+		box.add_child(UiKit.label(tr("MYTHIC_SET3") % tr("SET_%s_EFFECT" % set_id.to_upper()), 8, UiKit.DIM))
+		var row: HBoxContainer = UiKit.hbox(4)
+		box.add_child(row)
+		var block: String = Mythic.craft_block(set_id)
+		var ring_elem: String = String(Mythic.cfg()["sets"][set_id].get("ring_element", ""))
+		for slot: String in Mythic.SLOTS:
+			var kind: String = Mythic.kind_for(_mythic_class, slot)
+			var b: Button = UiKit.button(tr("MYTHIC_CRAFT") % Collection.item_name({"kind": kind, "element": ring_elem}),
+					_craft_mythic.bind(set_id, slot), Vector2(140, 16))
+			b.disabled = block != ""
+			row.add_child(b)
+	focus.grab_focus.call_deferred()
+
+
+func _cycle_mythic_class() -> void:
+	var ids: Array[String] = Collection.class_ids()
+	_mythic_class = ids[(ids.find(_mythic_class) + 1) % ids.size()]
+	AudioBus.sfx("ui_select")
+	_refresh()
+
+
+func _craft_mythic(set_id: String, slot: String) -> void:
+	var block: String = Mythic.craft_block(set_id)
+	if block != "":
+		_say(tr(block))
+		return
+	var it: Dictionary = Mythic.craft(set_id, _mythic_class, slot)
+	if it.is_empty():
+		return
+	AudioBus.sfx("ui_select")
+	_say(tr("MYTHIC_CRAFTED") % Collection.item_name(it))
+	_save()
 	_refresh()
 
 
@@ -737,7 +815,10 @@ func _do_fusion(material_uid: int) -> void:
 	if not r["ok"]:
 		_say(tr(r["reason"]))
 		return
-	_say(tr("FUSION_GRADE_UP") % Grades.label(target["grade"], _fusion_items) if r["grade_up"] else tr("FUSION_DONE") % roundi(float(target["fusion"]) * 100.0))
+	if r["star_up"]:
+		_say(tr("FUSION_STAR_UP") % Grades.label_of(target, _fusion_items))
+	else:
+		_say(tr("FUSION_GRADE_UP") % Grades.label_of(target, _fusion_items) if r["grade_up"] else tr("FUSION_DONE") % roundi(float(target["fusion"]) * 100.0))
 	_save()   # 합성 직후 자동 저장
 	_refresh()
 

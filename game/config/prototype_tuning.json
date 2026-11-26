@@ -1,4 +1,24 @@
 {
+  "awakening": {
+    "_설명": "각성 ★ (기획서 8-4). SSS·신화 다음에 별만 늘림. 배율은 data/awakening.csv. difficulties = 열리는 난이도 (2 어려움). cost[n] = ★n → ★n+1 합성 1회 금화 (임시값)",
+    "max_stars": 5,
+    "difficulties": [2],
+    "cost": [10000, 15000, 20000, 25000, 30000]
+  },
+  "mythic": {
+    "_설명": "신화 세트 (기획서 6-2). 드래곤 재도전에서 조각(개수는 data/difficulty_combat.csv mythic_set_pieces), shard_cost개로 자기 직업용 1부위(craft_grade). 2세트 = 그 드래곤 속성 저항 resist_2set, 3세트 = on_hit (공격이 맞으면 chance 확률로 상태이상). 60층 이후 세트의 3세트 효과는 그 섹터를 만들 때 넣음. chance는 임시값",
+    "shard_cost": 30,
+    "craft_grade": "SSS",
+    "resist_2set": 0.3,
+    "sets": {
+      "jade": {"floor": 20, "ring_element": "poison", "on_hit": {"status": "poison", "stacks": 1, "chance": 0.3}},
+      "silver": {"floor": 40, "ring_element": "ice", "on_hit": {"status": "freeze", "stacks": 1, "chance": 0.5}},
+      "crimson": {"floor": 60, "ring_element": "fire"},
+      "abyss": {"floor": 80, "ring_element": "dark"},
+      "obsidian": {"floor": 100, "ring_element": "dark"},
+      "dawn": {"floor": 120, "ring_element": "holy"}
+    }
+  },
   "_설명": "프로토타입 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준). 스킬 계수·MP·쿨타임·속성은 data/skills.csv, 층 유형·신규 몬은 data/floors_sector*.csv, 보스 배율·페이즈·예고 시간은 data/boss_common_rules.csv에서 읽음.",
   "depth_tolerance": 12,
   "floor_band": [

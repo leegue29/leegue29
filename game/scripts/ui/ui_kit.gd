@@ -103,8 +103,8 @@ static func item_icon(item: Dictionary, size: int = 32) -> TextureRect:
 
 
 ## 등급 배지: 색 + 글자 (색만으로 구분하지 않게 등급 이름도 같이, 기획서 2-2)
-static func grade_badge(grade: String, equipment: bool) -> Label:
-	var l: Label = label(Grades.label(grade, equipment), 8, Grades.color(grade))
+static func grade_badge(grade: String, equipment: bool, stars: int = 0) -> Label:
+	var l: Label = label(Grades.label(grade, equipment, stars), 8, Grades.color(grade))
 	return l
 
 

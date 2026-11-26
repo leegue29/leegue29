@@ -41,7 +41,7 @@ static func level_stats(class_row: Dictionary, level: int) -> Dictionary:
 static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary:
 	var tuning: Dictionary = DataDB.get_tuning()
 	var level: int = int(build.get("level", 1))
-	var mult: float = Grades.stat_mult(build.get("grade", "C"))
+	var mult: float = Grades.stat_mult_of(build.get("grade", "C"), int(build.get("stars", 0)))
 	if build.get("sub", false):
 		mult *= Collection.sub_ratio("base_stats")
 	var s: Dictionary = level_stats(class_row, level)
@@ -54,16 +54,16 @@ static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary
 	if build.has("weapon"):
 		var w: Dictionary = build["weapon"]
 		var base: Dictionary = tuning["weapons"].get(w["kind"], {})
-		w_atk = Collection.item_value(float(base.get("attack", 0)), w["grade"], int(w["enh"]))
-		w_mag = Collection.item_value(float(base.get("magic", 0)), w["grade"], int(w["enh"]))
+		w_atk = Collection.item_value(float(base.get("attack", 0)), w["grade"], int(w["enh"]), int(w.get("stars", 0)))
+		w_mag = Collection.item_value(float(base.get("magic", 0)), w["grade"], int(w["enh"]), int(w.get("stars", 0)))
 	if build.has("armor"):
 		var a: Dictionary = build["armor"]
-		def = Collection.item_value(float(tuning["armors"].get(a["kind"], {}).get("defense", 0)), a["grade"], int(a["enh"]))
+		def = Collection.item_value(float(tuning["armors"].get(a["kind"], {}).get("defense", 0)), a["grade"], int(a["enh"]), int(a.get("stars", 0)))
 	var hp_bonus: float = 0.0
 	var ring_element: String = ""
 	if build.has("ring"):
 		var r: Dictionary = build["ring"]
-		hp_bonus = Collection.item_value(float(tuning["ring"]["hp"]), r["grade"], int(r["enh"]))
+		hp_bonus = Collection.item_value(float(tuning["ring"]["hp"]), r["grade"], int(r["enh"]), int(r.get("stars", 0)))
 		ring_element = String(r.get("element", ""))
 	var phys: float = w_atk + s["str"] * 2.0
 	if class_row.get("class", "") in ["elf", "thief"]:

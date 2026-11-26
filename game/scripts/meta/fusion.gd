@@ -3,7 +3,8 @@ extends RefCounted
 ## 합성 (기획서 2-3, 2-4, 2-6).
 ## 합성치 증가 = 100% × 0.5^(등급 차이) × 대상 관계 배율. 100%가 되면 다음 등급 (넘친 만큼은 버려짐).
 ## 관계 배율: 캐릭터는 data/sub_character_fusion.csv, 장비는 같은 종류 1 / 같은 칸 다른 종류 0.5.
-## 비용: 대상의 지금 등급의 합성 1회 금화 (하위 캐릭터를 재료로 쓰면 절반). SSS는 더 못 올림.
+## 비용: 대상의 지금 등급의 합성 1회 금화 (하위 캐릭터를 재료로 쓰면 절반).
+## SSS·신화 다음은 각성 ★1~★5 (기획서 8-4, 어려움만): 별도 한 단계로 쳐서 같은 계산, 100%가 되면 별 +1.
 ## 경험치팩: 등급은 그대로, 레벨·강화만 올림.
 
 
@@ -25,12 +26,22 @@ static func _rate(relation: String) -> float:
 	return DataDB.parse_amount(text, 0.0) / 100.0 if text.contains("%") else 0.0
 
 
+## 더 못 올리는 이유 ("" = 더 올릴 수 있음): SSS인데 각성이 닫혔거나 별이 최대
+static func cap_reason(target: Dictionary) -> String:
+	if not Grades.is_max(target["grade"]):
+		return ""
+	if not Grades.awakening_open():
+		return "FUSION_MAX"
+	return "FUSION_MAX_STARS" if int(target.get("stars", 0)) >= Grades.max_stars() else ""
+
+
 ## 미리 보기: {ok, gain(0~1), cost, reason}
 static func preview(target: Dictionary, material: Dictionary, is_char: bool) -> Dictionary:
 	if int(target["uid"]) == int(material["uid"]):
 		return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_SAME"}
-	if Grades.is_max(target["grade"]):
-		return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_MAX"}
+	var awaken: bool = Grades.is_max(target["grade"])
+	if cap_reason(target) != "":
+		return {"ok": false, "gain": 0.0, "cost": 0, "reason": cap_reason(target)}
 	var relation_mult: float = 1.0
 	var half_cost: bool = false
 	if is_char:
@@ -42,25 +53,25 @@ static func preview(target: Dictionary, material: Dictionary, is_char: bool) -> 
 	else:
 		if Collection.item_slot(target["kind"]) != Collection.item_slot(material["kind"]):
 			return {"ok": false, "gain": 0.0, "cost": 0, "reason": "FUSION_SLOT"}
-		var same: bool = target["kind"] == material["kind"] and target.get("element", "") == material.get("element", "")
+		var same: bool = target["kind"] == material["kind"] and target.get("element", "") == material.get("element", "") 				and target.get("set", "") == material.get("set", "")
 		relation_mult = 1.0 if same else 0.5
-	# 대상보다 높은 등급 재료는 같은 등급으로 계산
-	var diff: int = maxi(0, Grades.step(target["grade"]) - Grades.step(material["grade"]))
+	# 대상보다 높은 등급 재료는 같은 등급으로 계산 (각성 별도 한 단계)
+	var diff: int = maxi(0, Grades.rank(target) - Grades.rank(material))
 	var gain: float = pow(0.5, diff) * relation_mult
-	var cost: int = Grades.fusion_cost(target["grade"])
+	var cost: int = Grades.awaken_cost(int(target.get("stars", 0))) if awaken else Grades.fusion_cost(target["grade"])
 	if half_cost:
 		cost = cost / 2
 	return {"ok": true, "gain": gain, "cost": cost, "reason": ""}
 
 
-## 합성 실행. 돌려줌: {ok, grade_up, reason}
+## 합성 실행. 돌려줌: {ok, grade_up, star_up, reason}
 static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Dictionary:
 	var pv: Dictionary = preview(target, material, is_char)
 	if not pv["ok"]:
-		return {"ok": false, "grade_up": false, "reason": pv["reason"]}
+		return {"ok": false, "grade_up": false, "star_up": false, "reason": pv["reason"]}
 	var p: Dictionary = GameState.profile
 	if int(p["gold"]) < int(pv["cost"]):
-		return {"ok": false, "grade_up": false, "reason": "FUSION_NO_GOLD"}
+		return {"ok": false, "grade_up": false, "star_up": false, "reason": "FUSION_NO_GOLD"}
 	p["gold"] = int(p["gold"]) - int(pv["cost"])
 	if is_char:
 		Collection.remove_char(int(material["uid"]))
@@ -68,11 +79,16 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 		Collection.remove_item(int(material["uid"]))
 	target["fusion"] = float(target["fusion"]) + float(pv["gain"])
 	var up: bool = false
+	var star_up: bool = false
 	if float(target["fusion"]) >= 0.999:
-		target["grade"] = Grades.from_step(Grades.step(target["grade"]) + 1)
+		if Grades.is_max(target["grade"]):
+			target["stars"] = int(target.get("stars", 0)) + 1
+			star_up = true
+		else:
+			target["grade"] = Grades.from_step(Grades.step(target["grade"]) + 1)
 		target["fusion"] = 0.0
 		up = true
-	return {"ok": true, "grade_up": up, "reason": ""}
+	return {"ok": true, "grade_up": up, "star_up": star_up, "reason": ""}
 
 
 ## 경험치팩 쓰기: pack = "char_S" … "equip_L". 돌려줌: 오른 레벨·강화 단계 (-1이면 못 씀)

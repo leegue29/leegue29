@@ -2,8 +2,10 @@ class_name Collection
 extends RefCounted
 ## 보유 캐릭터·장비·경험치팩 다루기 (기획서 2장). 데이터는 GameState.profile 안에 있음.
 ##
-## 캐릭터: {uid, id, grade, level, exp, fusion}   id = fighter… 또는 하위 캐릭터 squire…
-## 장비:   {uid, kind, grade, enh, enh_exp, fusion, element, owner}   kind = longsword… / plate_armor… / ring
+## 캐릭터: {uid, id, grade, stars, level, exp, fusion}   id = fighter… 또는 하위 캐릭터 squire…
+## 장비:   {uid, kind, grade, stars, enh, enh_exp, fusion, element, set, owner}   kind = longsword… / plate_armor… / ring
+## stars = 각성 ★ (SSS 다음, 기획서 8-4), set = 신화 세트 id (jade…, 기획서 6-2). 옛 저장에는 없을 수 있어 .get으로 읽음
+## 신화 세트 조각: profile.shards = {jade: n, …}
 ## 경험치팩: profile.packs = {char_S, char_M, char_L, equip_S, equip_M, equip_L}
 
 const SLOTS: Array[String] = ["weapon", "armor", "ring"]
@@ -96,16 +98,16 @@ static func _uid() -> int:
 
 
 static func add_char(id: String, grade: String) -> Dictionary:
-	var c: Dictionary = {"uid": _uid(), "id": id, "grade": grade, "level": 1, "exp": 0, "fusion": 0.0}
+	var c: Dictionary = {"uid": _uid(), "id": id, "grade": grade, "stars": 0, "level": 1, "exp": 0, "fusion": 0.0}
 	profile()["chars"].append(c)
 	return c
 
 
-static func add_item(kind: String, grade: String, element: String = "") -> Dictionary:
+static func add_item(kind: String, grade: String, element: String = "", set_id: String = "") -> Dictionary:
 	if kind == "ring" and element == "":
 		element = tuning()["ring"]["elements"].pick_random()
-	var it: Dictionary = {"uid": _uid(), "kind": kind, "grade": grade, "enh": 0, "enh_exp": 0, "fusion": 0.0,
-			"element": element, "owner": 0}
+	var it: Dictionary = {"uid": _uid(), "kind": kind, "grade": grade, "stars": 0, "enh": 0, "enh_exp": 0, "fusion": 0.0,
+			"element": element, "set": set_id, "owner": 0}
 	profile()["items"].append(it)
 	return it
 
@@ -247,11 +249,12 @@ static func party_avg_grade() -> String:
 ## Player.setup에 넘길 출진 정보
 static func member_build(c: Dictionary) -> Dictionary:
 	var b: Dictionary = {"uid": c["uid"], "id": c["id"], "class": class_of(c["id"]), "sub": is_sub(c["id"]),
-			"level": int(c["level"]), "grade": c["grade"], "stance": String(c.get("stance", stance_default()))}
+			"level": int(c["level"]), "grade": c["grade"], "stars": int(c.get("stars", 0)), "stance": String(c.get("stance", stance_default()))}
 	for slot: String in SLOTS:
 		var it: Dictionary = equipped(int(c["uid"]), slot)
 		if not it.is_empty():
-			b[slot] = {"kind": it["kind"], "grade": it["grade"], "enh": int(it["enh"]), "element": it.get("element", "")}
+			b[slot] = {"kind": it["kind"], "grade": it["grade"], "stars": int(it.get("stars", 0)), "enh": int(it["enh"]),
+					"element": it.get("element", ""), "set": String(it.get("set", ""))}
 	return b
 
 
@@ -272,9 +275,9 @@ static func cycle_stance(c: Dictionary) -> String:
 	return c["stance"]
 
 
-## 장비 수치 = 기본 × 등급 배율 × (1 + 강화 × 4%) (기획서 2-1)
-static func item_value(base: float, grade: String, enh: int) -> float:
-	return base * Grades.stat_mult(grade) * (1.0 + float(enh) * 0.04)
+## 장비 수치 = 기본 × 등급 배율(각성 별 포함) × (1 + 강화 × 4%) (기획서 2-1, 8-4)
+static func item_value(base: float, grade: String, enh: int, stars: int = 0) -> float:
+	return base * Grades.stat_mult_of(grade, stars) * (1.0 + float(enh) * 0.04)
 
 
 static func char_name(id: String) -> String:
@@ -285,6 +288,8 @@ static func item_name(it: Dictionary) -> String:
 	var name: String = TranslationServer.translate("ITEM_" + String(it["kind"]).to_upper())
 	if it["kind"] == "ring":
 		name = TranslationServer.translate("ITEM_RING_" + String(it.get("element", "fire")).to_upper())
+	if String(it.get("set", "")) != "":
+		name = TranslationServer.translate("SET_" + String(it["set"]).to_upper()) + " " + name
 	return name
 
 

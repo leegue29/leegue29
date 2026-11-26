@@ -45,6 +45,8 @@ var grabbed: Monster = null
 var passive: Dictionary = {}      # 열린 패시브 (tuning passives[직업], 기획서 1-6) — 비면 없음
 var cooldown_mult: float = 1.0    # 스킬 쿨타임 배율 (패시브 마력 순환 × 직업 시너지)
 var element_taken_mult: float = 1.0  # 받는 속성 피해 배율 (시너지: 모두 다른 직업)
+var set_resist: Dictionary = {}       # 신화 2세트: 속성 → 저항 비율 (기획서 6-2)
+var set_on_hit: Array = []            # 신화 3세트: 공격이 맞으면 [{status, stacks, chance}]
 var _crit_ready_until: float = -1.0  # 숲의 감각: 회피 뒤 이 시각까지 다음 공격 치명타
 var damage_dealt: int = 0         # 통계 (테스트·결과 화면용)
 var skills_cast: int = 0
@@ -95,6 +97,9 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	mp = max_mp
 	defense = stats["defense"]
 	ring_element = stats["ring_element"]
+	var sb: Dictionary = Mythic.bonuses(build)
+	set_resist = sb["resist"]
+	set_on_hit = sb["on_hit"]
 	var armor: String = class_row.get("armor", "light")
 
 	# 갑옷 무게 → 이동 속도·강인도 (data/armor_weights.csv)
@@ -734,6 +739,8 @@ func receive_hit(hit: Dictionary) -> void:
 	var dmg: int = int(hit["damage"])
 	if hit.get("element", "physical") == "physical":
 		dmg = roundi(dmg * buff_value("phys_taken_mult", 1.0))
+	if not set_resist.is_empty():
+		dmg = roundi(dmg * Mythic.resist_mult(set_resist, String(hit.get("element", ""))))
 	dmg = roundi(dmg * status.consume_freeze_bonus())
 	hp = maxi(0, hp - dmg)
 	hp_changed.emit(hp, max_hp)
