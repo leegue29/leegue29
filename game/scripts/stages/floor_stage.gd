@@ -173,7 +173,7 @@ func _ready() -> void:
 	_setup_campfires()
 	_setup_breakables()
 	potions_left = int(_tuning["potion"]["per_floor"])
-	AudioBus.music("battle")
+	AudioBus.music(AudioBus.battle_track(int(plan["sector"])))   # 섹터별 전투 음악
 	_hud.set_potions(potions_left)
 
 	_card_screen = CardScreen.new()
@@ -506,7 +506,7 @@ func _start_boss() -> void:
 	boss.set_facing(-1)
 	_apply_challenge()
 	_hud.set_boss(boss, tr("BOSS_" + String(plan["boss_id"]).to_upper()))
-	AudioBus.music("boss")
+	AudioBus.music("dragon" if plan["type"] == "dragon" else "boss")   # 드래곤 전용 음악
 	AudioBus.sfx("boss_phase")
 	if not boss.parts.is_empty():
 		_hud.show_hint(tr("PART_HINT"))
@@ -808,7 +808,7 @@ func _on_boss_died(_actor: BeltActor) -> void:
 	boss.deactivate()
 	_hud.set_boss(null, "")
 	AudioBus.sfx("boss_die")
-	AudioBus.music("battle")
+	AudioBus.music(AudioBus.battle_track(int(plan["sector"])))
 
 
 func _update_hints(delta: float) -> void:

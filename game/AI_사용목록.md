@@ -5,7 +5,9 @@
 | 게임 파일 (game/ 기준) | 원본 파일 | 종류 | 만든 도구 | 사람이 손본 내용 |
 | --- | --- | --- | --- | --- |
 | `localization/translations.csv` (en, zh_CN 열 전체 + ko 열 중 기획서에 없는 화면 문구: UI_·MENU_·TAB_·HINT_·EVENT_ 등) | 한국어 원문 (기획서) | 문구 번역·작성 | Claude (Anthropic) | 아직 없음 — 출시 전 원어민 검수 필요 (기획서 9-3) |
-| `assets/audio/sfx/*.wav` (효과음 30개), `assets/audio/music/*.wav` (음악 3곡) | 없음 (수식 합성) | 임시 효과음·음악 | Claude (Anthropic)가 쓴 합성 스크립트 `tools/make_placeholder_audio.py` (생성형 오디오 모델 아님) | 아직 없음 — 출시 전 진짜 소리로 바꿀 예정 |
+| `assets/audio/sfx/*.wav` (효과음 30개) | `08_사운드/원본_TopView/sfx/*.wav` | 효과음 | TOPVIEW · Seed Audio 1.0 (생성형 오디오, 2026-11-26) | 가공 스크립트 `tools/prepare_audio.py`로 모노 변환·앞 무음 자르기·길이 자르기·페이드아웃·음량 맞춤 |
+| `assets/audio/music/lobby.mp3`, `battle_s1.mp3`, `battle_s2.mp3`, `boss.mp3`, `dragon.mp3` (음악 5곡) | `08_사운드/원본_TopView/music/*.mp3` | 배경 음악 (연주곡) | TOPVIEW · Minimax Music 2.6 (생성형 음악, 2026-11-26) | 그대로 사용 (게임에서 반복 재생) |
+| `assets/audio/music/lobby.wav`, `battle.wav`, `boss.wav` (예전 임시 음악, 지금은 안 씀·내보내기 제외) | 없음 (수식 합성) | 임시 음악 | Claude (Anthropic)가 쓴 합성 스크립트 `tools/make_placeholder_audio.py` (생성형 오디오 모델 아님) | 없음 |
 
 <!-- AUTO:BEGIN prepare_sprites.py -->
 아래 표는 `tools/prepare_sprites.py`가 자동으로 만들어요. 직접 고치지 마세요.

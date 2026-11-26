@@ -3070,10 +3070,14 @@
     "music_fade": 0.8,
     "music_db": -6,
     "music": {
-      "lobby": "res://assets/audio/music/lobby.wav",
-      "battle": "res://assets/audio/music/battle.wav",
-      "boss": "res://assets/audio/music/boss.wav"
+      "lobby": "res://assets/audio/music/lobby.mp3",
+      "battle": "res://assets/audio/music/battle_s1.mp3",
+      "battle_s1": "res://assets/audio/music/battle_s1.mp3",
+      "battle_s2": "res://assets/audio/music/battle_s2.mp3",
+      "boss": "res://assets/audio/music/boss.mp3",
+      "dragon": "res://assets/audio/music/dragon.mp3"
     },
+    "_music": "음악 5곡 (TopView Minimax Music 2.6, AI_사용목록.md). battle_s<섹터> 가 있으면 그 섹터 전투 음악, 없으면 battle. 드래곤 층 보스전은 dragon",
     "sfx": {
       "swing": {
         "file": "res://assets/audio/sfx/swing.wav",

@@ -81,6 +81,12 @@ func sfx(event_name: String) -> bool:
 
 
 ## 음악 바꾸기 (같은 곡이면 그대로). "" = 끄기
+## 이 층의 전투 음악 이름: battle_s<섹터>가 설정에 있으면 그것, 없으면 battle
+func battle_track(sector: int) -> String:
+	var key: String = "battle_s%d" % sector
+	return key if _cfg().get("music", {}).has(key) else "battle"
+
+
 func music(track: String) -> void:
 	if track == music_name:
 		return
@@ -121,3 +127,5 @@ static func _make_loop(st: AudioStream) -> void:
 			w.loop_end = int(w.get_length() * float(w.mix_rate))
 	elif st is AudioStreamOggVorbis:
 		(st as AudioStreamOggVorbis).loop = true
+	elif st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = true

@@ -33,7 +33,8 @@ func _files() -> void:
 	for k: String in cfg["music"]:
 		var st: AudioStream = load(String(cfg["music"][k]))
 		AudioBus._make_loop(st)
-		var ok: bool = st is AudioStreamWAV and (st as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and st.get_length() > 5.0
+		var looped: bool = (st is AudioStreamMP3 and (st as AudioStreamMP3).loop) or 				(st is AudioStreamWAV and (st as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
+		var ok: bool = looped and st.get_length() > 5.0
 		loops.append("%s %.1f초%s" % [k, st.get_length(), "" if ok else " (반복 안 됨)"])
 		if not ok:
 			bad.append(k)
@@ -92,9 +93,10 @@ func _stage() -> void:
 	st.auto_waves = false
 	add_child(st)
 	await get_tree().process_frame
-	_ok(AudioBus.music_name == "battle", "층에 들어가면 전투 음악")
+	_ok(AudioBus.music_name == "battle_s1", "층에 들어가면 그 섹터 전투 음악 (섹터 1)")
 	st._start_boss()
-	_ok(AudioBus.music_name == "boss", "보스가 나오면 보스 음악")
+	_ok(AudioBus.music_name == "dragon", "20층 드래곤이 나오면 드래곤 음악")
+	_ok(AudioBus.battle_track(2) == "battle_s2" and AudioBus.battle_track(5) == "battle", "섹터 2 전투 음악, 없는 섹터는 기본 전투 음악")
 	var before: int = AudioBus.played_count
 	AudioBus._last_play.clear()
 	st.leader.controlled = true
