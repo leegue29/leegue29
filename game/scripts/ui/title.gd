@@ -95,7 +95,7 @@ func _show_classes() -> void:
 func _new_game(class_id: String) -> void:
 	GameState.new_profile(_slot as GameState.Difficulty, class_id)
 	SaveManager.save_current()
-	get_tree().change_scene_to_file("res://scenes/ui/lobby.tscn")
+	TutorialVideo.play_then(get_tree(), "res://scenes/ui/lobby.tscn")   # 이 난이도 슬롯을 처음 시작할 때 조작 안내 영상
 
 
 func _unhandled_input(event: InputEvent) -> void:

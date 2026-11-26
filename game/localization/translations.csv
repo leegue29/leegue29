@@ -618,3 +618,6 @@ SKILL_DESC_POISON_FAN,"독침 5발 (각 50%), 중독","5 poison darts (50% each)
 SKILL_DESC_PLUNDER,"피해 120%, 30% 확률로 금화 강탈","120% damage, 30% chance to steal gold","120%伤害，30%几率夺取金币"
 SKILL_DESC_THOUSAND_BLADES,피해 100% × 12회,100% damage × 12,100%伤害 × 12次
 SKILL_DESC_SMOKE_BOMB,적을 5초간 실명,Blinds enemies for 5s,使敌人失明5秒
+TUT_TITLE,조작 안내,How to play,操作说明
+TUT_SKIP,%s: 건너뛰기,%s: Skip,%s：跳过
+TUT_AUTO,"%s: 자동 전투 (한 번 깬 층에서 켤 수 있어요)","%s: Auto battle (available on cleared floors)","%s：自动战斗（已通关的楼层可开启）"
