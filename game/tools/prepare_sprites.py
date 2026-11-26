@@ -343,7 +343,11 @@ def do_backgrounds() -> None:
     layers = ("1sky", "2far", "3near", "4ground")
     chapters = sorted({m.group(1) for p in src_dir.glob("bg_ch*_master.png") if (m := re.match(r"bg_(ch\d+)_", p.name))})
     done = 0
+    v2_dir = SRC_DIR / "06_배경_v2" / "원본_TopView"
     for ch in chapters:
+        if (v2_dir / f"{ch}_master.png").exists():
+            print(f"  · {ch}: 새 배경(06_배경_v2)이 있어 건너뜀 — tools/prepare_backgrounds.py가 만듦")
+            continue
         files = [src_dir / f"bg_{ch}_{l}.png" for l in layers]
         if not all(f.exists() for f in files):
             warn(f"{ch}: 원경 레이어 4장이 없어 건너뜀 (master 한 장뿐)")

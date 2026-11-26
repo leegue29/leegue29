@@ -10,28 +10,13 @@
 | `assets/audio/music/lobby.wav`, `battle.wav`, `boss.wav` (예전 임시 음악, 지금은 안 씀·내보내기 제외) | 없음 (수식 합성) | 임시 음악 | Claude (Anthropic)가 쓴 합성 스크립트 `tools/make_placeholder_audio.py` (생성형 오디오 모델 아님) | 없음 |
 | `assets/ui/skills/*.png` (스킬 아이콘 36개: 6직업 × 스킬 4·필살기·패시브) | `09_UI/원본_TopView/icons_<직업>.png` (6장) | 스킬 아이콘 | TOPVIEW · GPT Image 2.5 Flare (생성형 이미지, 2026-11-26) | 가공 스크립트 `tools/prepare_icons.py`로 칸별 자르기·금테 안쪽 정사각형·44px 축소 |
 | `assets/ui/potion.png`, `mana_potion.png`, `gold.png`, `chest.png`, `key.png`, `antidote.png` | `09_UI/원본_TopView/icons_items.png` | 아이템 아이콘 | TOPVIEW · GPT Image 2.5 Flare (생성형 이미지, 2026-11-26) | 가공 스크립트 `tools/prepare_icons.py`로 자르기·배경 투명화·44px 축소 |
+| `assets/backgrounds/ch01~ch04/1sky·2far·3near·4ground.png` (1~40층 배경 4챕터 × 4겹, 2026-11-26 새로 만듦) | `06_배경_v2/원본_TopView/chNN_master.png`(전체 그림) + `chNN_<겹>.png`(겹 분리 편집) | 배경 | TOPVIEW · GPT Image 2 (전체 그림 생성 + 이미지 편집으로 겹 분리) | 가공 스크립트 `tools/prepare_backgrounds.py`로 높이 360 축소·마젠타 배경 투명화·먼 숲 아래 채우기·바닥 위 가장자리 늘리기·좌우 거울 반복 |
 
 <!-- AUTO:BEGIN prepare_sprites.py -->
 아래 표는 `tools/prepare_sprites.py`가 자동으로 만들어요. 직접 고치지 마세요.
 
 | 게임 파일 (game/ 기준) | 원본 파일 | 종류 | 만든 도구 | 사람이 손본 내용 |
 | --- | --- | --- | --- | --- |
-| `assets/backgrounds/ch01/1sky.png` | `06_배경/bg_ch01_1sky.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch01/2far.png` | `06_배경/bg_ch01_2far.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch01/3near.png` | `06_배경/bg_ch01_3near.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch01/4ground.png` | `06_배경/bg_ch01_4ground.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch02/1sky.png` | `06_배경/bg_ch02_1sky.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch02/2far.png` | `06_배경/bg_ch02_2far.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch02/3near.png` | `06_배경/bg_ch02_3near.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch02/4ground.png` | `06_배경/bg_ch02_4ground.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch03/1sky.png` | `06_배경/bg_ch03_1sky.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch03/2far.png` | `06_배경/bg_ch03_2far.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch03/3near.png` | `06_배경/bg_ch03_3near.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch03/4ground.png` | `06_배경/bg_ch03_4ground.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch04/1sky.png` | `06_배경/bg_ch04_1sky.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch04/2far.png` | `06_배경/bg_ch04_2far.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch04/3near.png` | `06_배경/bg_ch04_3near.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/backgrounds/ch04/4ground.png` | `06_배경/bg_ch04_4ground.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/backgrounds/ch05/1sky.png` | `06_배경/bg_ch05_1sky.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/backgrounds/ch05/2far.png` | `06_배경/bg_ch05_2far.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/backgrounds/ch05/3near.png` | `06_배경/bg_ch05_3near.png` | background | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
