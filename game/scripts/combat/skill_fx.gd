@@ -3,7 +3,8 @@ extends Node2D
 ## 스킬 연출 (풀에서 재사용). 아직 이펙트 그림이 없어서 도형으로 그림.
 ## kind: ring(퍼지는 원), slash(초승달 베기), pillar(빛기둥), cross(십자), bolt(번개 선),
 ##       trail(잔상 선), telegraph(낙하 예고 원), orb(따라다니는 구슬), burst(작은 터짐),
-##       tele_rect(보스 공격 예고 사각형, solid=true면 실제 공격 범위 표시)
+##       tele_rect(보스 공격 예고 사각형, solid=true면 실제 공격 범위 표시),
+##       impact(타격 효과: 흰 섬광 + 속성 색 불꽃 줄기 + 고리, solid=true면 리더 것이라 굵게)
 
 var kind: String = "ring"
 var color: Color = Color.WHITE
@@ -16,6 +17,7 @@ var follow_offset: Vector2 = Vector2.ZERO
 var rect: Rect2 = Rect2()
 var solid: bool = false
 var _time: float = 0.0
+var _angle: float = 0.0
 
 
 func setup(params: Dictionary) -> void:
@@ -31,6 +33,7 @@ func setup(params: Dictionary) -> void:
 	rect = params.get("rect", Rect2())
 	solid = bool(params.get("solid", false))
 	_time = 0.0
+	_angle = randf() * TAU
 	activate()
 
 
@@ -108,6 +111,18 @@ func _draw() -> void:
 				if rect.position.x < 0.0:
 					fill.position.x = rect.end.x - fill.size.x
 				draw_rect(fill, Color(color, 0.25))
+		"impact":
+			var w: float = 3.0 if solid else 2.0
+			if t < 0.5:   # 속성 색 번짐 + 가운데 흰 섬광 (빠르게 작아짐)
+				var k: float = 1.0 - t / 0.5
+				draw_circle(Vector2.ZERO, radius * 0.8 * (0.6 + 0.4 * t), Color(color, 0.35 * k))
+				draw_circle(Vector2.ZERO, radius * 0.5 * k, Color(1, 1, 1, k))
+			for i: int in 8:
+				var a: float = _angle + TAU * i / 8.0
+				var dir: Vector2 = Vector2(cos(a), sin(a) * 0.7)
+				var ln: float = radius * (0.5 if i % 2 == 1 else 1.0)
+				draw_line(dir * ln * (0.2 + 0.8 * t), dir * ln * (0.5 + 0.7 * sqrt(t)), c, w)
+			draw_arc(Vector2.ZERO, radius * (0.4 + 0.8 * t), 0, TAU, 20, Color(c, c.a * 0.6), w * 0.75)
 		"burst":
 			for i: int in 6:
 				var a: float = TAU * i / 6.0

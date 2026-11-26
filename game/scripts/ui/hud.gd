@@ -80,7 +80,8 @@ func _ready() -> void:
 	_center_label.size.x = 640
 	_sub_label = _label(Vector2(0, 176), 10, HORIZONTAL_ALIGNMENT_CENTER)
 	_sub_label.size.x = 640
-	_skill_label = _label(Vector2(0, 96), 12, HORIZONTAL_ALIGNMENT_CENTER)
+	_skill_label = _label(Vector2(0, 92), 16, HORIZONTAL_ALIGNMENT_CENTER)   # 20px (스킬을 쓴 게 잘 보이게)
+	_skill_label.label_settings.outline_size = 4
 	_skill_label.size.x = 640
 	_floor_label = _label(Vector2(10, 77), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_boss_name = _label(Vector2(170, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
@@ -262,8 +263,10 @@ func set_boss(b: Boss, boss_name: String) -> void:
 		c.visible = on
 
 
-func popup_skill(text: String) -> void:
+## tint: 스킬 속성 색
+func popup_skill(text: String, tint: Color = Color(1, 1, 1)) -> void:
 	_skill_label.text = text
+	_skill_label.modulate = tint
 	_skill_time = 1.0
 
 

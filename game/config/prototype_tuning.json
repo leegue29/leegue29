@@ -1553,7 +1553,28 @@
     "hitstop_scale": 0.2,
     "_hitstop_scale": "타격 멈춤 동안의 시간 배율. 0.05면 거의 멈춤(툭툭 끊겨 보임) — 0.2는 짧게 느려지는 느낌",
     "hitstop_mult": 0.75,
-    "_hitstop_mult": "타격 멈춤 길이 배율 (공격 표의 hitstop × 이 값)"
+    "_hitstop_mult": "타격 멈춤 길이 배율 (공격 표의 hitstop × 이 값)",
+    "impact_radius": [14, 26, 12],
+    "_impact_radius": "타격 효과 크기 [동료 스킬, 리더 스킬, 리더 기본 공격] (치명은 ×1.3)",
+    "impact_life": 0.3,
+    "cast_shake": 2.0,
+    "number_stack_time": 0.35,
+    "number_stack_gap": 14,
+    "_number_stack_gap": "같은 대상에 number_stack_time초 안에 숫자가 또 뜨면 이만큼 위로 (4칸까지)",
+    "_cast_shake": "리더가 스킬을 쓸 때 화면 흔들림",
+    "cast_ring_radius": 44,
+    "_cast_ring_radius": "리더가 스킬을 쓸 때 발밑에 퍼지는 고리 크기",
+    "element_colors": {
+      "physical": "#f2f2f2",
+      "none": "#f2f2f2",
+      "fire": "#ff8a3d",
+      "ice": "#8fe3ff",
+      "lightning": "#ffe45c",
+      "holy": "#fff1a8",
+      "poison": "#8cf06a",
+      "dark": "#c08bff"
+    },
+    "_element_colors": "스킬 타격 효과·스킬 피해 숫자의 속성 색"
   },
   "monster_defaults": {
     "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진), bomber(포물선 폭약: 바닥 예고 후 범위 폭발). 섹터 2 특성: super_armor(이 값보다 약한 경직은 무시), berserk([HP 비율, 속도 배율]), buff(주변 몬 공격 강화), stealth(반투명 + 뒤로 순간이동 기습), dormant(석상으로 대기, 받는 피해 감소), death_blast(죽으면 예고 후 자폭), regen(초당 최대 HP 비율 회복, block_element에 맞으면 block_time초 멈춤), front_guard(앞에서 온 가벼운 공격 피해 배율), tint(그림 색), row(데이터 표에 없는 몬스터의 이름·속성).",

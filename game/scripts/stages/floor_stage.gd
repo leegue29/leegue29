@@ -80,6 +80,8 @@ var _fx_pool: ObjectPool
 var _hazard_pool: ObjectPool
 var _shake: float = 0.0
 var _hitstop_left: float = 0.0
+var _clock: float = 0.0              # 게임 시간 (빠르게·멈춤 반영)
+var _number_stack: Dictionary = {}   # 대상 id -> [마지막 숫자 시각, 쌓인 수] — 여러 번 맞으면 숫자를 위로 쌓음
 var _scheduled: Array = []          # [남은 시간, Callable]
 var _swap_ready_at: float = 0.0
 var _game_time: float = 0.0
@@ -563,6 +565,7 @@ func _process(delta: float) -> void:
 		_hud.show_banner(tr("ACH_UNLOCKED") % Achievements.title(id), 3.0)
 		AudioBus.sfx("level_up")
 	_phase_timer += delta
+	_clock += delta
 	if _hitstop_left > 0.0:
 		_hitstop_left -= delta / maxf(Engine.time_scale, 0.001)
 		if _hitstop_left <= 0.0:
@@ -1243,7 +1246,16 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	if p.get("skill", "") == "" or atk_member.skills.get("ultimate", {}).get("id", "") != p.get("skill", ""):
 		atk_member.gain_ult(float(_tuning["player"]["ult_gain_hit"]))
 	atk_member.damage_dealt += dmg
-	show_number(m, dmg, "crit" if crit else ("weak" if emult > 1.01 else "normal"))
+	# 피해 숫자는 리더 것만 (동료 숫자까지 뜨면 내 피해를 알아보기 어려움). 스킬 타격은 누구든 타격 효과가 터짐
+	var is_skill: bool = String(p.get("skill", "")) != ""
+	if atk_member == leader:
+		var kind: String = "crit" if crit else ("weak" if emult > 1.01 else ("skill" if is_skill else "normal"))
+		var colored: bool = kind == "skill" and not element in ["physical", "none", ""]   # 물리 스킬은 하늘색(STYLES)
+		show_number(m, dmg, kind, element_color(element) if colored else Color(0, 0, 0, 0))
+	if is_skill:
+		_impact(m, element_color(element), 1 if atk_member == leader else 0, crit)
+	elif atk_member == leader:
+		_impact(m, Color(1, 1, 1), 2, crit)
 	# 손맛: 리더의 타격만 멈춤을 크게, 동료 타격은 살짝 흔들기만
 	if atk_member.controlled:
 		_hitstop(float(p.get("hitstop", 0.05)) * (1.4 if crit else 1.0))
@@ -1289,8 +1301,13 @@ func on_player_hit(target: BeltActor) -> void:
 
 func on_skill_cast(member: Player, row: Dictionary) -> void:
 	if member == leader:
-		_hud.popup_skill(tr("SKILL_" + String(row["id"]).to_upper()))
+		_hud.popup_skill(tr("SKILL_" + String(row["id"]).to_upper()), element_color(String(row.get("element", "physical"))))
 		AudioBus.sfx("ultimate" if member.skills.get("ultimate", {}).get("id", "") == row["id"] else "skill")
+		# 스킬을 썼다는 표시: 리더 발밑에서 속성 색 고리가 퍼짐
+		var c: Color = element_color(String(row.get("element", "physical")))
+		add_shake(float(_feel.get("cast_shake", 2.0)))
+		spawn_fx({"kind": "ring", "pos": member.position, "radius": float(_feel.get("cast_ring_radius", 44)), "color": c, "life": 0.3})
+		spawn_fx({"kind": "ring", "pos": member.position, "radius": float(_feel.get("cast_ring_radius", 44)) * 0.6, "color": Color(1, 1, 1), "life": 0.2})
 
 
 func add_shake(amount: float) -> void:
@@ -1307,8 +1324,28 @@ func _hitstop(seconds: float) -> void:
 
 # ---------------------------------------------------------------- 풀에서 꺼내 쓰는 것들
 
-## kind: normal, crit, weak, player, heal, dot, miss
-func show_number(target: Node2D, amount: int, kind: String) -> void:
+## 속성 색 (tuning feel.element_colors)
+func element_color(element: String) -> Color:
+	var cols: Dictionary = _feel.get("element_colors", {})
+	return Color.html(String(cols.get(element.split("|")[0], cols.get("physical", "#ffffff"))))
+
+
+## 맞은 자리에 타격 효과. size: 0 동료 스킬, 1 리더 스킬, 2 리더 기본 공격 (tuning feel.impact_radius)
+func _impact(target: Node2D, color: Color, size: int, crit: bool) -> void:
+	var r: float = float(_feel.get("impact_radius", [14, 26, 12])[size])
+	if crit:
+		r *= 1.3
+	var z_off: float = (target as BeltActor).z if target is BeltActor else 0.0
+	var h: float = 60.0 if target is Boss else 26.0
+	spawn_fx({"kind": "impact", "pos": target.position + Vector2(randf_range(-4, 4), -h - z_off + randf_range(-4, 4)),
+			"radius": r, "color": color, "life": float(_feel.get("impact_life", 0.22)), "solid": size == 1})
+
+
+## kind: normal, crit, weak, skill, player, heal, dot, miss, gold
+## 아군 쪽 숫자(받은 피해·회복·회피)도 리더 것만
+func show_number(target: Node2D, amount: int, kind: String, tint: Color = Color(0, 0, 0, 0)) -> void:
+	if target is Player and target != leader:
+		return
 	# 설정 '피해 숫자 표시': 끄기 / 줄이기(치명·약점·회복·빗나감과 리더가 받은 피해만)
 	match String(GameSettings.get_value("damage_numbers")):
 		"off":
@@ -1316,13 +1353,27 @@ func show_number(target: Node2D, amount: int, kind: String) -> void:
 		"reduced":
 			if target != leader and not Array(_tuning["settings"]["reduced_number_kinds"]).has(kind):
 				return
+	# 짧은 사이에 같은 대상에 피해 숫자가 또 뜨면: 피해는 숫자 하나에 더해서 다시 튀어나오게 (연타가 겹쳐 못 읽던 것),
+	# 나머지(지속 피해·금화 등)는 한 칸씩 위로
+	var now: float = _clock
+	var key: int = target.get_instance_id()
+	var st: Array = _number_stack.get(key, [-99.0, 0, null])
+	var recent: bool = now - float(st[0]) < float(_feel.get("number_stack_time", 0.35))
+	var prev: DamageNumber = st[2] as DamageNumber if st.size() > 2 and is_instance_valid(st[2]) else null
+	if recent and prev != null and prev.visible and prev.owner_key == key and DamageNumber.MERGE.has(kind) and prev.can_merge():
+		prev.merge(amount, kind, tint)
+		_number_stack[key] = [now, int(st[1]), prev]
+		return
 	var n: DamageNumber = _number_pool.acquire(true) as DamageNumber
 	var z_off: float = (target as BeltActor).z if target is BeltActor else 0.0
 	var top: float = 62.0
 	if target is Boss:
 		top = 110.0
-	var pos: Vector2 = target.position + Vector2(randf_range(-6, 6), -top - z_off)
-	n.show_number(pos, amount, kind, float(_feel["damage_number_time"]), float(_feel["damage_number_rise"]))
+	var step: int = int(st[1]) + 1 if recent else 0
+	n.owner_key = key
+	_number_stack[key] = [now, step, n]
+	var pos: Vector2 = target.position + Vector2(randf_range(-8, 8), -top - z_off - float(step % 4) * float(_feel.get("number_stack_gap", 14)))
+	n.show_number(pos, amount, kind, float(_feel["damage_number_time"]), float(_feel["damage_number_rise"]), tint)
 
 
 func spawn_projectile(params: Dictionary) -> void:
