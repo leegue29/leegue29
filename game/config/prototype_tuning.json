@@ -116,6 +116,18 @@
     "max_members": 5,
     "preset_slots": 3
   },
+  "animation": {
+    "_설명": "동작을 자연스럽게 (그림 프레임이 적어서). fps = 동작별 초당 프레임 (적지 않은 동작은 그림 파일의 12 그대로 — 공격·스킬은 판정 타이밍이 프레임에 묶여 있어 바꾸지 않음). walk_scale = 걷기 동작 속도를 실제 이동 속도에 맞출 때 [최소, 최대] 배율. squash = [가로, 세로, 돌아오는 시간(초)] 눌림·늘어남. monster_follow = 한 장짜리 몬스터 그림이 동작 위치로 따라가는 빠르기(클수록 빠름)",
+    "fps": {"idle": 6, "walk": 11, "jump_up": 10, "jump_air": 8, "jump_land": 14, "guard": 8, "victory": 8, "hurt": 10, "knockdown": 10, "death": 9},
+    "walk_scale": [0.55, 1.3],
+    "squash": {
+      "jump": [0.9, 1.1, 0.14],
+      "land": [1.14, 0.86, 0.16],
+      "hurt": [1.08, 0.93, 0.12],
+      "monster_hit": [1.1, 0.9, 0.12]
+    },
+    "monster_follow": 22.0
+  },
   "player": {
     "walk_speed": [
       110,

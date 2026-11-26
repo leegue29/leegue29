@@ -49,6 +49,9 @@ var _revived: bool = false
 var _reviving: bool = false
 var _split_done: bool = false
 var _scale: float = 1.0
+var _anim_pos: Vector2 = Vector2.ZERO   # 그림이 따라가는 동작 위치 (부드럽게)
+var _squash: Vector3 = Vector3(1, 1, 0)
+var _squash_t: float = 0.0
 var _buff_until: float = 0.0
 var _buff_mult: float = 1.0
 var _regen_block_until: float = 0.0
@@ -121,6 +124,8 @@ func _apply_look(texture_path: String, hurt: Array) -> void:
 	_sprite.offset = Vector2(cell / 2.0 - float(foot[0]), cell / 2.0 - float(foot[1]))
 	_sprite.scale = Vector2(_scale, _scale)
 	_sprite.position = Vector2.ZERO
+	_anim_pos = Vector2.ZERO
+	_squash_t = 0.0
 	var size: Vector2 = Vector2(float(hurt[0]), float(hurt[1])) * _scale
 	(_hurt_shape.shape as RectangleShape2D).size = size
 	_hurt_shape.position = Vector2(0, -size.y / 2.0)
@@ -501,6 +506,7 @@ func receive_hit(hit: Dictionary) -> void:
 	_update_hp_bar()
 	_hp_back.visible = true
 	_flash = 0.12
+	_start_squash("monster_hit")
 	# 독 슬라임: 맞으면 가까운 공격자 중독
 	var attacker: Node2D = hit.get("attacker", null)
 	if _cfg.has("poison_touch") and attacker is Player and attacker.position.distance_to(position) < 50.0 \
@@ -650,9 +656,17 @@ func _update_hp_bar() -> void:
 
 
 ## 그림이 한 장이라 상태에 따라 살짝 움직여서 동작처럼 보이게 함
+func _start_squash(kind: String) -> void:
+	var v: Array = DataDB.get_tuning()["animation"]["squash"].get(kind, [])
+	if v.size() >= 3:
+		_squash = Vector3(float(v[0]), float(v[1]), float(v[2]))
+		_squash_t = _squash.z
+
+
 func _animate(delta: float) -> void:
 	_sprite.flip_h = facing < 0
 	var pos: Vector2 = Vector2.ZERO
+	var shake: Vector2 = Vector2.ZERO   # 떨림은 따라가지 않고 바로 더함
 	var tint: Color = status.tint()
 	match state:
 		State.APPROACH:
@@ -662,12 +676,13 @@ func _animate(delta: float) -> void:
 			if float(_cfg.get("hover", 0.0)) > 0.0:
 				pos.y += sin(clock * 6.0) * 2.0
 		State.WINDUP:
-			pos.x = -4.0 * facing + (1.0 if int(_state_timer * 30.0) % 2 == 0 else -1.0)
+			pos.x = -4.0 * facing
+			shake.x = 1.0 if int(_state_timer * 30.0) % 2 == 0 else -1.0
 			tint = Color(1.0, 0.75, 0.75)
 		State.ATTACK:
 			pos.x = 5.0 * facing
 		State.HURT, State.GRABBED:
-			pos.x = (2.0 if int(_state_timer * 40.0) % 2 == 0 else -2.0)
+			shake.x = 2.0 if int(_state_timer * 40.0) % 2 == 0 else -2.0
 		State.DEAD:
 			visible = int(_state_timer * 16.0) % 2 == 0 if _state_timer > 0.45 else true
 	if state in [State.APPROACH, State.WINDUP, State.ATTACK, State.RECOVER, State.HURT, State.LOCKED, State.GRABBED]:
@@ -685,6 +700,15 @@ func _animate(delta: float) -> void:
 		pos = Vector2.ZERO
 	if is_stealthed():
 		tint.a = float(_cfg["stealth"].get("alpha", 0.3))
-	_sprite.position = pos.round()
+	# 뒤로 빼기·내밀기가 한 프레임에 뚝 끊기지 않게 따라감 (튀는 높이는 바로)
+	_anim_pos.x = lerpf(_anim_pos.x, pos.x, 1.0 - exp(-float(DataDB.get_tuning()["animation"]["monster_follow"]) * delta))
+	_anim_pos.y = pos.y
+	if _dormant:
+		_anim_pos = Vector2.ZERO
+	_sprite.position = (_anim_pos + shake).round()
+	if _squash_t > 0.0:
+		_squash_t = maxf(0.0, _squash_t - delta)
+		var k: float = ease(_squash_t / _squash.z, 2.0)
+		_sprite.scale = Vector2(_scale * lerpf(1.0, _squash.x, k), _scale * lerpf(1.0, _squash.y, k))
 	var fl: float = 1.4 if GameSettings.get_bool("reduce_flash") else 2.5   # 접근성: 번쩍임 줄이기
 	_sprite.modulate = Color(fl, fl, fl) if _flash > 0.0 else tint

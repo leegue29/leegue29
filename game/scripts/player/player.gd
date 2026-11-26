@@ -77,6 +77,8 @@ var _mp_regen: float = 3.0
 var _last_tap: Dictionary = {"dir": 0, "time": -1.0}
 var _intent: Dictionary = {"move": Vector2.ZERO, "just": {}, "guard": false, "run": false}
 var _flash: float = 0.0
+var _squash: Vector3 = Vector3(1, 1, 0)   # 눌림 [가로, 세로, 돌아오는 시간]
+var _squash_t: float = 0.0
 
 
 ## build = Collection.member_build() 결과: {uid, id, class, sub, level, grade, weapon{kind,grade,enh}, armor{…}, ring{…, element}}
@@ -143,6 +145,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = load("res://assets/characters/%s/%s_frames.tres" % [char_id, char_id])
+	Player.tune_frames(_sprite.sprite_frames)
 	_sprite.offset = _foot_offset("characters/%s/base" % char_id)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_sprite.frame_changed.connect(_on_frame_changed)
@@ -330,6 +333,8 @@ func _physics_process(delta: float) -> void:
 				if want != state:
 					_set_state(want)
 					_play("walk" if want == State.MOVE else "idle")
+				if state == State.MOVE:
+					_sync_walk_speed()
 				if not _try_grab(input):
 					_read_actions(input)
 		State.RUN:
@@ -582,6 +587,7 @@ func _start_jump() -> void:
 	z_velocity = float(_cfg["jump_velocity"])
 	_air_attacked = false
 	_play("jump_up")
+	squash("jump")
 
 
 func _land() -> void:
@@ -591,6 +597,7 @@ func _land() -> void:
 	_attack_name = ""
 	_to_idle()
 	_play("jump_land")
+	squash("land")
 
 
 func _start_dodge(input: Vector2) -> void:
@@ -821,6 +828,7 @@ func _enter_hurt(knockback: float) -> void:
 	set_invulnerable(float(_cfg["invuln_after_hurt"]))
 	_velocity = Vector2(knockback, 0)
 	_play("hurt")
+	squash("hurt")
 
 
 func _on_dot(amount: int, _status: String) -> void:
@@ -865,12 +873,44 @@ func _play(anim: String) -> void:
 	if not _sprite.sprite_frames.has_animation(name):
 		name = ANIM_FALLBACK.get(anim, "idle")
 	if _sprite.sprite_frames.has_animation(name):
+		_sprite.speed_scale = 1.0   # 걷기 속도 맞춤이 다른 동작(공격 타이밍)에 남지 않게
 		_sprite.play(name)
 	else:
 		push_warning("[Party] %s: 없는 동작 %s" % [char_id, anim])
 
 
-func _process(_delta: float) -> void:
+## 동작별 초당 프레임을 조절값대로 (같은 SpriteFrames를 여러 캐릭터가 같이 쓰므로 한 번만)
+static func tune_frames(frames: SpriteFrames) -> void:
+	if frames == null or frames.has_meta("anim_tuned"):
+		return
+	frames.set_meta("anim_tuned", true)
+	var fps: Dictionary = DataDB.get_tuning()["animation"]["fps"]
+	for anim: String in fps:
+		if frames.has_animation(anim):
+			frames.set_animation_speed(anim, float(fps[anim]))
+
+
+## 걷기 동작 속도를 실제 이동 속도에 맞춤 (느려지면 발도 느리게 — 미끄러져 보이지 않게)
+func _sync_walk_speed() -> void:
+	var range_: Array = DataDB.get_tuning()["animation"]["walk_scale"]
+	var ratio: float = _velocity.length() / maxf(_speed.length(), 1.0)
+	_sprite.speed_scale = clampf(ratio * 1.25, float(range_[0]), float(range_[1]))
+
+
+## 점프·착지·피격 때 잠깐 눌렸다 돌아옴 (발밑 기준으로 늘어남)
+func squash(kind: String) -> void:
+	var v: Array = DataDB.get_tuning()["animation"]["squash"].get(kind, [])
+	if v.size() < 3:
+		return
+	_squash = Vector3(float(v[0]), float(v[1]), float(v[2]))
+	_squash_t = _squash.z
+
+
+func _process(delta: float) -> void:
+	if _squash_t > 0.0:
+		_squash_t = maxf(0.0, _squash_t - delta)
+		var k: float = ease(_squash_t / _squash.z, 2.0)
+		_sprite.scale = Vector2(lerpf(1.0, _squash.x, k), lerpf(1.0, _squash.y, k))
 	var c: Color = status.tint() if status else Color.WHITE
 	if _flash > 0.0:
 		var fl: float = 1.3 if GameSettings.get_bool("reduce_flash") else 2.2   # 접근성: 번쩍임 줄이기
