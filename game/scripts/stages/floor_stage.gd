@@ -1444,6 +1444,8 @@ func _on_cards_finished(picked: Array) -> void:
 		_go_lobby()
 		return
 	var options: Array = ["next", "retry", "lobby"] if floor_num < int(_tuning["floors"].get("max_floor", 20)) else ["retry", "lobby"]
+	if Demo.is_last_floor(floor_num):
+		_hud.show_banner(tr("DEMO_END"), 8.0)   # 체험판 끝: 본편 안내
 	_card_screen.show_menu(tr("UI_STAGE_CLEAR") % floor_num, options)
 
 

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_requirements()
 	_profiles()
 	_shop_guarantee()
+	_demo()
 	_stage_checks.call_deferred()
 
 
@@ -212,4 +213,20 @@ func _shop_guarantee() -> void:
 	_ok(true, "화염 직업이 없으면 상점 진열에 늘 화염 직업 C (20번 새로 진열)")
 	Collection.add_char("dwarf", "B")
 	_ok(not Shop.ensure_needed(20), "이미 조건을 채웠으면 진열을 안 바꿈")
+	GameState.profile = {}
+
+
+## 체험판 모드 (기획서 9-8): 10층까지, 어려움 없음
+func _demo() -> void:
+	_ok(not Demo.is_demo(), "평소에는 체험판 모드 아님")
+	var t: Dictionary = DataDB.get_tuning().duplicate(true)
+	var full_max: int = int(t["floors"]["max_floor"])
+	Demo.forced = true
+	Demo.apply(t)
+	_ok(int(t["floors"]["max_floor"]) == 10 and full_max > 10, "체험판: 마지막 층 %d → 10" % full_max)
+	GameState.new_profile(D.NORMAL, "fighter")
+	SaveManager.account["hard_unlocked"] = true
+	_ok(not DifficultyRules.is_hard_unlocked(), "체험판에서는 어려움이 열리지 않음")
+	SaveManager.account.erase("hard_unlocked")
+	Demo.forced = false
 	GameState.profile = {}

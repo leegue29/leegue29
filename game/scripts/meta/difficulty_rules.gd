@@ -69,12 +69,12 @@ static func hard_unlock_floor() -> int:
 
 
 static func is_hard_unlocked() -> bool:
-	return bool(SaveManager.account.get("hard_unlocked", false))
+	return bool(SaveManager.account.get("hard_unlocked", false)) and not Demo.is_demo()   # 체험판은 어려움 없음
 
 
 ## 층을 깼을 때 불림. 새로 열렸으면 true
 static func on_floor_cleared(floor_num: int) -> bool:
-	if GameState.difficulty != GameState.Difficulty.NORMAL or floor_num < hard_unlock_floor() or is_hard_unlocked():
+	if GameState.difficulty != GameState.Difficulty.NORMAL or floor_num < hard_unlock_floor() or is_hard_unlocked() or Demo.is_demo():
 		return false
 	SaveManager.account["hard_unlocked"] = true
 	print("[Difficulty] 어려움 해금 (보통 %d층 클리어)" % floor_num)

@@ -70,6 +70,9 @@ func _ready() -> void:
 		_msg.text = _result_summary()
 		GameState.run["results"] = []
 		GameState.run.erase("stop_reason")
+	# 체험판 마지막 층까지 깼으면 본편 안내
+	if Demo.is_demo() and int(GameState.profile.get("highest", 0)) >= int(DataDB.get_tuning()["floors"]["max_floor"]) and _msg.text == "":
+		_msg.text = tr("DEMO_END")
 	# 로비에서 새로 달성한 업적 (합성·용병 등)
 	var got: Array[String] = Achievements.take_pending()
 	if not got.is_empty():

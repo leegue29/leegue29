@@ -574,3 +574,5 @@ OBJ_HINT_TRAP,덫 많은 오솔길: 바닥의 함정을 조심하자,A trap-lade
 TRAP_THIEF,씨프가 함정 %d개를 해체했다! (금화 +%d),The thief disarmed %d traps! (+%d gold),盗贼解除了%d个陷阱！（金币 +%d）
 CART_BROKEN,불타는 수레를 부쉈다!,Smashed the burning cart!,砸毁了燃烧的推车！
 TRACE_F8,"찢어진 옷자락과 마을 사람의 짐... 누군가 숲 쪽으로 끌려간 흔적이다.","A torn sleeve and a villager's pack... someone was dragged toward the forest.",撕破的衣角和村民的行囊……有人被拖往森林的痕迹。
+UI_DEMO_TAG,체험판 (1~10층),Demo (Floors 1–10),试玩版（第1～10层）
+DEMO_END,체험판은 여기까지예요! 본편에서 탑의 꼭대기를 향해 계속 올라가세요.,That's the end of the demo! Keep climbing the tower in the full game.,试玩版到此结束！请在正式版中继续攀登高塔。

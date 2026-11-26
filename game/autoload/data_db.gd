@@ -91,6 +91,7 @@ func get_tuning() -> Dictionary:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TUNING_PATH))
 		if parsed is Dictionary:
 			_tuning = parsed
+			Demo.apply(_tuning)   # 체험판이면 층 수 등을 데모 값으로
 		else:
 			push_error("[DataDB] 조절값 파일을 읽지 못함: %s" % TUNING_PATH)
 	return _tuning

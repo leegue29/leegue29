@@ -28,6 +28,12 @@ func _ready() -> void:
 	title.size = Vector2(640, 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
+	if Demo.is_demo():   # 체험판 표시
+		var tag: Label = UiKit.label(tr("UI_DEMO_TAG"), 10, Color(0.6, 1, 0.7))
+		tag.position = Vector2(0, 70)
+		tag.size = Vector2(640, 16)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(tag)
 	_box = UiKit.vbox(6)
 	_box.position = Vector2(170, 100)
 	_box.custom_minimum_size = Vector2(300, 0)

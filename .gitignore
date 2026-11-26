@@ -10,3 +10,6 @@ __pycache__/
 # 큰 보관용 폴더 (원본 백업·전송 임시)
 _이전버전/
 _전송임시/
+
+# 내보낸 실행 파일 (game/export_presets.cfg의 ../build/)
+build/
