@@ -209,6 +209,11 @@ func show_banner(text: String, seconds: float) -> void:
 	_banner_time = seconds
 
 
+## 일시정지 메뉴가 열려 있는 동안 배너 숨기기 (남은 시간은 그대로)
+func set_banner_hidden(hidden: bool) -> void:
+	_banner.visible = not hidden
+
+
 func show_hint(text: String) -> void:
 	_hint.text = text
 	_hint_time = 3.6

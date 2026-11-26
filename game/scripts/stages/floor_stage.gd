@@ -644,8 +644,10 @@ func open_pause() -> void:
 	_pause_menu = PauseMenu.new()
 	add_child(_pause_menu)
 	AudioBus.sfx("pause")
+	_hud.set_banner_hidden(true)   # 긴 배너(영어 두 줄)가 일시정지 메뉴와 겹치지 않게
 	_pause_menu.closed.connect(func() -> void:
 		_pause_menu = null
+		_hud.set_banner_hidden(false)
 		_hud.refresh_keys())
 	_pause_menu.retreat.connect(_retreat)
 
