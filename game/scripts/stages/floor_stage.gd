@@ -45,6 +45,10 @@ var _campfire_hinted: bool = false
 var _recruits: Array = []          # 23층 용병 후보 [{id, grade}]
 var _event_gift: Dictionary = {}   # 3층 대장장이가 주는 장비 카드
 var cages_freed: int = 0           # 34층 이번 판에 푼 포로 수
+var floor_objects: Array[FloorObject] = []   # 층 전용 바닥 오브젝트 (독 웅덩이·함정·흔적)
+var _object_timer: float = 0.0
+var _pool_timer: float = 0.0
+var _cart_timer: float = 0.0
 var breakables: Array[Breakable] = []
 
 var party: Array[Player] = []
@@ -352,11 +356,11 @@ func _update_gimmick(delta: float) -> void:
 
 
 ## 지형 피해 (몬스터가 아닌 것): 최대 HP 비율
-func _environment_hit(p: Player, ratio: float, from_x: float, knockdown: bool, st: Array) -> void:
+func _environment_hit(p: Player, ratio: float, from_x: float, knockdown: bool, st: Array, element: String = "ice") -> void:
 	if p.is_dead or p.is_invulnerable():
 		return
 	var hp_before: int = p.hp
-	p.receive_hit({"damage": maxi(1, roundi(float(p.max_hp) * ratio)), "element": "ice", "from_x": from_x, "attacker": null,
+	p.receive_hit({"damage": maxi(1, roundi(float(p.max_hp) * ratio)), "element": element, "from_x": from_x, "attacker": null,
 			"knockback": 120.0 * signf(p.position.x - from_x), "knockdown": knockdown, "stagger": 40.0})
 	if st.size() >= 2 and p.hp < hp_before and not p.is_dead:
 		p.status.apply(st[0], int(st[1]))
@@ -695,6 +699,7 @@ func _physics_process(delta: float) -> void:
 	_game_time += delta
 	_update_gimmick(delta)
 	_update_campfires(delta)
+	_update_floor_objects(delta)
 	# 예약된 일 처리 (게임 시간 기준이라 히트스톱·배속에 맞춰 늦춰짐)
 	if not _scheduled.is_empty():
 		var due: Array = []
@@ -877,6 +882,7 @@ func _setup_breakables() -> void:
 			b.smashed.connect(_on_smashed)
 			breakables.append(b)
 	_setup_cages()
+	_setup_floor_objects()
 
 
 ## 34층 포로 해방: 전투 구역마다 감옥 우리 (tuning floors.events kind cages)
@@ -917,6 +923,15 @@ func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 		_hud.show_hint(tr("CAGE_FREED") % [cages_freed, cage_count()])
 		AudioBus.sfx("potion")
 		print("[FloorStage] 포로 해방 %d/%d" % [cages_freed, cage_count()])
+		return
+	if b.kind == "cart":
+		var cg: int = int(c["gold_base"]) + int(c["gold_per_floor"]) * floor_num
+		if GameState.has_profile():
+			GameState.profile["gold"] = int(GameState.profile["gold"]) + cg
+		show_number(b, cg, "gold")
+		_hud.show_hint(tr("CART_BROKEN"))
+		AudioBus.sfx("explosion")
+		print("[FloorStage] 불타는 수레 부숨 → 금화 %d" % cg)
 		return
 	if b.kind == "barrel":
 		var r: float = float(c["radius"])
@@ -994,6 +1009,128 @@ func _update_campfires(delta: float) -> void:
 				if a == leader and not _campfire_hinted:
 					_campfire_hinted = true
 					_hud.show_hint(tr("CAMPFIRE_WARM"))
+
+
+# ---------------------------------------------------------------- 층 전용 오브젝트 (섹터 1: 수레·흔적·독 웅덩이·함정)
+
+## 전투 구역마다 n개 자리 (층마다 같은 자리, 파괴 오브젝트와 같은 범위)
+func _object_spots(n: int, salt: int) -> Array[Vector2]:
+	var cfg: Dictionary = _tuning["breakables"]
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = floor_num * 104729 + salt
+	var out: Array[Vector2] = []
+	for z: int in _zones.size():
+		if _zones[z]["boss"]:
+			continue
+		for i: int in n:
+			out.append(Vector2(_zone_left(z) + rng.randf_range(float(cfg["x_range"][0]), float(cfg["x_range"][1])),
+					lerpf(band.x, band.y, rng.randf_range(float(cfg["depth"][0]), float(cfg["depth"][1])))))
+	return out
+
+
+func _setup_floor_objects() -> void:
+	floor_objects.clear()
+	var list: Array = _tuning["floors"].get("objects", {}).get(str(floor_num), [])
+	for i: int in list.size():
+		var e: Dictionary = list[i]
+		var kind: String = String(e["kind"])
+		var spots: Array[Vector2] = []
+		if e.has("per_zone"):
+			spots = _object_spots(int(e["per_zone"]), i)
+		else:
+			var z: int = mini(int(e.get("zone", 0)), _zones.size() - 1)
+			spots = [Vector2(_zone_left(z) + float(e.get("x", 300)), lerpf(band.x, band.y, float(e.get("depth", 0.5))))]
+		for pos: Vector2 in spots:
+			if kind == "cart":
+				var b: Breakable = Breakable.new()
+				b.setup(self, "cart", pos)
+				_actors.add_child(b)
+				b.smashed.connect(_on_smashed)
+				breakables.append(b)
+				continue
+			var o: FloorObject = FloorObject.new()
+			o.setup(kind, e, pos)
+			if kind == "trace":
+				_actors.add_child(o)   # 흔적은 캐릭터와 같이 깊이 정렬
+			else:
+				add_child(o)   # 웅덩이·함정은 바닥: 배경 위, 캐릭터 층(_actors) 바로 아래
+				move_child(o, _actors.get_index())
+			floor_objects.append(o)
+		if kind == "trace" and GameState.has_flag(String(e.get("flag", ""))):
+			for o: FloorObject in floor_objects:
+				if o.kind == "trace":
+					o.armed = false   # 이미 읽은 흔적
+		_hud.show_hint(tr("OBJ_HINT_" + kind.to_upper()))
+	# 12층 함정 해체 (씨프 보너스): 파티에 씨프(하위 캐릭터 포함)가 있으면 층 시작 때 모두 해체
+	var traps: Array[FloorObject] = []
+	for o: FloorObject in floor_objects:
+		if o.kind == "trap":
+			traps.append(o)
+	if not traps.is_empty():
+		var thief: bool = false
+		for p: Player in party:
+			thief = thief or p.class_id == "thief"
+		for o: FloorObject in traps:
+			o.cfg["_visible"] = thief
+			if thief:
+				o.armed = false
+		if thief:
+			var gold: int = traps.size() * int(traps[0].cfg.get("thief_gold", 0))
+			if GameState.has_profile():
+				GameState.profile["gold"] = int(GameState.profile["gold"]) + gold
+			_hud.show_hint(tr("TRAP_THIEF") % [traps.size(), gold])
+			print("[FloorStage] 씨프가 함정 %d개 해체 → 금화 %d" % [traps.size(), gold])
+
+
+func _update_floor_objects(delta: float) -> void:
+	if floor_objects.is_empty() and breakables.is_empty():
+		return
+	_object_timer -= delta
+	_pool_timer -= delta
+	_cart_timer -= delta
+	var pool_tick: bool = _pool_timer <= 0.0
+	if pool_tick:
+		_pool_timer = 1.0
+	if _cart_timer <= 0.0:
+		_cart_timer = float(_tuning["breakables"]["types"]["cart"].get("tick", 1.0))
+		for b: Breakable in breakables:
+			if b.kind != "cart" or b.is_dead:
+				continue
+			var r: float = float(b.cfg["radius"])
+			for p: Player in allies():
+				if in_ellipse(p.position, b.position, r) and p.z < 4.0:
+					p.try_apply_status("burn", 1)
+			for m: Node2D in enemies_in_circle(b.position, r):
+				(m as Monster).status.apply("burn", 1)
+	if pool_tick:   # 독 웅덩이는 1초마다 (함정·흔적의 0.1초 확인과 따로)
+		for o: FloorObject in floor_objects:
+			if o.kind != "poison_pool":
+				continue
+			for p: Player in allies():
+				if p.z < 4.0 and in_ellipse(p.position, o.position, o.radius) and p.status.stacks("poison") < int(o.cfg.get("stack_cap", 2)):
+					p.try_apply_status("poison", 1)
+	if _object_timer > 0.0:
+		return
+	_object_timer = 0.1
+	for o: FloorObject in floor_objects:
+		match o.kind:
+			"trap":
+				if not o.armed:
+					continue
+				for p: Player in allies():
+					if p.z < 4.0 and not p.is_invulnerable() and in_ellipse(p.position, o.position, o.radius):
+						o.armed = false
+						spawn_fx({"kind": "burst", "pos": o.position, "radius": 16.0, "color": Color(0.85, 0.85, 0.9), "life": 0.25})
+						AudioBus.sfx("hit_heavy")
+						_environment_hit(p, float(o.cfg.get("damage", 0.1)), o.position.x, false, [], "physical")
+						print("[FloorStage] 함정 밟음: %s" % p.class_id)
+						break
+			"trace":
+				if o.armed and leader != null and leader.position.distance_to(o.position) <= o.radius:
+					o.armed = false
+					GameState.set_flag(String(o.cfg.get("flag", "trace")), "found")
+					_hud.show_banner(tr("TRACE_F%d" % floor_num), 5.0)
+					AudioBus.sfx("ui_select")
 
 
 ## AI용: 가장 가까운 모닥불 (max_dist 안, 없으면 null)

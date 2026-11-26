@@ -5,6 +5,7 @@ extends BeltActor
 ##  - crate(나무 상자): 부수면 금화 / 회복 / 포션 +1 중 하나
 ##  - barrel(화약통): 부수면 터져서 주변 적에게 화염 피해
 ##  - cage(감옥 우리, 34층 포로 해방): 부수면 포로가 풀려나 파티 회복 (tuning floors.events)
+##  - cart(불타는 수레, 2층): 부수기 전까지 곁의 아군·적에게 화상, 부수면 금화 (tuning floors.objects)
 ## 층에 들어갈 때 미리 만들어 두고, 부서지면 숨기기만 함 (전투 중 만들거나 지우지 않음, CLAUDE.md 성능 규칙).
 
 signal smashed(b: Breakable, attacker: Node2D)
@@ -59,7 +60,15 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
 	draw_set_transform(off, 0.0, Vector2.ONE)
-	if kind == "cage":
+	if kind == "cart":
+		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.45, 0.28, 0.14))   # 짐칸
+		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.25, 0.15, 0.08), false, 2.0)
+		for wx: float in [-w * 0.3, w * 0.3]:   # 바퀴
+			draw_circle(Vector2(wx, -h * 0.18), h * 0.18, Color(0.2, 0.14, 0.1))
+		for i: int in 3:   # 불꽃
+			var fh: float = 10.0 + 4.0 * sin(clock * (8.0 + i * 3.0) + i)
+			draw_circle(Vector2(-w * 0.3 + i * w * 0.3, -h * 0.75 - fh * 0.4), 4.0 + i % 2, Color(1.0, 0.45 + 0.2 * i, 0.1, 0.85))
+	elif kind == "cage":
 		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.12, 0.12, 0.16, 0.6))
 		draw_circle(Vector2(0, -h * 0.55), 5.0, Color(0.85, 0.7, 0.55))   # 갇힌 사람 (그림이 없어 도형)
 		draw_rect(Rect2(-5, -h * 0.45, 10, h * 0.45), Color(0.45, 0.4, 0.35))

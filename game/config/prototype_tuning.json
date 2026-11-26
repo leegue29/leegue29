@@ -607,6 +607,17 @@
           34
         ]
       },
+      "cart": {
+        "hits": 4,
+        "size": [
+          34,
+          26
+        ],
+        "radius": 48,
+        "tick": 1.0,
+        "gold_base": 40,
+        "gold_per_floor": 5
+      },
       "barrel": {
         "hits": 1,
         "size": [
@@ -678,7 +689,7 @@
     "campfire_seek": 240,
     "break_enemy_clear": 160,
     "break_seek": 220,
-    "break_kinds": ["cage", "crate"],
+    "break_kinds": ["cage", "crate", "cart"],
     "line_tolerance": 10,
     "melee_distance": 26,
     "ranged_distance": 110,
@@ -1740,6 +1751,13 @@
       }
     },
     "_branches": "스토리 분기 층: 클리어하면 선택지를 보여 주고 저장 플래그(profile.flags)에 기록. 저장 데이터가 없으면(테스트) default",
+    "objects": {
+      "2": [{"kind": "cart", "per_zone": 1}],
+      "8": [{"kind": "trace", "zone": 1, "x": 300, "depth": 0.4, "radius": 40, "flag": "trace_f8"}],
+      "11": [{"kind": "poison_pool", "per_zone": 2, "radius": 26, "tick": 1.0, "stack_cap": 2}],
+      "12": [{"kind": "trap", "per_zone": 3, "radius": 12, "damage": 0.1, "thief_gold": 60}]
+    },
+    "_objects": "층 전용 오브젝트 (기획서 5-2 섹터 1 핵심 내용, 수치는 임시값). 자리는 per_zone개를 전투 구역마다 breakables.x_range·depth 안에 층마다 같은 자리로, 또는 zone·x·depth로 하나. cart(2층 불타는 수레) = breakables.types.cart: 부수기 전까지 radius 안의 아군·적에게 tick초마다 화상, 부수면 금화. trace(8층 실종 주민의 흔적) = 리더가 radius 안에 오면 이야기 한 줄 + flag. poison_pool(11층 독 지대) = 곁에 서면 tick초마다 독 1중첩(stack_cap까지). trap(12층 함정) = 밟으면 최대 HP damage 물리 피해(한 번), 파티에 씨프가 있으면 층 시작 때 모두 해체하고 1개당 금화 thief_gold",
     "gimmicks": {
       "_설명": "층 기믹 (기획서 5-2 섹터 2 내용). 전투 중(웨이브가 있을 때)만 동작. 피해는 최대 HP 비율. blizzard: 시야 제한(리더 주변만 밝음), slippery: 미끄러운 바닥(가속 px/s²), avalanche: 깊이 한 줄을 휩쓰는 눈사태, icicles: 아군 머리 위 고드름 낙하, wind: 강풍이 한쪽으로 밀어냄. every = [최소, 최대] 간격(초)",
       "22": {

@@ -567,3 +567,10 @@ ACH_CLEAR40_NORMAL,설원 정복 (보통),Snowfield Conquered (Normal),征服雪
 ACH_CLEAR40_NORMAL_DESC,보통에서 40층 클리어,Clear Floor 40 on Normal,在普通难度通关第40层
 ACH_CLEAR40_HARD,설원 정복 (어려움),Snowfield Conquered (Hard),征服雪原（困难）
 ACH_CLEAR40_HARD_DESC,어려움에서 40층 클리어,Clear Floor 40 on Hard,在困难难度通关第40层
+OBJ_HINT_CART,불타는 수레가 길을 막는다: 곁에 있으면 불붙는다. 부수자!,Burning carts block the way: stay close and you'll catch fire. Smash them!,燃烧的推车挡住去路：靠近会着火。砸毁它们！
+OBJ_HINT_TRACE,무언가 반짝인다... 실종 주민의 흔적일까?,Something glints... a trace of the missing villagers?,有东西在闪光……是失踪村民的痕迹吗？
+OBJ_HINT_POISON_POOL,독 웅덩이: 밟고 있으면 중독된다,Poison pools: standing in them poisons you,毒水洼：站在上面会中毒
+OBJ_HINT_TRAP,덫 많은 오솔길: 바닥의 함정을 조심하자,A trap-laden trail: watch for traps on the ground,陷阱遍布的小径：小心地上的陷阱
+TRAP_THIEF,씨프가 함정 %d개를 해체했다! (금화 +%d),The thief disarmed %d traps! (+%d gold),盗贼解除了%d个陷阱！（金币 +%d）
+CART_BROKEN,불타는 수레를 부쉈다!,Smashed the burning cart!,砸毁了燃烧的推车！
+TRACE_F8,"찢어진 옷자락과 마을 사람의 짐... 누군가 숲 쪽으로 끌려간 흔적이다.","A torn sleeve and a villager's pack... someone was dragged toward the forest.",撕破的衣角和村民的行囊……有人被拖往森林的痕迹。
