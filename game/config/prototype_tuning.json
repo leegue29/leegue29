@@ -572,6 +572,13 @@
         "heal_ratio": 0.12,
         "heal_radius": 90
       },
+      "cage": {
+        "hits": 3,
+        "size": [
+          26,
+          34
+        ]
+      },
       "barrel": {
         "hits": 1,
         "size": [
@@ -1657,8 +1664,13 @@
     "_campfire": "모닥불 (기획서 1-3 빙결 '모닥불에서 해제', 4-3 21층). 곁(타원 radius)에 서면 빙결·얼어붙음이 풀림. 반경은 기획서에 없는 임시값",
     "campfires": {"21": [{"zone": 0, "x": 150, "depth": 0.35}], "27": [{"zone": 0, "x": 140, "depth": 0.3}, {"zone": 1, "x": 140, "depth": 0.6}], "39": [{"zone": 0, "x": 120, "depth": 0.5}]},
     "_campfires": "층 → 모닥불 자리 [{zone 구역 번호, x 구역 왼쪽에서, depth 바닥 띠 위(0)~아래(1)}]. 21층 도입, 27층 빙결 압박, 39층 크라이오스 전 (임시 배치)",
-    "events": {"23": {"kind": "recruit", "flag": "recruit_f23", "choices": 3, "grade_step": 1, "decline_gold": 400}},
-    "_events": "이벤트 층의 실제 내용. recruit = 처음 깼을 때 카드 전에 용병(직업 캐릭터) choices명 중 1명을 영입하거나 거절하고 금화. 용병 등급 = 섹터 카드 등급 + grade_step (카드 최고 등급까지). 수치는 임시값",
+    "events": {
+      "3": {"kind": "rescue", "flag": "rescue_f3", "grade_step": 0, "tutorial": "tutorial_fusion"},
+      "13": {"kind": "clue", "flag": "clue_f13", "gold": 300},
+      "23": {"kind": "recruit", "flag": "recruit_f23", "choices": 3, "grade_step": 1, "decline_gold": 400},
+      "34": {"kind": "cages", "flag": "prisoners_f34", "per_zone": 1, "x": 420, "depth": 0.3, "heal_ratio": 0.15, "gold_per": 200}
+    },
+    "_events": "이벤트 층의 실제 내용 (기획서 5-2·5-3). 처음 깼을 때만 (cages의 우리는 매번 나오지만 사례금은 처음만). 수치는 모두 임시값. rescue(3층 대장장이) = 카드 전에 리더 직업 무기 1장(섹터 카드 등급 + grade_step)을 덤으로 받고, 로비에 돌아가면 합성 안내(tutorial 플래그). clue(13층 성배 단서) = 단서 이야기 + 금화. recruit(23층) = 용병 choices명 중 1명 영입 또는 거절하고 금화(용병 등급 = 섹터 카드 등급 + grade_step, 카드 최고 등급까지). cages(34층 포로 해방) = 전투 구역마다 per_zone개 감옥 우리(breakables.types.cage, 구역 왼쪽에서 x, 바닥 띠 depth). 부수면 포로가 풀려나 파티 HP heal_ratio 회복, 클리어 때 푼 포로 1명당 금화 gold_per",
     "intro_guest": {
       "21": "35"
     },

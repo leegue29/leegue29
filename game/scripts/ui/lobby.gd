@@ -70,7 +70,16 @@ func _ready() -> void:
 		_msg.text = _result_summary()
 		GameState.run["results"] = []
 		GameState.run.erase("stop_reason")
-	_set_tab("sortie")
+	# 3층 대장장이를 구한 뒤 처음 돌아오면 합성 안내 (기획서 5-2: 시작 때 받은 하위 캐릭터로)
+	if GameState.get_flag("tutorial_fusion") == "pending":
+		GameState.set_flag("tutorial_fusion", "done")
+		var main: Array = _sorted_chars().filter(func(c: Dictionary) -> bool: return not Collection.is_sub(c["id"]))
+		if not main.is_empty():
+			_fusion_target = int(main[0]["uid"])
+		_msg.text = tr("TUTORIAL_FUSION")
+		_set_tab("fusion")   # 화면은 한 번만 그림
+	else:
+		_set_tab("sortie")
 
 
 func _max_floor() -> int:

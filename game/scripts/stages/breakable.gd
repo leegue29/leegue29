@@ -4,6 +4,7 @@ extends BeltActor
 ## 아군의 기본 공격으로 부숨 (적은 못 부숨, 스킬·AI는 노리지 않음). 수치·종류는 tuning breakables.
 ##  - crate(나무 상자): 부수면 금화 / 회복 / 포션 +1 중 하나
 ##  - barrel(화약통): 부수면 터져서 주변 적에게 화염 피해
+##  - cage(감옥 우리, 34층 포로 해방): 부수면 포로가 풀려나 파티 회복 (tuning floors.events)
 ## 층에 들어갈 때 미리 만들어 두고, 부서지면 숨기기만 함 (전투 중 만들거나 지우지 않음, CLAUDE.md 성능 규칙).
 
 signal smashed(b: Breakable, attacker: Node2D)
@@ -58,7 +59,16 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
 	draw_set_transform(off, 0.0, Vector2.ONE)
-	if kind == "barrel":
+	if kind == "cage":
+		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.12, 0.12, 0.16, 0.6))
+		draw_circle(Vector2(0, -h * 0.55), 5.0, Color(0.85, 0.7, 0.55))   # 갇힌 사람 (그림이 없어 도형)
+		draw_rect(Rect2(-5, -h * 0.45, 10, h * 0.45), Color(0.45, 0.4, 0.35))
+		for i: int in 5:
+			var bx: float = -w / 2.0 + w * float(i) / 4.0
+			draw_line(Vector2(bx, -h), Vector2(bx, 0), Color(0.55, 0.58, 0.62), 2.0)
+		draw_rect(Rect2(-w / 2.0, -h, w, 3), Color(0.4, 0.42, 0.46))
+		draw_rect(Rect2(-w / 2.0, -3, w, 3), Color(0.4, 0.42, 0.46))
+	elif kind == "barrel":
 		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.55, 0.22, 0.12))
 		draw_rect(Rect2(-w / 2.0, -h * 0.8, w, 3), Color(0.25, 0.2, 0.18))
 		draw_rect(Rect2(-w / 2.0, -h * 0.3, w, 3), Color(0.25, 0.2, 0.18))

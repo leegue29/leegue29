@@ -520,3 +520,12 @@ SET_CRIMSON_EFFECT,스킬을 쓰면 화염 폭발,Skills trigger a fire burst,�
 SET_ABYSS_EFFECT,가드 성공 시 적 방어 감소,Successful guards lower enemy defense,格挡成功时降低敌人防御
 SET_OBSIDIAN_EFFECT,카운터 성공 시 필살기 게이지 +20,Successful counters give +20 ultimate gauge,反击成功时必杀槽 +20
 SET_DAWN_EFFECT,전 속성 저항 +15%,All resistances +15%,全属性抗性 +15%
+EVENT_F3_TITLE,대장장이를 구했다!,You rescued the blacksmith!,你救出了铁匠！
+EVENT_F3_DESC,"""고마워! 보답으로 쓸 만한 무기를 손봐 주지.""","""Thank you! Let me fix up a weapon for you as thanks.""","“谢谢你！我帮你打磨一把武器作为答谢。”"
+EVENT_F3_TAKE,%s (%s) 받기,Take %s (%s),收下 %s（%s）
+EVENT_F13_TITLE,성배의 단서,A clue to the Grail,圣杯的线索
+EVENT_F13_DESC,"벽에 탑의 문장과 함께 '성배는 탑 꼭대기에 잠들어 있다'는 글귀가 새겨져 있다.","Carved beside the Tower's crest: 'The Grail sleeps at the top of the tower.'",墙上刻着高塔纹章和一句话：“圣杯沉睡在塔顶。”
+EVENT_F13_TAKE,단서를 챙긴다 (사냥꾼의 비상금 금화 %d),Take the clue (hunter's stash: %d gold),收好线索（猎人的私房钱 金币 %d）
+CAGE_FREED,포로를 풀어 주었다! 파티 회복 (%d/%d),Prisoner freed! Party healed (%d/%d),救出俘虏！队伍恢复（%d/%d）
+CAGE_REWARD,포로 %d/%d명 해방 · 사례금 금화 %d,Freed %d/%d prisoners · Reward: %d gold,解救俘虏 %d/%d 名 · 酬金 金币 %d
+TUTORIAL_FUSION,합성 안내: 왼쪽에서 올릴 캐릭터를 고르고 아래 재료(시작 때 받은 하위 캐릭터)를 누르면 합성치가 올라요,Fusion guide: pick a character on the left and select a material below (your starting support character) to raise Fusion,合成指引：在左侧选择角色，再选择下方材料（开局获得的辅助角色）即可提升合成值

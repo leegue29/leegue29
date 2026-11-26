@@ -40,6 +40,8 @@ var _campfires: Array[Campfire] = []
 var _campfire_timer: float = 0.0
 var _campfire_hinted: bool = false
 var _recruits: Array = []          # 23층 용병 후보 [{id, grade}]
+var _event_gift: Dictionary = {}   # 3층 대장장이가 주는 장비 카드
+var cages_freed: int = 0           # 34층 이번 판에 푼 포로 수
 var breakables: Array[Breakable] = []
 
 var party: Array[Player] = []
@@ -855,12 +857,48 @@ func _setup_breakables() -> void:
 			_actors.add_child(b)
 			b.smashed.connect(_on_smashed)
 			breakables.append(b)
+	_setup_cages()
+
+
+## 34층 포로 해방: 전투 구역마다 감옥 우리 (tuning floors.events kind cages)
+func _setup_cages() -> void:
+	cages_freed = 0
+	var ev: Dictionary = _tuning["floors"].get("events", {}).get(str(floor_num), {})
+	if String(ev.get("kind", "")) != "cages":
+		return
+	for z: int in _zones.size():
+		if _zones[z]["boss"]:
+			continue
+		for i: int in int(ev.get("per_zone", 1)):
+			var b: Breakable = Breakable.new()
+			var x: float = _zone_left(z) + float(ev.get("x", 420)) + 60.0 * i
+			b.setup(self, "cage", Vector2(x, lerpf(band.x, band.y, float(ev.get("depth", 0.3)))))
+			_actors.add_child(b)
+			b.smashed.connect(_on_smashed)
+			breakables.append(b)
+
+
+func cage_count() -> int:
+	var n: int = 0
+	for b: Breakable in breakables:
+		if b.kind == "cage":
+			n += 1
+	return n
 
 
 func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 	spawn_fx({"kind": "burst", "pos": b.position, "radius": 22.0, "color": Color(0.8, 0.6, 0.3), "life": 0.3})
 	var c: Dictionary = b.cfg
 	var who: Player = attacker as Player
+	if b.kind == "cage":
+		var ev: Dictionary = _tuning["floors"]["events"][str(floor_num)]
+		cages_freed += 1
+		for p: Player in allies():
+			p.heal(maxi(1, roundi(float(p.max_hp) * float(ev.get("heal_ratio", 0.0)))))
+		_hud.show_hint(tr("CAGE_FREED") % [cages_freed, cage_count()])
+		AudioBus.sfx("potion")
+		print("[FloorStage] 포로 해방 %d/%d" % [cages_freed, cage_count()])
+		return
 	if b.kind == "barrel":
 		var r: float = float(c["radius"])
 		spawn_fx({"kind": "ring", "pos": b.position, "radius": r, "color": Color(1, 0.5, 0.15), "life": 0.4})
@@ -1165,6 +1203,16 @@ func _show_rewards() -> void:
 	if String(ev.get("kind", "")) == "recruit" and not GameState.has_flag(String(ev["flag"])):
 		_show_recruit(ev)
 		return
+	if String(ev.get("kind", "")) in ["rescue", "clue"] and not GameState.has_flag(String(ev["flag"])):
+		_show_event_story(ev)
+		return
+	if String(ev.get("kind", "")) == "cages" and not GameState.has_flag(String(ev["flag"])) and GameState.has_profile():
+		# 처음 깼을 때만 사례금 (우리는 매번 나와서 회복용으로 쓸 수 있음)
+		GameState.set_flag(String(ev["flag"]), str(cages_freed))
+		var reward: int = cages_freed * int(ev.get("gold_per", 0))
+		GameState.profile["gold"] = int(GameState.profile["gold"]) + reward
+		_hud.show_banner(tr("CAGE_REWARD") % [cages_freed, cage_count(), reward], 4.0)
+		print("[FloorStage] 포로 %d/%d명 해방 → 금화 %d" % [cages_freed, cage_count(), reward])
 	var uids: Array = []
 	for p: Player in party:
 		uids.append(p.member_uid)
@@ -1255,9 +1303,51 @@ func _on_recruit(choice: String) -> void:
 	_show_rewards()
 
 
+## 3층 대장장이 구출·13층 성배 단서: 카드 전에 이야기 한 장 + 덤
+func _show_event_story(ev: Dictionary) -> void:
+	var labels: Dictionary = {}
+	match String(ev["kind"]):
+		"rescue":
+			_event_gift = make_event_gift(ev)
+			labels["event_ok"] = tr("EVENT_F3_TAKE") % [CardRewards.describe(_event_gift), Grades.label(_event_gift["grade"], true)]
+		"clue":
+			labels["event_ok"] = tr("EVENT_F13_TAKE") % int(ev.get("gold", 0))
+	_hud.show_banner(tr("EVENT_F%d_DESC" % floor_num), 6.0)
+	_card_screen.show_menu(tr("EVENT_F%d_TITLE" % floor_num), ["event_ok"], labels)
+
+
+## 대장장이의 선물: 리더 직업의 무기, 등급 = 섹터 카드 등급 + grade_step (카드 최고 등급까지)
+func make_event_gift(ev: Dictionary) -> Dictionary:
+	var grade: String = Grades.from_step(mini(Grades.step(CardRewards.sector_grade(floor_num)) + int(ev.get("grade_step", 0)),
+			Grades.step(CardRewards.card_max(floor_num))))
+	var cls: String = leader.class_id if leader != null else "fighter"
+	return {"type": "equip", "grade": grade, "count": 1, "kind": String(_tuning["class_weapon"].get(cls, "longsword"))}
+
+
+func _on_event_ok() -> void:
+	var ev: Dictionary = _tuning["floors"]["events"][str(floor_num)]
+	GameState.set_flag(String(ev["flag"]), "done")
+	match String(ev["kind"]):
+		"rescue":
+			CardRewards.grant(_event_gift)
+			if ev.has("tutorial"):
+				GameState.set_flag(String(ev["tutorial"]), "pending")   # 로비에 돌아가면 합성 안내
+			AudioBus.sfx("level_up")
+			print("[FloorStage] 대장장이 선물: %s %s" % [_event_gift["kind"], _event_gift["grade"]])
+		"clue":
+			var gold: int = int(ev.get("gold", 0))
+			GameState.profile["gold"] = int(GameState.profile.get("gold", 0)) + gold
+			_hud.show_banner(tr("RECRUIT_GOLD") % gold, 3.0)
+			AudioBus.sfx("gold")
+	_show_rewards()
+
+
 func _on_menu_chosen(choice: String) -> void:
 	if choice.begins_with("recruit_"):
 		_on_recruit(choice)
+		return
+	if choice == "event_ok":
+		_on_event_ok()
 		return
 	if choice.begins_with("branch_"):
 		GameState.set_flag(String(plan["branch"]["flag"]), choice.trim_prefix("branch_"))
