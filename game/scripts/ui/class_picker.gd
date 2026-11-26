@@ -1,6 +1,8 @@
 class_name ClassPicker
 extends Control
-## 새로 시작할 때 직업 고르기 (기획서 2-5): 왼쪽 직업 목록 → 가운데 키아트 → 오른쪽 능력치·스킬 설명.
+## 새로 시작할 때 직업 고르기 (기획서 2-5): 왼쪽 직업 목록 → 가운데 3D 캐릭터 → 오른쪽 능력치·스킬 설명.
+## 가운데 그림은 있는 것 중 앞의 것을 씀: 회전 영상(assets/video/class_<직업>.ogv, 반복 재생)
+## → 3D 그림(assets/ui/class3d/<직업>.png) → 키아트(assets/ui/keyart/<직업>.png).
 ## 목록에서 포커스가 옮겨지면 오른쪽이 바뀌고, 누르면 그 직업으로 시작.
 
 signal picked(class_id: String)
@@ -11,6 +13,7 @@ const ART_POS: Vector2 = Vector2(136, 34)
 const ART_SIZE: Vector2 = Vector2(192, 288)
 
 var _art: TextureRect
+var _video: VideoStreamPlayer
 var _detail: VBoxContainer
 var _stat_max: int = 1
 var _time: float = 0.0
@@ -20,7 +23,7 @@ var _shown: String = ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.05, 0.93)
+	dim.color = Color(0.02, 0.02, 0.05, 1.0)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	for row: Dictionary in DataDB.get_table("class_base_stats"):
@@ -44,6 +47,13 @@ func _ready() -> void:
 	_art.size = ART_SIZE + Vector2(0, 6)
 	_art.position = Vector2(0, -3)
 	clip.add_child(_art)
+	_video = VideoStreamPlayer.new()
+	_video.size = ART_SIZE
+	_video.expand = true
+	_video.loop = true
+	_video.volume_db = -80.0
+	_video.visible = false
+	clip.add_child(_video)
 	_detail = UiKit.vbox(1)
 	_detail.position = Vector2(342, 28)
 	_detail.custom_minimum_size = Vector2(290, 0)
@@ -86,9 +96,20 @@ func _show(c: String) -> void:
 	if c == _shown:
 		return
 	_shown = c
-	_art.texture = load("res://assets/ui/keyart/%s.png" % c)
-	_art.modulate.a = 0.0
-	create_tween().tween_property(_art, "modulate:a", 1.0, 0.15)
+	var video: String = "res://assets/video/class_%s.ogv" % c
+	var still: String = "res://assets/ui/class3d/%s.png" % c
+	_video.stop()
+	_video.visible = ResourceLoader.exists(video)
+	_art.visible = not _video.visible
+	var shown: CanvasItem = _art
+	if _video.visible:
+		_video.stream = load(video)
+		_video.play()
+		shown = _video
+	else:
+		_art.texture = load(still if ResourceLoader.exists(still) else "res://assets/ui/keyart/%s.png" % c)
+	shown.modulate.a = 0.0
+	create_tween().tween_property(shown, "modulate:a", 1.0, 0.15)
 	UiKit.clear(_detail)
 	var row: Dictionary = DataDB.get_row("class_base_stats", "class", c)
 	_detail.add_child(UiKit.label(Collection.char_name(c), 20, UiKit.FOCUS))
