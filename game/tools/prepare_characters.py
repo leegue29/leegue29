@@ -27,7 +27,17 @@ CELL = 96
 GRID_CELL = 256      # 편집에 넣은 격자 한 칸 (프레임을 2배로 키워 가운데 둠)
 GRID_SCALE = 2
 KEY_DIST = 150
-HEIGHT_RANGE = (0.75, 1.6)   # 띠 배율이 이 밖이면 그림이 크게 어긋난 것 — 맞추지 않고 경고
+# 자동 크기 맞춤이 틀린 띠만 손으로 정한 배율 (눈으로 확인해서 서 있기와 키를 맞춤)
+SCALE_FIX: dict[tuple[str, str], float] = {
+    ("mage", "dashatk_grab"): 1.0,
+    ("thief", "dash"): 0.95,
+    ("thief", "dashatk_grab"): 0.95,
+    ("thief", "special"): 0.95,
+    ("squire", "combo12"): 0.75,
+    ("squire", "cast"): 0.8,
+    ("squire", "hurt"): 0.78,
+}
+HEIGHT_RANGE = (0.6, 1.6)   # 띠 배율이 이 밖이면 그림이 크게 어긋난 것 — 맞추지 않고 경고
 
 
 def is_key(r: int, g: int, b: int) -> bool:
@@ -168,6 +178,7 @@ def process(char: str, anim: str, target: float, fallback: float) -> None:
     # 띠마다 AI가 그린 크기가 조금씩 달라, 서 있는 자세의 키를 서 있기 동작과 같게 맞춤
     h = upright_height(frames)
     scale = target / h if h else fallback
+    scale = SCALE_FIX.get((char, anim), scale)
     if not HEIGHT_RANGE[0] <= scale <= HEIGHT_RANGE[1]:
         print(f"  ! {char}/{anim}: 배율이 이상함(×{scale:.2f}) — 서 있기 배율로")
         scale = fallback
