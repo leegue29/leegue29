@@ -11,6 +11,7 @@
 | `assets/ui/skills/*.png` (스킬 아이콘 36개: 6직업 × 스킬 4·필살기·패시브) | `09_UI/원본_TopView/icons_<직업>.png` (6장) | 스킬 아이콘 | TOPVIEW · GPT Image 2.5 Flare (생성형 이미지, 2026-11-26) | 가공 스크립트 `tools/prepare_icons.py`로 칸별 자르기·금테 안쪽 정사각형·44px 축소 |
 | `assets/ui/potion.png`, `mana_potion.png`, `gold.png`, `chest.png`, `key.png`, `antidote.png` | `09_UI/원본_TopView/icons_items.png` | 아이템 아이콘 | TOPVIEW · GPT Image 2.5 Flare (생성형 이미지, 2026-11-26) | 가공 스크립트 `tools/prepare_icons.py`로 자르기·배경 투명화·44px 축소 |
 | `assets/backgrounds/ch01~ch04/1sky·2far·3near·4ground.png` (1~40층 배경 4챕터 × 4겹, 2026-11-26 새로 만듦) | `06_배경_v2/원본_TopView/chNN_master.png`(전체 그림) + `chNN_<겹>.png`(겹 분리 편집) | 배경 | TOPVIEW · GPT Image 2 (전체 그림 생성 + 이미지 편집으로 겹 분리) | 가공 스크립트 `tools/prepare_backgrounds.py`로 높이 360 축소·마젠타 배경 투명화·먼 숲 아래 채우기·바닥 위 가장자리 늘리기·좌우 거울 반복 |
+| `assets/characters/fighter/*.png` (base.png 빼고 동작 띠 13장, 2026-11-26 새로 그림) | `01_캐릭터_v2/원본_TopView/fighter/` (design.png 새 디자인 + 동작별 격자) ← 예전 `01_캐릭터/anim_fighter_*.png` | 캐릭터 동작 | TOPVIEW · GPT Image 2 (예전 동작 띠를 격자로 넣고 이미지 편집으로 다시 그림) | 가공 스크립트 `tools/prepare_characters.py`로 마젠타 투명화·96px 축소·동작별 키 맞춤·발밑 정렬·가장자리 번짐 정리 |
 
 <!-- AUTO:BEGIN prepare_sprites.py -->
 아래 표는 `tools/prepare_sprites.py`가 자동으로 만들어요. 직접 고치지 마세요.
@@ -132,19 +133,6 @@
 | `assets/characters/elf_scout/idle.png` | `01_캐릭터/anim_elf_scout_idle.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/elf_scout/walk.png` | `01_캐릭터/anim_elf_scout_walk.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/fighter/base.png` | `01_캐릭터/base_fighter.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/cast.png` | `01_캐릭터/anim_fighter_cast.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/combo12.png` | `01_캐릭터/anim_fighter_combo12.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/combo34.png` | `01_캐릭터/anim_fighter_combo34.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/dash.png` | `01_캐릭터/anim_fighter_dash.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/dashatk_grab.png` | `01_캐릭터/anim_fighter_dashatk_grab.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/end.png` | `01_캐릭터/anim_fighter_end.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/guard_dodge.png` | `01_캐릭터/anim_fighter_guard_dodge.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/heavy.png` | `01_캐릭터/anim_fighter_heavy.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/hurt.png` | `01_캐릭터/anim_fighter_hurt.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/idle.png` | `01_캐릭터/anim_fighter_idle.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/jump.png` | `01_캐릭터/anim_fighter_jump.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/special.png` | `01_캐릭터/anim_fighter_special.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
-| `assets/characters/fighter/walk.png` | `01_캐릭터/anim_fighter_walk.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/mage/base.png` | `01_캐릭터/base_mage.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/mage/cast.png` | `01_캐릭터/anim_mage_cast.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |
 | `assets/characters/mage/combo12.png` | `01_캐릭터/anim_mage_combo12.png` | character | TOPVIEW · GPT Image 2 | 배경 투명화·픽셀 정리(가공 스크립트) |

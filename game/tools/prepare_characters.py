@@ -1,0 +1,196 @@
+"""새 캐릭터 그림(TopView 이미지 편집, 2026-11)을 게임용 동작 띠로 가공해서 game/assets/characters/<캐릭터>/에 넣는다.
+
+원본은 01_캐릭터_v2/원본_TopView/<캐릭터>/ (읽기만 함):
+  design.png        새 디자인 한 장 (참고용)
+  <동작>.png        예전 동작 띠(01_캐릭터/anim_<캐릭터>_<동작>.png)의 프레임을 격자로 늘어놓고 다시 그린 것.
+                    격자: 프레임 4개 이상이면 2줄(열 = 올림(n/2)), 3개 이하면 1줄. 배경은 마젠타(#FF00FF).
+
+가공 (프레임마다):
+  격자 칸을 잘라 마젠타를 투명으로 → 96px 칸 크기로 줄이기(알파 0/255) →
+  서 있는 자세의 키가 모든 동작에서 같도록(서 있기 동작을 예전 키에 맞춘 크기) 띠마다 배율을 정하고, 발밑(몸통 맨 아래 줄 가운데)을 예전 프레임 위치에 맞춤.
+  그래서 공격 판정·발밑 원점(sprite_meta.json)·SpriteFrames(.tres)는 그대로 씀.
+
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_characters.py fighter [동작 ...]
+"""
+import math
+import os
+import sys
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # game/
+REPO = os.path.dirname(ROOT)
+SRC = os.path.join(REPO, "01_캐릭터_v2", "원본_TopView")
+OLD = os.path.join(REPO, "01_캐릭터")
+OUT = os.path.join(ROOT, "assets", "characters")
+CELL = 96
+GRID_CELL = 256      # 편집에 넣은 격자 한 칸 (프레임을 2배로 키워 가운데 둠)
+GRID_SCALE = 2
+KEY_DIST = 150
+HEIGHT_RANGE = (0.75, 1.6)   # 띠 배율이 이 밖이면 그림이 크게 어긋난 것 — 맞추지 않고 경고
+
+
+def is_key(r: int, g: int, b: int) -> bool:
+    return ((255 - r) ** 2 + g ** 2 + (255 - b) ** 2) ** 0.5 < KEY_DIST or (r > 140 and b > 140 and g < min(r, b) * 0.6)
+
+
+def key_out(im: Image.Image) -> Image.Image:
+    rgba = im.convert("RGBA")
+    px = rgba.load()
+    w, h = rgba.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, _ = px[x, y]
+            if is_key(r, g, b):
+                px[x, y] = (0, 0, 0, 0)
+    return rgba
+
+
+def shrink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    small = im.resize(size, Image.BOX)
+    px = small.load()
+    for y in range(small.height):
+        for x in range(small.width):
+            r, g, b, a = px[x, y]
+            if a < 128:
+                px[x, y] = (0, 0, 0, 0)
+            else:
+                # 가장자리 분홍 번짐 제거
+                if r > g + 60 and b > g + 60:
+                    px[x, y] = (0, 0, 0, 0)
+                else:
+                    px[x, y] = (r, g, b, 255)
+    return small
+
+
+def despill_edges(im: Image.Image) -> Image.Image:
+    """투명과 닿은 가장자리 픽셀의 분홍·보라 번짐을 무채색으로 (옷 안쪽의 진짜 보라색은 건드리지 않음)"""
+    src = im.copy().load()
+    px = im.load()
+    w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if a == 0 or not (r > g + 20 and b > g + 20):
+                continue
+            if any(not (0 <= x + dx < w and 0 <= y + dy < h) or src[x + dx, y + dy][3] == 0
+                   for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                v = (r + g + b) // 3
+                px[x, y] = (v * 3 // 4, v * 3 // 4, v * 3 // 4, 255)
+    return im
+
+
+def foot_x(im: Image.Image, box: tuple[int, int, int, int]) -> float:
+    """발 쪽(아래 12줄) 불투명 픽셀의 가로 가운데"""
+    a = im.getchannel("A").load()
+    xs = [x for y in range(max(box[1], box[3] - 12), box[3]) for x in range(box[0], box[2]) if a[x, y] > 0]
+    return sum(xs) / len(xs) if xs else (box[0] + box[2]) / 2
+
+
+def body_box(im: Image.Image) -> tuple[int, int, int, int] | None:
+    """흩어진 점(불티·잔상 조각)을 빼고 본 몸통 상자: 불투명 픽셀이 3개 이상인 줄·열만"""
+    a = im.getchannel("A").load()
+    rows = [y for y in range(im.height) if sum(1 for x in range(im.width) if a[x, y] > 0) >= 3]
+    cols = [x for x in range(im.width) if sum(1 for y in range(im.height) if a[x, y] > 0) >= 3]
+    if not rows or not cols:
+        return None
+    return (cols[0], rows[0], cols[-1] + 1, rows[-1] + 1)
+
+
+def place(new: Image.Image, old: Image.Image, scale: float) -> Image.Image:
+    nb, ob = body_box(new), body_box(old)
+    if nb is None or ob is None:
+        return old
+    part = new.crop(new.getbbox())
+    off_y = nb[3] - new.getbbox()[1]            # 잘라 낸 그림 안에서 몸통 맨 아래 줄
+    if abs(scale - 1.0) > 0.02:
+        w, h = max(1, round(part.width * scale)), max(1, round(part.height * scale))
+        part = shrink(part.resize((w * 4, h * 4), Image.NEAREST), (w, h))
+        off_y = round(off_y * scale)
+    pb = body_box(part) or (0, 0, part.width, part.height)
+    x = round(foot_x(old, ob) - foot_x(part, pb))
+    y = ob[3] - off_y          # 몸통 맨 아래 줄을 예전 발밑에
+    out = Image.new("RGBA", (CELL, CELL))
+    out.paste(part, (x, y), part)   # 칸 밖으로 나가는 부분은 잘림
+    return out
+
+
+def strip_scale(frames: list[Image.Image], olds: list[Image.Image], label: str) -> float:
+    """띠 전체에 같은 배율 — 프레임마다 다르면 크기가 출렁임. 프레임별 키 비율의 중앙값"""
+    ratios = []
+    for f, o in zip(frames, olds):
+        nb, ob = body_box(f), body_box(o)
+        if nb and ob:
+            ratios.append((ob[3] - ob[1]) / max(1, nb[3] - nb[1]))
+    if not ratios:
+        return 1.0
+    ratios.sort()
+    r = ratios[len(ratios) // 2]
+    if not HEIGHT_RANGE[0] <= r <= HEIGHT_RANGE[1]:
+        print(f"  ! {label}: 키 비율이 이상함(×{r:.2f}) — 크기는 그대로 둠")
+        return 1.0
+    return r
+
+
+def load_frames(char: str, anim: str) -> tuple[list[Image.Image], list[Image.Image]]:
+    old_strip = Image.open(os.path.join(OLD, f"anim_{char}_{anim}.png")).convert("RGBA")
+    n = old_strip.width // CELL
+    cols, rows = (math.ceil(n / 2), 2) if n > 3 else (n, 1)
+    grid = Image.open(os.path.join(SRC, char, f"{anim}.png")).convert("RGB")
+    cw, ch = grid.width / cols, grid.height / rows
+    # 격자 칸 안에서 원래 프레임이 놓였던 영역 (GRID_CELL 안 가운데 CELL*GRID_SCALE)
+    inner = CELL * GRID_SCALE / GRID_CELL
+    frames, olds = [], []
+    for i in range(n):
+        cx, cy = (i % cols) * cw, (i // cols) * ch
+        pad_x, pad_y = cw * (1 - inner) / 2, ch * (1 - inner) / 2
+        cell = grid.crop((round(cx + pad_x), round(cy + pad_y), round(cx + cw - pad_x), round(cy + ch - pad_y)))
+        frames.append(shrink(key_out(cell), (CELL, CELL)))
+        olds.append(old_strip.crop((i * CELL, 0, i * CELL + CELL, CELL)))
+    return frames, olds
+
+
+def upright_height(frames: list[Image.Image]) -> float | None:
+    """서 있는 자세(세로가 가로의 0.9배 이상)인 프레임들의 몸통 키 중앙값 — 띠마다 AI가 그린 크기를 재는 기준"""
+    hs = []
+    for f in frames:
+        b = body_box(f)
+        if b and (b[3] - b[1]) >= 0.9 * (b[2] - b[0]):
+            hs.append(b[3] - b[1])
+    if not hs:
+        return None
+    hs.sort()
+    return hs[len(hs) // 2]
+
+
+def process(char: str, anim: str, target: float, fallback: float) -> None:
+    frames, olds = load_frames(char, anim)
+    # 띠마다 AI가 그린 크기가 조금씩 달라, 서 있는 자세의 키를 서 있기 동작과 같게 맞춤
+    h = upright_height(frames)
+    scale = target / h if h else fallback
+    if not HEIGHT_RANGE[0] <= scale <= HEIGHT_RANGE[1]:
+        print(f"  ! {char}/{anim}: 배율이 이상함(×{scale:.2f}) — 서 있기 배율로")
+        scale = fallback
+    out = Image.new("RGBA", (CELL * len(frames), CELL))
+    for i, (f, o) in enumerate(zip(frames, olds)):
+        out.paste(despill_edges(place(f, o, scale)), (i * CELL, 0))
+    dst = os.path.join(OUT, char, f"{anim}.png")
+    out.save(dst, optimize=True)
+    print(f"{char} {anim}: {len(frames)}프레임, 배율 ×{scale:.2f}")
+
+
+def main() -> None:
+    char = sys.argv[1]
+    anims = sys.argv[2:] or sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, char)) if f != "design.png" and f.endswith(".png"))
+    # 기준: 서 있기 동작 — 새 그림 키를 예전 서 있기 키에 맞춘 배율. 다른 동작은 서 있는 자세 키를 그 크기에 맞춤
+    # (예전 그림은 동작마다 키가 달라 — 공격 3·4타, 피격이 작음 — 동작을 바꿀 때 크기가 튀었음)
+    idle_new, idle_old = load_frames(char, "idle")
+    base = strip_scale(idle_new, idle_old, f"{char}/idle")
+    target = (upright_height(idle_new) or 0) * base
+    print(f"{char}: 서 있기 배율 ×{base:.2f}, 서 있는 키 {target:.0f}px")
+    for anim in anims:
+        process(char, anim, target, base)
+
+
+if __name__ == "__main__":
+    main()

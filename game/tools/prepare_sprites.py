@@ -310,6 +310,10 @@ def do_characters() -> None:
             continue
         anim = rest[len(char) + 1:]
         dst = ASSETS / "characters" / char / f"{anim}.png"
+        if (SRC_DIR / "01_캐릭터_v2" / "원본_TopView" / char / f"{anim}.png").exists() and dst.exists():
+            # 새 그림(01_캐릭터_v2)은 tools/prepare_characters.py가 만듦 — 덮어쓰지 않고 SpriteFrames에만 넣음
+            anims[char][anim] = (dst, Image.open(dst).width // CHAR_CELL, CHAR_CELL)
+            continue
         scale = float(ANIM_CONFIG.get(char, {}).get("scale", {}).get(anim, 1.0))
         info = process_sprite(p, dst, CHAR_CELL, "character", scale)
         if info:
