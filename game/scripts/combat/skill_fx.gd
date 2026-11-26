@@ -18,6 +18,7 @@ var rect: Rect2 = Rect2()
 var solid: bool = false
 var _time: float = 0.0
 var _angle: float = 0.0
+var tex: Texture2D = null
 
 
 func setup(params: Dictionary) -> void:
@@ -34,6 +35,7 @@ func setup(params: Dictionary) -> void:
 	solid = bool(params.get("solid", false))
 	_time = 0.0
 	_angle = randf() * TAU
+	tex = params.get("texture", null)
 	activate()
 
 
@@ -111,6 +113,10 @@ func _draw() -> void:
 				if rect.position.x < 0.0:
 					fill.position.x = rect.end.x - fill.size.x
 				draw_rect(fill, Color(color, 0.25))
+		"sprite":   # 그림 한 장이 잠깐 보였다 흐려짐 (열린 상자). 발밑 가운데가 원점
+			if tex != null:
+				var a: float = 1.0 if t < 0.6 else 1.0 - (t - 0.6) / 0.4
+				draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()), Color(1, 1, 1, a))
 		"impact":
 			var w: float = 3.0 if solid else 2.0
 			if t < 0.5:   # 속성 색 번짐 + 가운데 흰 섬광 (빠르게 작아짐)

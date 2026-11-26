@@ -2,7 +2,8 @@ class_name Breakable
 extends BeltActor
 ## 파괴 오브젝트 (기획서 4-1 '일반 전투: 파괴 오브젝트', 4-4 2층 '불타는 수레 파괴').
 ## 아군의 기본 공격으로 부숨 (적은 못 부숨, 스킬·AI는 노리지 않음). 수치·종류는 tuning breakables.
-##  - crate(나무 상자): 부수면 금화 / 회복 / 포션 +1 중 하나
+##  - crate / crate_iron / crate_gold (일반·중급·고급 상자): 부수면 금화 / 회복 / 포션. 등급이 높을수록 단단하고 많이 줌,
+##    고급은 금화+포션을 늘 주고 반짝임. 그림은 tuning의 texture(닫힘)·open_texture(열림, 부술 때 잠깐 뜸)
 ##  - barrel(화약통): 부수면 터져서 주변 적에게 화염 피해
 ##  - cage(감옥 우리, 34층 포로 해방): 부수면 포로가 풀려나 파티 회복 (tuning floors.events)
 ##  - cart(불타는 수레, 2층): 부수기 전까지 곁의 아군·적에게 화상, 부수면 금화 (tuning floors.objects)
@@ -14,6 +15,7 @@ var kind: String = "crate"
 var cfg: Dictionary = {}
 var _shake: float = 0.0
 var _stage: FloorStage
+var _tex: Texture2D = null
 
 
 func setup(stage: FloorStage, k: String, pos: Vector2) -> void:
@@ -26,6 +28,7 @@ func setup(stage: FloorStage, k: String, pos: Vector2) -> void:
 	var sz: Array = cfg.get("size", [24, 24])
 	setup_body(Vector2(float(sz[0]), float(sz[1])), LAYER_ENEMY_HURT, 0)
 	_shadow_size = Vector2(float(sz[0]) * 0.55, 4)
+	_tex = stage.texture(String(cfg["texture"])) if cfg.has("texture") and ResourceLoader.exists(String(cfg["texture"])) else null
 
 
 ## 아군에게 한 대 맞음 (FloorStage.deal_hit). 부서지면 true
@@ -60,7 +63,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
 	draw_set_transform(off, 0.0, Vector2.ONE)
-	if kind == "cart":
+	if _tex != null:   # 상자 그림 (발밑 가운데가 원점)
+		draw_texture(_tex, Vector2(-_tex.get_width() / 2.0, -_tex.get_height()))
+		if bool(cfg.get("sparkle", false)):
+			_draw_sparkles(float(_tex.get_width()), float(_tex.get_height()))
+	elif kind == "cart":
 		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.45, 0.28, 0.14))   # 짐칸
 		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.25, 0.15, 0.08), false, 2.0)
 		for wx: float in [-w * 0.3, w * 0.3]:   # 바퀴
@@ -87,3 +94,16 @@ func _draw() -> void:
 		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.35, 0.22, 0.1), false, 2.0)
 		draw_line(Vector2(-w / 2.0, -h), Vector2(w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)
 		draw_line(Vector2(w / 2.0, -h), Vector2(-w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)
+
+
+## 고급 상자 반짝임: 십자 모양 별 3개가 번갈아 깜빡임
+func _draw_sparkles(w: float, h: float) -> void:
+	for i: int in 3:
+		var a: float = sin(clock * 3.0 + i * 2.1)
+		if a <= 0.2:
+			continue
+		var p: Vector2 = Vector2((-0.35 + 0.35 * i) * w, -h * (0.55 + 0.3 * float(i % 2)))
+		var r: float = 2.0 + 3.0 * a
+		var c: Color = Color(1, 0.95, 0.6, a)
+		draw_line(p - Vector2(r, 0), p + Vector2(r, 0), c, 1.0)
+		draw_line(p - Vector2(0, r), p + Vector2(0, r), c, 1.0)

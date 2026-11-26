@@ -207,6 +207,9 @@ func _ai_campfire_check() -> void:
 	var fire: Campfire = _stage._campfires[0]
 	var who: Player = _stage.party[1]
 	_solo(_stage, who)
+	for b: Breakable in _stage.breakables:   # 이 점검은 모닥불만 봄 — 근처 상자를 부수러 가며 불을 지나가지 않게 치움
+		b.is_dead = true
+		b.visible = false
 	who.position = fire.position + Vector2(160, 10)
 	who.status.apply("freeze", 5)
 	var t: int = 0
@@ -215,8 +218,9 @@ func _ai_campfire_check() -> void:
 		t += 1
 	_ok(not who.status.has("freeze") and _stage.in_ellipse(who.position, fire.position, fire.radius),
 			"빙결 5스택 동료가 모닥불로 가서 녹임 (%.1f초)" % (t / 60.0))
-	# 빙결이 적으면 모닥불로 안 감
+	# 빙결이 적으면 모닥불로 안 감 (리더를 따라가다 불을 지나가지 않게 리더도 옆에 세움)
 	who.position = fire.position + Vector2(160, 10)
+	_stage.leader.position = who.position + Vector2(30, 0)
 	who.status.apply("freeze", 2)
 	var went: bool = false
 	for i: int in 60:

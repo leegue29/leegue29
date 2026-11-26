@@ -919,8 +919,14 @@ func cage_count() -> int:
 
 
 func _on_smashed(b: Breakable, attacker: Node2D) -> void:
-	spawn_fx({"kind": "burst", "pos": b.position, "radius": 22.0, "color": Color(0.8, 0.6, 0.3), "life": 0.3})
 	var c: Dictionary = b.cfg
+	var burst: Color = Color.html(String(c.get("burst_color", "#cc9a4d")))
+	spawn_fx({"kind": "burst", "pos": b.position, "radius": 22.0, "color": burst, "life": 0.3})
+	if c.has("open_texture") and ResourceLoader.exists(String(c["open_texture"])):   # 열린 상자가 잠깐 보였다 사라짐
+		spawn_fx({"kind": "sprite", "pos": b.position, "texture": texture(String(c["open_texture"])), "life": float(_feel.get("chest_open_time", 0.9))})
+	if bool(c.get("sparkle", false)):
+		spawn_fx({"kind": "ring", "pos": b.position, "radius": 40.0, "color": burst, "life": 0.4})
+		add_shake(2.5)
 	var who: Player = attacker as Player
 	if b.kind == "cage":
 		var ev: Dictionary = _tuning["floors"]["events"][str(floor_num)]
@@ -950,17 +956,27 @@ func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 				deal_hit(who, m, {"coef": float(c["coef"]), "element": String(c.get("element", "fire")), "knockdown": true,
 						"knockback": 120.0 * signf(m.position.x - b.position.x), "stagger": 60.0, "shake": 3.0})
 		return
-	# 상자: 금화·회복·포션 중 하나
-	var roll: float = randf()
-	var drop: String = "gold"
-	for k: String in c["drops"]:
-		roll -= float(c["drops"][k])
-		if roll <= 0.0:
-			drop = k
-			break
+	# 상자: 금화·회복·포션 중 하나 (+ 등급별로 늘 주는 것)
+	var drops: Array = Array(c.get("guaranteed", []))
+	if not (c.get("drops", {}) as Dictionary).is_empty():
+		var roll: float = randf()
+		var pick: String = "gold"
+		for k: String in c["drops"]:
+			roll -= float(c["drops"][k])
+			if roll <= 0.0:
+				pick = k
+				break
+		if not drops.has(pick):
+			drops.append(pick)
+	for drop: String in drops:
+		_crate_drop(b, c, String(drop), who)
+	print("[FloorStage] 상자 부숨 (%s) → %s" % [b.kind, ", ".join(drops)])
+
+
+func _crate_drop(b: Breakable, c: Dictionary, drop: String, who: Player) -> void:
 	match drop:
 		"gold":
-			var g: int = int(c["gold_base"]) + int(c["gold_per_floor"]) * floor_num
+			var g: int = roundi(float(int(c["gold_base"]) + int(c["gold_per_floor"]) * floor_num) * float(c.get("gold_mult", 1.0)))
 			if GameState.has_profile():
 				GameState.profile["gold"] = int(GameState.profile["gold"]) + g
 			show_number(b, g, "gold")
@@ -976,7 +992,6 @@ func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 			_hud.set_potions(potions_left)
 			_hud.show_hint(tr("BREAK_POTION"))
 			AudioBus.sfx("level_up")
-	print("[FloorStage] 상자 부숨 → %s" % drop)
 
 
 # ---------------------------------------------------------------- 모닥불 (빙결 해제)
@@ -1153,15 +1168,19 @@ func nearest_campfire(pos: Vector2, max_dist: float) -> Campfire:
 
 
 ## AI용: 화면 안에서 가장 가까운, 아직 안 부서진 파괴 오브젝트 (kinds 종류만)
+## kinds 앞쪽 종류가 먼저 (감옥 우리 같은 목표가 상자보다 먼저), 같은 종류면 가까운 것
 func nearest_breakable(pos: Vector2, max_dist: float, kinds: Array) -> Breakable:
 	var xr: Vector2 = screen_x_range()
 	var best: Breakable = null
+	var best_rank: int = kinds.size()
 	var best_d: float = max_dist
 	for b: Breakable in breakables:
 		if b.is_dead or not b.kind in kinds or b.position.x < xr.x or b.position.x > xr.y:
 			continue
 		var d: float = b.position.distance_to(pos)
-		if d <= best_d:
+		var rank: int = kinds.find(b.kind)
+		if d <= max_dist and (rank < best_rank or (rank == best_rank and d <= best_d)):
+			best_rank = rank
 			best_d = d
 			best = b
 	return best

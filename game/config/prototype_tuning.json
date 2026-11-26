@@ -596,9 +596,12 @@
       0.85
     ],
     "weights": {
-      "crate": 3,
-      "barrel": 1
+      "crate": 6,
+      "crate_iron": 3,
+      "crate_gold": 1,
+      "barrel": 3
     },
+    "_crates": "상자 3등급 (임시값): crate 일반 나무 상자, crate_iron 중급 철테 상자, crate_gold 고급 황금 보물상자. drops = 하나 뽑는 확률, guaranteed = 늘 주는 것, gold_mult = 금화 배율, heal_mult = 회복 배율, sparkle = 반짝임(고급), texture·open_texture = 닫힌·열린 그림(tools/prepare_chests.py)",
     "types": {
       "crate": {
         "hits": 2,
@@ -614,7 +617,42 @@
         "gold_base": 10,
         "gold_per_floor": 2,
         "heal_ratio": 0.12,
-        "heal_radius": 90
+        "heal_radius": 90,
+        "texture": "res://assets/objects/chest_common.png",
+        "open_texture": "res://assets/objects/chest_common_open.png",
+        "burst_color": "#d9a05b"
+      },
+      "crate_iron": {
+        "hits": 3,
+        "size": [24, 22],
+        "drops": {
+          "gold": 0.5,
+          "heal": 0.25,
+          "potion": 0.25
+        },
+        "gold_base": 10,
+        "gold_per_floor": 2,
+        "gold_mult": 3,
+        "heal_ratio": 0.2,
+        "heal_radius": 110,
+        "texture": "res://assets/objects/chest_iron.png",
+        "open_texture": "res://assets/objects/chest_iron_open.png",
+        "burst_color": "#9ec8ff"
+      },
+      "crate_gold": {
+        "hits": 4,
+        "size": [26, 24],
+        "drops": {},
+        "guaranteed": ["gold", "potion"],
+        "gold_base": 10,
+        "gold_per_floor": 2,
+        "gold_mult": 8,
+        "heal_ratio": 0.2,
+        "heal_radius": 110,
+        "sparkle": true,
+        "texture": "res://assets/objects/chest_gold.png",
+        "open_texture": "res://assets/objects/chest_gold_open.png",
+        "burst_color": "#ffd54a"
       },
       "cage": {
         "hits": 3,
@@ -705,7 +743,7 @@
     "campfire_seek": 240,
     "break_enemy_clear": 160,
     "break_seek": 220,
-    "break_kinds": ["cage", "crate", "cart"],
+    "break_kinds": ["cage", "crate", "crate_iron", "crate_gold", "cart"],
     "line_tolerance": 10,
     "melee_distance": 26,
     "ranged_distance": 110,
