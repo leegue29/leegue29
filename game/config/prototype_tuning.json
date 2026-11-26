@@ -2692,6 +2692,8 @@
     "_설명": "경험치·경험치팩 (기획서 2-4). 레벨업 필요 경험치 = 100 × 레벨^1.5 (코드). 층 경험치는 기획서에 없어 임시값: 처음 클리어 floor_exp × 층, 다시 클리어는 repeat_mult배.",
     "floor_exp": 100,
     "repeat_mult": 0.5,
+    "exp_by_difficulty": {"2": [[20, 1.5]]},
+    "_exp_by_difficulty": "난이도별 층 경험치 배율 [[이 층까지, 배율], ...] (없으면 1). 7단계 마무리 점검: 어려움 새 게임 파티가 9층에서 Lv5~6이라(깨려면 Lv8) 섹터 1만 ×1.5 (임시값)",
     "char_packs": {
       "S": 100,
       "M": 500,
@@ -3000,7 +3002,8 @@
         "yotun": {"hp": 1.2, "attack": 5.0},
         "frost_troll": {"hp": 0.8, "attack": 3.2},
         "cryos": {"attack": 1.75},
-        "silver_dragon": {"attack": 0.85}
+        "silver_dragon": {"attack": 0.85},
+        "green_dragon": {"attack": 0.92}
       }
     },
     "_boss_difficulty_mult": "7-14 난이도별 보스 추가 배율 {난이도: {종류 또는 보스 id: {hp, attack}}}. 어려움 정예·중간보스가 AI 동료 수정(7-13) 뒤 권장 레벨에서도 100%라 다시 맞춤. 측정 기준: 섹터 1은 레벨 +2(반복 전제), 섹터 2는 권장 레벨",

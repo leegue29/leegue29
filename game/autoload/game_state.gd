@@ -102,10 +102,18 @@ func is_cleared(floor_num: int) -> bool:
 
 ## 층을 깼을 때: 출진한 전원 경험치(같은 양, 기획서 2-7), 클리어 기록, 상점 단계
 ## 돌려줌: {first: 처음 클리어인지, exp: 받은 경험치, levels: {uid: 오른 레벨}, hard_unlocked: 어려움이 막 열렸는지}
+## 난이도별 층 경험치 배율 (tuning progression.exp_by_difficulty[난이도] [[이 층까지, 배율]], 없으면 1)
+func exp_mult(floor_num: int) -> float:
+	for step: Variant in DataDB.get_tuning()["progression"].get("exp_by_difficulty", {}).get(str(int(difficulty)), []):
+		if floor_num <= int(step[0]):
+			return float(step[1])
+	return 1.0
+
+
 func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	var prog: Dictionary = DataDB.get_tuning()["progression"]
 	var first: bool = not is_cleared(floor_num)
-	var exp: int = roundi(float(prog["floor_exp"]) * floor_num * (1.0 if first else float(prog["repeat_mult"])))
+	var exp: int = roundi(float(prog["floor_exp"]) * floor_num * (1.0 if first else float(prog["repeat_mult"])) * exp_mult(floor_num))
 	var levels: Dictionary = {}
 	for uid: Variant in member_uids:
 		var c: Dictionary = Collection.char_by_uid(int(uid))
