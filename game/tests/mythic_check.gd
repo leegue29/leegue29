@@ -154,6 +154,21 @@ func _set_effects() -> void:
 	m.status.clear_all()
 	_stage.deal_hit(plain, m, {"coef": 1.0, "element": "physical"})
 	_ok(not m.status.has("poison"), "세트가 없으면 안 걸림")
+	# 쌓는 상한·간격 (7-17): 상한 1이면 이미 1중첩인 적에게는 더 안 쌓음, 간격 안에는 안 걸림
+	jade.set_on_hit = [{"status": "poison", "stacks": 1, "chance": 1.0, "stack_cap": 1, "cooldown": 1.5}]
+	jade.set_proc_next = {}
+	for i: int in 5:
+		_stage.deal_hit(jade, m, {"coef": 1.0, "element": "physical"})
+		jade.set_proc_next = {}
+	_ok(m.status.stacks("poison") == 1, "3세트 독은 1중첩까지 (5번 쳐도 %d)" % m.status.stacks("poison"))
+	m.status.clear_all()
+	_stage.deal_hit(jade, m, {"coef": 1.0, "element": "physical"})
+	m.status.clear_all()
+	_stage.deal_hit(jade, m, {"coef": 1.0, "element": "physical"})
+	_ok(not m.status.has("poison"), "한 번 걸면 1.5초 동안은 안 걸림")
+	jade.clock += 1.6
+	_stage.deal_hit(jade, m, {"coef": 1.0, "element": "physical"})
+	_ok(m.status.has("poison"), "간격이 지나면 다시 걸림")
 	_stage.free()
 	_stage = null
 

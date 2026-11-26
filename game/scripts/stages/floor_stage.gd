@@ -29,6 +29,8 @@ const HINT_KEYS: Dictionary = {
 @export var floor_override: int = 0            # 테스트용 층 번호 (0이면 GameState.current_floor)
 @export var fallback_level_override: int = 0   # 테스트용 파티 레벨 (0이면 tuning의 party.fallback_level)
 @export var fallback_grade_override: String = ""  # 테스트용 파티 등급·장비 등급
+@export var fallback_set: String = ""              # 테스트용: 이 신화 세트를 무기·방어구·반지 순으로 fallback_set_pieces부위 (plain = 세트 없는 신화 등급)
+@export var fallback_set_pieces: int = 0
 
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
 var incoming_damage_mult: float = 1.0          # 파티가 받는 피해 배율 (드래곤 도전 조건 미달, 기획서 3-6·8-2)
@@ -205,6 +207,13 @@ func _party_builds() -> Array:
 		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": lv, "grade": g,
 				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": 0},
 				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": 0}}
+		if fallback_set != "":
+			var mg: String = String(Mythic.cfg()["craft_grade"])
+			for i: int in mini(fallback_set_pieces, Mythic.SLOTS.size()):
+				var slot: String = Mythic.SLOTS[i]
+				var set_id: String = "" if fallback_set == "plain" else fallback_set   # plain = 세트 없는 신화 등급 (비교용)
+				b[slot] = {"kind": Mythic.kind_for(cls, slot), "grade": mg, "enh": 0, "set": set_id,
+						"element": String(Mythic.cfg()["sets"].get(set_id, {}).get("ring_element", "")) if slot == "ring" else ""}
 		out.append(b)
 	return out
 
@@ -1044,9 +1053,14 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	var st: Array = p.get("status", [])
 	if st.size() >= 2 and not m.is_dead:
 		m.status.apply(st[0], int(st[1]))
-	for oh: Dictionary in atk_member.set_on_hit:   # 신화 3세트 (기획서 6-2)
-		if not m.is_dead and randf() < float(oh["chance"]):
-			m.status.apply(String(oh["status"]), int(oh["stacks"]))
+	for oh: Dictionary in atk_member.set_on_hit:   # 신화 3세트 (기획서 6-2): 확률, 쌓는 상한, 캐릭터별 간격
+		var sid: String = String(oh["status"])
+		if m.is_dead or atk_member.clock < float(atk_member.set_proc_next.get(sid, 0.0)):
+			continue
+		if m.status.stacks(sid) >= int(oh.get("stack_cap", 99)) or randf() >= float(oh["chance"]):
+			continue
+		m.status.apply(sid, int(oh["stacks"]))
+		atk_member.set_proc_next[sid] = atk_member.clock + float(oh.get("cooldown", 0.0))
 	if p.get("skill", "") == "" or atk_member.skills.get("ultimate", {}).get("id", "") != p.get("skill", ""):
 		atk_member.gain_ult(float(_tuning["player"]["ult_gain_hit"]))
 	atk_member.damage_dealt += dmg

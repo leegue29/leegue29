@@ -6,13 +6,13 @@
     "cost": [10000, 15000, 20000, 25000, 30000]
   },
   "mythic": {
-    "_설명": "신화 세트 (기획서 6-2). 드래곤 재도전에서 조각(개수는 data/difficulty_combat.csv mythic_set_pieces), shard_cost개로 자기 직업용 1부위(craft_grade). 2세트 = 그 드래곤 속성 저항 resist_2set, 3세트 = on_hit (공격이 맞으면 chance 확률로 상태이상). 60층 이후 세트의 3세트 효과는 그 섹터를 만들 때 넣음. chance는 임시값",
+    "_설명": "신화 세트 (기획서 6-2). 드래곤 재도전에서 조각(개수는 data/difficulty_combat.csv mythic_set_pieces), shard_cost개로 자기 직업용 1부위(craft_grade). 2세트 = 그 드래곤 속성 저항 resist_2set, 3세트 = on_hit (공격이 맞으면 chance 확률로 상태이상 stacks, 단 대상이 이미 stack_cap 이상이면 안 쌓고, 한 캐릭터가 cooldown초에 한 번만). 7-17 측정: 상한·간격이 없으면 독 5중첩이 계속 유지돼 보스전이 절반으로 짧아짐 → 독은 1중첩까지, 빙결은 얼어붙기(10) 전 6까지. 60층 이후 세트의 3세트 효과는 그 섹터를 만들 때 넣음. chance는 임시값",
     "shard_cost": 30,
     "craft_grade": "SSS",
     "resist_2set": 0.3,
     "sets": {
-      "jade": {"floor": 20, "ring_element": "poison", "on_hit": {"status": "poison", "stacks": 1, "chance": 0.3}},
-      "silver": {"floor": 40, "ring_element": "ice", "on_hit": {"status": "freeze", "stacks": 1, "chance": 0.5}},
+      "jade": {"floor": 20, "ring_element": "poison", "on_hit": {"status": "poison", "stacks": 1, "chance": 0.3, "stack_cap": 1, "cooldown": 1.5}},
+      "silver": {"floor": 40, "ring_element": "ice", "on_hit": {"status": "freeze", "stacks": 1, "chance": 0.3, "stack_cap": 6, "cooldown": 1.5}},
       "crimson": {"floor": 60, "ring_element": "fire"},
       "abyss": {"floor": 80, "ring_element": "dark"},
       "obsidian": {"floor": 100, "ring_element": "dark"},

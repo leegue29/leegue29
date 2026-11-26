@@ -9,6 +9,7 @@ extends Node
 ##                기대 등급(tuning balance.expected_grade)으로 — 밸런스 측정용
 ##   -- --repeat=5 : 층마다 여러 번 돌려 클리어율·평균 시간·평균 생존을 층별 표로 (밸런스 측정용)
 ##   -- --difficulty=0|1|2 : 쉬움·보통·어려움,  -- --level_add=2 : --curve 레벨 +2
+##   -- --set=jade:3 : 신화 세트를 무기·방어구·반지 순으로 3부위 끼고 출진 (세트 효과 측정용, plain:3 = 세트 없는 신화 등급 장비)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
 const TIME_LIMIT: float = 300.0
@@ -33,6 +34,8 @@ var _grade: String = ""
 var _curve: bool = false
 var _level_add: int = 0   # --curve 레벨에 더함 (어려움은 반복을 더 해서 권장 레벨보다 높음)
 var _repeat: int = 1
+var _set: String = ""
+var _set_pieces: int = 0
 var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
 
 
@@ -57,6 +60,10 @@ func _ready() -> void:
 			_level_add = int(arg.trim_prefix("--level_add="))
 		elif arg.begins_with("--repeat="):
 			_repeat = maxi(1, int(arg.trim_prefix("--repeat=")))
+		elif arg.begins_with("--set="):
+			var sp: PackedStringArray = arg.trim_prefix("--set=").split(":")
+			_set = sp[0]
+			_set_pieces = int(sp[1]) if sp.size() > 1 else 3
 		elif arg.begins_with("--difficulty="):
 			GameState.difficulty = int(arg.trim_prefix("--difficulty=")) as GameState.Difficulty
 	if _repeat > 1:
@@ -109,6 +116,8 @@ func _start_floor() -> void:
 	_stage.floor_override = _floors[_index]
 	_stage.fallback_level_override = curve_level(_floors[_index]) + _level_add if _curve else _level
 	_stage.fallback_grade_override = curve_grade(_floors[_index]) if _curve else _grade
+	_stage.fallback_set = _set
+	_stage.fallback_set_pieces = _set_pieces
 	add_child(_stage)
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
