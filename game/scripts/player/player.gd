@@ -125,7 +125,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	for row: Dictionary in DataDB.get_table("skills"):
 		if row["class"] != class_id or row["slot"] == "passive":
 			continue
-		if is_sub and not (row["slot"] in ["skill_1", "skill_2"]):
+		if is_sub and not row["slot"] in Collection.sub_skill_slots():
 			continue
 		var open: bool = int(row["unlock_level"]) <= level
 		if row["slot"] == "skill_4" and Grades.step(grade) < Grades.step("B"):

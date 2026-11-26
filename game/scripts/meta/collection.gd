@@ -26,6 +26,11 @@ static func is_sub(id: String) -> bool:
 	return tuning()["sub_characters"].has(id)
 
 
+## 하위 캐릭터가 쓰는 스킬 칸 (기획서 2-5: 앞쪽 2개, 난이도별 덮어쓰기 tuning difficulty.sub_skills)
+static func sub_skill_slots() -> Array:
+	return tuning().get("difficulty", {}).get("sub_skills", {}).get(str(int(GameState.difficulty)), ["skill_1", "skill_2"])
+
+
 static func class_of(id: String) -> String:
 	return tuning()["sub_characters"].get(id, id)
 
