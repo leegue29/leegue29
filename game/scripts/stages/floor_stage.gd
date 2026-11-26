@@ -991,6 +991,33 @@ func _update_campfires(delta: float) -> void:
 					_hud.show_hint(tr("CAMPFIRE_WARM"))
 
 
+## AI용: 가장 가까운 모닥불 (max_dist 안, 없으면 null)
+func nearest_campfire(pos: Vector2, max_dist: float) -> Campfire:
+	var best: Campfire = null
+	var best_d: float = max_dist
+	for c: Campfire in _campfires:
+		var d: float = c.position.distance_to(pos)
+		if d <= best_d:
+			best_d = d
+			best = c
+	return best
+
+
+## AI용: 화면 안에서 가장 가까운, 아직 안 부서진 파괴 오브젝트 (kinds 종류만)
+func nearest_breakable(pos: Vector2, max_dist: float, kinds: Array) -> Breakable:
+	var xr: Vector2 = screen_x_range()
+	var best: Breakable = null
+	var best_d: float = max_dist
+	for b: Breakable in breakables:
+		if b.is_dead or not b.kind in kinds or b.position.x < xr.x or b.position.x > xr.y:
+			continue
+		var d: float = b.position.distance_to(pos)
+		if d <= best_d:
+			best_d = d
+			best = b
+	return best
+
+
 func in_ellipse(point: Vector2, center: Vector2, radius: float) -> bool:
 	var dx: float = (point.x - center.x) / radius
 	var dy: float = (point.y - center.y) / maxf(radius * 0.45, depth_tolerance)

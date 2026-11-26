@@ -51,7 +51,11 @@ func think(delta: float) -> Dictionary:
 		return out
 	_skill_timer -= delta
 	_attack_timer -= delta
+	if _seek_campfire(out, stage):
+		return out
 	var target: Monster = _pick_target(stage)
+	if _seek_breakable(out, stage, target):
+		return out
 	if target == null:
 		_follow_leader(out, stage)
 		return out
@@ -110,6 +114,45 @@ func think(delta: float) -> Dictionary:
 			signf(diff.x) if absf(diff.x) > 4.0 else 0.0,
 			signf(diff.y) if absf(diff.y) > 3.0 else 0.0)
 	return out
+
+
+## 7-20 빙결이 쌓이면 가까운 모닥불로 가서 녹을 때까지 곁에 섬 (tuning ai.campfire_*)
+func _seek_campfire(out: Dictionary, stage: FloorStage) -> bool:
+	if me.status.stacks("freeze") < int(_cfg.get("campfire_freeze_stacks", 4)):
+		return false
+	var c: Campfire = stage.nearest_campfire(me.position, float(_cfg.get("campfire_seek", 240)))
+	if c == null:
+		return false
+	if stage.in_ellipse(me.position, c.position, c.radius * 0.7):
+		return true   # 곁에 섰음: 가만히 녹임 (모닥불이 0.25초마다 풀어 줌)
+	var diff: Vector2 = c.position - me.position
+	out["move"] = Vector2(signf(diff.x) if absf(diff.x) > 4.0 else 0.0, signf(diff.y) if absf(diff.y) > 3.0 else 0.0)
+	out["run"] = absf(diff.x) > 60.0
+	return true
+
+
+## 7-20 근처에 적이 없으면 화면 안의 감옥 우리·상자를 부숨 (tuning ai.break_*)
+func _seek_breakable(out: Dictionary, stage: FloorStage, target: Monster) -> bool:
+	if target != null and target.position.distance_to(me.position) < float(_cfg.get("break_enemy_clear", 160)):
+		return false
+	var b: Breakable = stage.nearest_breakable(me.position, float(_cfg.get("break_seek", 220)), _cfg.get("break_kinds", []))
+	if b == null:
+		return false
+	var dx: float = b.position.x - me.position.x
+	var dy: float = b.position.y - me.position.y
+	var side: float = -signf(dx) if dx != 0.0 else -1.0
+	var goal: Vector2 = Vector2(b.position.x + float(_cfg["melee_distance"]) * side, b.position.y)
+	var diff: Vector2 = goal - me.position
+	if absf(dy) <= float(_cfg.get("line_tolerance", 10)) and absf(dx) <= float(_cfg["melee_distance"]) + 10.0:
+		if (me.facing > 0) != (dx > 0):
+			out["move"] = Vector2(signf(dx), 0)
+		elif _attack_timer <= 0.0:
+			out["just"]["attack_light"] = true
+			_attack_timer = 0.12
+	else:
+		out["move"] = Vector2(signf(diff.x) if absf(diff.x) > 4.0 else 0.0, signf(diff.y) if absf(diff.y) > 3.0 else 0.0)
+		out["run"] = absf(diff.x) > 80.0
+	return true
 
 
 ## 동료끼리 겹치지 않게 깊이 방향으로 조금씩 비켜 섬 (tuning ai.lane_offsets, 공격 판정 깊이 범위 안쪽으로)

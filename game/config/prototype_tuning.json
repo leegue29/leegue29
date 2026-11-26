@@ -658,6 +658,12 @@
   "ai": {
     "_lanes": "lane_offsets = 동료마다 비켜 서는 깊이(px, 파티 순서별). 멈추는 오차(3px)를 더해도 line_tolerance 안, line_tolerance는 공격 판정 depth_tolerance(12)보다 작게 (7-13)",
     "lane_offsets": [0, -4, 4, -7, 7],
+    "_field": "7-20 AI 동료·자동 전투 리더의 필드 행동 (임시값). 빙결 campfire_freeze_stacks 이상이고 campfire_seek px 안에 모닥불이 있으면 가서 녹임. break_enemy_clear px 안에 적이 없으면 화면 안 break_seek px 안의 break_kinds(감옥 우리·상자, 화약통은 적 근처에서 써야 해서 제외)를 부숨",
+    "campfire_freeze_stacks": 4,
+    "campfire_seek": 240,
+    "break_enemy_clear": 160,
+    "break_seek": 220,
+    "break_kinds": ["cage", "crate"],
     "line_tolerance": 10,
     "melee_distance": 26,
     "ranged_distance": 110,

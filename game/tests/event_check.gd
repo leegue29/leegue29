@@ -1,6 +1,7 @@
 extends Node
 ## 이벤트 층 점검 (기획서 5-2·5-3): 3층 대장장이 구출(무기 덤 + 로비 합성 안내), 13층 성배 단서(금화),
-## 34층 포로 해방(감옥 우리를 부수면 회복, 처음 클리어 때 1명당 사례금).
+## 34층 포로 해방(감옥 우리를 부수면 회복, 처음 클리어 때 1명당 사례금),
+## 7-20 AI 동료가 적이 없을 때 우리를 부수고(근접·원거리), 빙결이 쌓이면 모닥불로 가서 녹임.
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/event_check.tscn
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
@@ -18,7 +19,7 @@ func _ok(cond: bool, text: String) -> void:
 
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
-	_steps = [_rescue_check, _lobby_tutorial, _clue_check, _cage_check]
+	_steps = [_rescue_check, _lobby_tutorial, _clue_check, _cage_check, _ai_cage_check, _ai_campfire_check]
 	_next()
 
 
@@ -148,4 +149,78 @@ func _cage_check() -> void:
 		if b.kind == "cage":
 			none = false
 	_ok(none, "다른 층에는 감옥 우리 없음")
+	_next()
+
+
+## 동료 한 명만 움직이게 하고 나머지는 멈춤 (게임을 실제로 몇 초 돌려 봄)
+func _solo(st: FloorStage, who: Player) -> void:
+	for p: Player in st.party:
+		p.controls_enabled = p == who
+
+
+func _ai_cage_check() -> void:
+	GameState.profile = {}   # 저장 없이: 기본 명단 5명
+	for cls: String in ["paladin", "mage"]:
+		_stage = _make_stage(34)
+		await get_tree().physics_frame
+		var cage: Breakable = null
+		for b: Breakable in _stage.breakables:
+			if b.kind == "cage" and (cage == null or b.position.x < cage.position.x):
+				cage = b
+		var who: Player = null
+		for p: Player in _stage.party:
+			if p.class_id == cls and p != _stage.leader:
+				who = p
+		if who == null:
+			_ok(false, "%s 동료가 없음" % cls)
+			continue
+		_solo(_stage, who)
+		who.position = cage.position + Vector2(-150, 20)
+		var t: int = 0
+		while not cage.is_dead and t < 600:
+			await get_tree().physics_frame
+			t += 1
+		_ok(cage.is_dead and _stage.cages_freed == 1, "%s 동료가 적이 없을 때 감옥 우리를 부숨 (%.1f초)" % [cls, t / 60.0])
+		var st: FloorStage = _stage
+		_stage = null
+		st.queue_free()
+		await get_tree().process_frame
+	# 적이 가까이 있으면 우리보다 적이 먼저
+	_stage = _make_stage(34)
+	await get_tree().physics_frame
+	var who2: Player = _stage.party[1]
+	var cage2: Breakable = null
+	for b: Breakable in _stage.breakables:
+		if b.kind == "cage" and (cage2 == null or b.position.x < cage2.position.x):
+			cage2 = b
+	who2.position = cage2.position + Vector2(-80, 0)
+	var m: Monster = _stage.spawn_monster_at(who2.position + Vector2(-60, 0), 100000)
+	var intent: Dictionary = who2.brain.think(0.016)
+	_ok(m != null and signf(intent["move"].x) <= 0.0, "적이 가까이 있으면 우리보다 적을 먼저 (적 쪽으로 감)")
+	_next()
+
+
+func _ai_campfire_check() -> void:
+	GameState.profile = {}
+	_stage = _make_stage(27)
+	await get_tree().physics_frame
+	var fire: Campfire = _stage._campfires[0]
+	var who: Player = _stage.party[1]
+	_solo(_stage, who)
+	who.position = fire.position + Vector2(160, 10)
+	who.status.apply("freeze", 5)
+	var t: int = 0
+	while who.status.has("freeze") and t < 300:
+		await get_tree().physics_frame
+		t += 1
+	_ok(not who.status.has("freeze") and _stage.in_ellipse(who.position, fire.position, fire.radius),
+			"빙결 5스택 동료가 모닥불로 가서 녹임 (%.1f초)" % (t / 60.0))
+	# 빙결이 적으면 모닥불로 안 감
+	who.position = fire.position + Vector2(160, 10)
+	who.status.apply("freeze", 2)
+	var went: bool = false
+	for i: int in 60:
+		await get_tree().physics_frame
+		went = went or _stage.in_ellipse(who.position, fire.position, fire.radius)
+	_ok(not went and who.status.stacks("freeze") == 2, "빙결 2스택이면 모닥불로 안 감")
 	_next()
