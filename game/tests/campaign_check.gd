@@ -7,7 +7,7 @@ extends Node
 ##   -- --difficulty=0|1|2 : 난이도 (기본 보통)
 ##   -- --farm=3 : (7단계 마무리) 같은 층에서 두 번 지면 직전 층을 farm번 반복(카드·경험치로 성장)한 뒤 다시 도전.
 ##                 기획서 8-3처럼 드래곤 층은 반복이 필요해서. 섹터별 반복 횟수를 끝에 출력 (기획서 8-3 평균 반복과 비교)
-##   -- --max_runs=300 : 전체 판 수 상한
+##   -- --max_runs=120 : 전체 판 수 상한 (40층까지면 400 정도)
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
 const TIME_LIMIT: float = 300.0
@@ -24,8 +24,8 @@ var _log: Array[String] = []
 var _fails: int = 0
 var _waiting: String = ""
 var _difficulty: int = 1
-var _farm: int = 0             # 두 번 지면 직전 층을 몇 번 반복할지 (0 = 반복 안 하고 재도전만)
-var _max_runs: int = 300
+var _farm: int = 3             # 두 번 지면 직전 층을 몇 번 반복할지 (0 = 반복 안 하고 재도전만). 9층 정예 전초처럼 반복 전제인 층이 있어 기본 3
+var _max_runs: int = 120
 var _runs: int = 0
 var _farm_left: int = 0        # 남은 반복 판 수 (반복 중이면 _floor - 1을 돎)
 var _repeats: Dictionary = {}  # 섹터 → 반복 판 수

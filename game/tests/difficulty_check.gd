@@ -22,6 +22,7 @@ func _ready() -> void:
 	_cards()
 	_requirements()
 	_profiles()
+	_shop_guarantee()
 	_stage_checks.call_deferred()
 
 
@@ -191,3 +192,24 @@ func _stage_checks() -> void:
 	mid.free()
 	print("[DifficultyCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+## 7단계 마무리: 다음 드래곤 도전 조건의 직업이 없으면 상점에 그 직업이 진열됨 (운에 막히지 않게)
+func _shop_guarantee() -> void:
+	GameState.new_profile(D.NORMAL, "fighter")   # 파이터 + 견습 검사: 화염 직업(드워프·매직 유저) 없음
+	var p: Dictionary = GameState.profile
+	p["highest"] = 10
+	p["shop"]["tier"] = 1
+	var fire: Array = DataDB.get_tuning()["difficulty"]["class_groups"]["화염 직업"]
+	for i: int in 20:
+		Shop.refresh_stock()
+		var ok: bool = false
+		for e: Dictionary in Shop.stock():
+			ok = ok or (e["type"] == "character" and fire.has(String(e["id"])) and e["grade"] == "C")
+		if not ok:
+			_ok(false, "진열 %d번째에 화염 직업이 없음" % (i + 1))
+			return
+	_ok(true, "화염 직업이 없으면 상점 진열에 늘 화염 직업 C (20번 새로 진열)")
+	Collection.add_char("dwarf", "B")
+	_ok(not Shop.ensure_needed(20), "이미 조건을 채웠으면 진열을 안 바꿈")
+	GameState.profile = {}

@@ -719,8 +719,8 @@ func _throw(input: Vector2) -> void:
 	grabbed.throw(self, dir * float(_cfg["throw_speed"]), {"coef": coef, "element": "physical",
 			"knockdown": true, "stagger": 60, "hitstop": 0.08, "shake": 3.0, "knockback": 60.0 * dir})
 	grabbed = null
-	_sprite.play("grab")
-	_sprite.frame = 3
+	_play("grab")   # 하위 캐릭터는 grab 동작이 없어 attack_1로 (예전엔 직접 play해서 에러)
+	_sprite.frame = mini(3, _sprite.sprite_frames.get_frame_count(_sprite.animation) - 1)
 	_set_state(State.SKILL)
 	_state_limit = 0.35
 
