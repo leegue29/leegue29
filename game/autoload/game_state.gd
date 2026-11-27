@@ -35,14 +35,8 @@ func has_profile() -> bool:
 func new_profile(diff: Difficulty, start_class: String) -> void:
 	difficulty = diff
 	var start: Dictionary = DataDB.get_tuning()["start"]
-	profile = {
-		"version": PROFILE_VERSION, "difficulty": int(diff), "start_class": start_class,
-		"gold": int(start.get("gold", 0)), "uid_next": 1, "play_time": 0.0,
-		"chars": [], "items": [], "roster": [],
-		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
-		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
-		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
-	}
+	profile = _blank_profile(int(diff), start_class)
+	profile["gold"] = int(start.get("gold", 0))
 	# 어려움 시작 보너스 (기획서 8-1): 시작 직업 캐릭터 B, 금화 +5,000
 	var main_grade: String = start["grade"]
 	if diff == Difficulty.HARD:
@@ -64,12 +58,149 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 	print("[GameState] 새로 시작: %s, 난이도 %d" % [start_class, int(diff)])
 
 
+## 빈 저장 구조 (새로 시작과 불러오기 검사가 같이 씀)
+func _blank_profile(diff: int, start_class: String) -> Dictionary:
+	return {
+		"version": PROFILE_VERSION, "difficulty": diff, "start_class": start_class,
+		"gold": 0, "uid_next": 1, "play_time": 0.0,
+		"chars": [], "items": [], "roster": [],
+		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
+		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
+		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
+	}
+
+
 func load_profile(data: Dictionary) -> void:
+	var fixes: int = sanitize(data)
+	if fixes > 0:
+		push_warning("[GameState] 불러온 저장에서 %d곳을 고침" % fixes)
 	profile = data
 	for it: Variant in profile.get("items", []):   # 추가 옵션이 생기기 전 저장: 모자란 옵션을 채움
 		EquipOptions.fill(it as Dictionary)
 	difficulty = int(data.get("difficulty", 1)) as Difficulty
 	current_floor = mini(int(data.get("highest", 0)) + 1, int(DataDB.get_tuning()["floors"].get("max_floor", 20)))
+
+
+## 불러온 저장 검사: 빠진 키는 기본값, 숫자는 범위 안으로, 모르는 캐릭터·장비와 없는 uid는 뺌.
+## data를 그 자리에서 고치고, 고친 곳 수를 돌려줌 (예전 버전 저장·손으로 고친 파일에서 로비가 멈추지 않게)
+func sanitize(data: Dictionary) -> int:
+	var fixes: int = 0
+	var blank: Dictionary = _blank_profile(clampi(int(data.get("difficulty", 1)), 0, 2), String(data.get("start_class", "fighter")))
+	for key: String in blank:
+		if not data.has(key) or typeof(data[key]) != typeof(blank[key]) and not (blank[key] is float and data[key] is int):
+			data[key] = blank[key]
+			fixes += 1
+		elif blank[key] is Dictionary:
+			for sub: String in blank[key]:
+				if not (data[key] as Dictionary).has(sub):
+					data[key][sub] = blank[key][sub]
+					fixes += 1
+	if int(data["difficulty"]) != clampi(int(data["difficulty"]), 0, 2):
+		data["difficulty"] = clampi(int(data["difficulty"]), 0, 2)
+		fixes += 1
+	var max_floor: int = int(DataDB.get_tuning()["floors"].get("max_floor", 20))
+	var fixed_num: Callable = func(v: Variant, lo: int, hi: int) -> int: return clampi(int(v), lo, hi)
+	for pair: Array in [["gold", 0, 2000000000], ["highest", 0, max_floor]]:
+		var v: int = fixed_num.call(data[pair[0]], pair[1], pair[2])
+		if v != int(data[pair[0]]):
+			data[pair[0]] = v
+			fixes += 1
+	for k: String in data["packs"]:
+		if int(data["packs"][k]) < 0:
+			data["packs"][k] = 0
+			fixes += 1
+	# 캐릭터
+	var char_ids: Array[String] = Collection.class_ids()
+	for c: String in Collection.class_ids():
+		var sub: String = Collection.sub_of(c)
+		if sub != "":
+			char_ids.append(sub)
+	var seen: Dictionary = {}
+	var max_uid: int = 0
+	var chars: Array = []
+	for e: Variant in data["chars"]:
+		if not (e is Dictionary) or not e.has("uid") or not char_ids.has(String(e.get("id", ""))) or seen.has(int(e["uid"])):
+			fixes += 1
+			continue
+		fixes += _fix_entry(e, Grades.level_cap(_fixed_grade(e)))
+		seen[int(e["uid"])] = true
+		max_uid = maxi(max_uid, int(e["uid"]))
+		chars.append(e)
+	data["chars"] = chars
+	# 장비
+	var kinds: Array[String] = Collection.item_kinds()
+	var items: Array = []
+	for e: Variant in data["items"]:
+		if not (e is Dictionary) or not e.has("uid") or not kinds.has(String(e.get("kind", ""))) or seen.has(int(e["uid"])):
+			fixes += 1
+			continue
+		fixes += _fix_entry(e, 0)
+		for key: String in ["element", "set"]:
+			if not (e.get(key, "") is String):
+				e[key] = ""
+				fixes += 1
+		var enh: int = clampi(int(e.get("enh", 0)), 0, Grades.enhance_cap(e["grade"]))
+		if enh != int(e.get("enh", 0)):
+			e["enh"] = enh
+			fixes += 1
+		if int(e.get("owner", 0)) != 0 and not seen.has(int(e["owner"])):
+			e["owner"] = 0   # 없는 캐릭터가 끼고 있던 장비
+			fixes += 1
+		if not (e.get("opts", []) is Array):
+			e["opts"] = []
+			fixes += 1
+		seen[int(e["uid"])] = true
+		max_uid = maxi(max_uid, int(e["uid"]))
+		items.append(e)
+	data["items"] = items
+	# 출진 명단: 있는 캐릭터만, 겹치지 않게, 최대 인원까지
+	var roster: Array = []
+	for uid: Variant in data["roster"]:
+		var u: int = int(uid) if (uid is int or uid is float) else 0
+		var is_char: bool = false
+		for c: Dictionary in chars:
+			if int(c["uid"]) == u:
+				is_char = true
+		if is_char and not roster.has(u) and roster.size() < int(DataDB.get_tuning()["party"]["max_members"]):
+			roster.append(u)
+		else:
+			fixes += 1
+	data["roster"] = roster
+	if int(data["uid_next"]) <= max_uid:
+		data["uid_next"] = max_uid + 1
+		fixes += 1
+	return fixes
+
+
+func _fixed_grade(e: Dictionary) -> String:
+	if not Grades.ORDER.has(String(e.get("grade", ""))):
+		e["grade"] = "C"
+	return String(e["grade"])
+
+
+## 캐릭터·장비 공통 값: 등급, 별, 합성 막대, 레벨(level_cap > 0일 때). 고친 곳 수
+func _fix_entry(e: Dictionary, level_cap: int) -> int:
+	var fixes: int = 0
+	if not Grades.ORDER.has(String(e.get("grade", ""))):
+		e["grade"] = "C"
+		fixes += 1
+	var stars: int = clampi(int(e.get("stars", 0)), 0, Grades.max_stars() if Grades.is_max(e["grade"]) else 0)
+	if stars != int(e.get("stars", 0)):
+		e["stars"] = stars
+		fixes += 1
+	var fusion: float = clampf(float(e.get("fusion", 0.0)), 0.0, 0.999)
+	if not is_equal_approx(fusion, float(e.get("fusion", 0.0))):
+		e["fusion"] = fusion
+		fixes += 1
+	if level_cap > 0:
+		var lv: int = clampi(int(e.get("level", 1)), 1, level_cap)
+		if lv != int(e.get("level", 1)):
+			e["level"] = lv
+			fixes += 1
+		if int(e.get("exp", 0)) < 0 or not e.has("exp"):
+			e["exp"] = 0
+			fixes += 1
+	return fixes
 
 
 ## 스토리 분기 플래그 (예: lord_choice = trust / survivors). 저장 데이터가 없으면 tuning floors.branches의 default

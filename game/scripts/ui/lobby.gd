@@ -20,6 +20,7 @@ var _picker: String = ""          # equip_slot
 var _sel_uid: int = 0              # 출진 배치 칸: 고른 캐릭터 (0 = 없음)
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
+var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더 높은 등급)는 두 번 눌러야 합성
 var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
 var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
 var _last_draw: Array = []
@@ -104,6 +105,7 @@ func _set_tab(t: String) -> void:
 	_tab = t
 	_picker = ""
 	_confirm_dismantle = 0
+	_confirm_fusion = 0
 	_refresh()
 	if _tab_buttons.has(t):
 		(_tab_buttons[t] as Button).grab_focus()
@@ -815,8 +817,12 @@ func _build_fusion() -> void:
 			used = " ★"
 		elif _fusion_items and int(m.get("owner", 0)) != 0:
 			used = " ⚔"
-		var b: Button = UiKit.button(tr("FUSION_ROW") % [mname + used, Grades.label_of(m, _fusion_items),
-				UiKit.num(int(pv["cost"]))], _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
+		var row_text: String = tr("FUSION_ROW") % [mname + used, Grades.label_of(m, _fusion_items), UiKit.num(int(pv["cost"]))]
+		if _confirm_fusion == int(m["uid"]):
+			row_text = tr("FUSION_ROW_CONFIRM") % (mname + used)
+		var b: Button = UiKit.button(row_text, _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
+		if _precious_material(target, m):
+			b.add_theme_color_override("font_color", UiKit.FOCUS)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		mats.add_child(b)
 		any = true
@@ -831,6 +837,7 @@ func _fusion_mode(items: bool) -> void:
 	_fusion_items = items
 	_fusion_mythic = false
 	_fusion_target = 0
+	_confirm_fusion = 0
 	_refresh()
 
 
@@ -896,12 +903,30 @@ func _craft_mythic(set_id: String, slot: String) -> void:
 
 func _fusion_select(uid: int) -> void:
 	_fusion_target = uid
+	_confirm_fusion = 0
 	_refresh()
+
+
+## 잘못 넣으면 아까운 재료: 출진 명단에 있음 · 누가 끼고 있음 · 신화 세트 · 대상보다 높은 등급
+func _precious_material(target: Dictionary, mat: Dictionary) -> bool:
+	if _fusion_items:
+		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "":
+			return true
+	elif GameState.profile["roster"].has(int(mat["uid"])):
+		return true
+	return Grades.rank(mat) > Grades.rank(target)
 
 
 func _do_fusion(material_uid: int) -> void:
 	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
 	var mat: Dictionary = Collection.item_by_uid(material_uid) if _fusion_items else Collection.char_by_uid(material_uid)
+	if target.is_empty() or mat.is_empty():
+		return
+	if _precious_material(target, mat) and _confirm_fusion != material_uid:
+		_confirm_fusion = material_uid
+		_refresh()
+		return
+	_confirm_fusion = 0
 	var r: Dictionary = Fusion.apply(target, mat, not _fusion_items)
 	if not r["ok"]:
 		_say(tr(r["reason"]))

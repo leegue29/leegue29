@@ -219,6 +219,7 @@ FUSION_PICK_TARGET,왼쪽에서 올릴 대상을 고르세요,Choose a target on
 ITEM_ENH,강화 +%d / +%d,Enhance +%d / +%d,强化 +%d / +%d
 FUSION_MATERIALS,재료 (누르면 합성),Materials (select to fuse),材料（选择即合成）
 FUSION_ROW,%s  %s  · 금화 %s,%s  %s  · %s Gold,%s  %s  · 金币 %s
+FUSION_ROW_CONFIRM,한 번 더 누르면 %s 재료로 사라져요 (되돌릴 수 없음),Press again to use %s as material (cannot be undone),再按一次将%s用作材料（无法撤销）
 FUSION_NONE,쓸 수 있는 재료가 없어요,No usable materials,没有可用的材料
 FUSION_MAX,최고 등급이라 더 올릴 수 없어요,Already at the highest grade,已是最高等级
 FUSION_GRADE_UP,등급 상승! → %s,Grade up! → %s,等级提升！→ %s
@@ -238,6 +239,7 @@ SHOP_BOUGHT,샀어요,Purchased,购买成功
 SHOP_SOLD_OUT,이미 팔렸어요,Already sold,已售出
 SHOP_NO_GOLD,금화가 부족해요,Not enough gold,金币不足
 SHOP_BAG_FULL,가방이 가득 찼어요,Your bag is full,背包已满
+BAG_FULL_TO_GOLD,가방이 가득 차서 넘친 카드를 금화 %d로 바꿨어요,Bag full: extra cards turned into %d gold,背包已满：多余的卡牌换成了%d金币
 SYS_SAVE,지금 저장하기,Save now,立即保存
 SYS_SAVED,저장했어요,Saved,已保存
 SYS_SAVE_FAIL,저장하지 못했어요,Save failed,保存失败

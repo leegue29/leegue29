@@ -135,21 +135,33 @@ static func pack_size(floor_num: int) -> String:
 	return "S"
 
 
-## 카드 받기 → 보유에 더함
-static func grant(card: Dictionary) -> void:
+## 카드 받기 → 보유에 더함. 가방(inventory_cap)이 차서 못 넣은 캐릭터·장비는 분해 금화로 바꿈.
+## 돌려줌: 그렇게 바꾼 금화 (0 = 다 넣음)
+static func grant(card: Dictionary) -> int:
 	var p: Dictionary = GameState.profile
+	var overflow_gold: int = 0
 	match String(card["type"]):
 		"character":
 			for i: int in int(card.get("count", 1)):
-				Collection.add_char(card["id"], card["grade"])
+				if Collection.inventory_full():
+					overflow_gold += Grades.dismantle_gold(card["grade"])
+				else:
+					Collection.add_char(card["id"], card["grade"])
 		"equip":
-			Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
+			if Collection.inventory_full():
+				overflow_gold += Grades.dismantle_gold(card["grade"])
+			else:
+				Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
 		"gold":
 			p["gold"] = int(p["gold"]) + int(card["amount"])
 		"char_pack":
 			p["packs"]["char_" + card["size"]] = int(p["packs"].get("char_" + card["size"], 0)) + 1
 		"equip_pack":
 			p["packs"]["equip_" + card["size"]] = int(p["packs"].get("equip_" + card["size"], 0)) + 1
+	if overflow_gold > 0:
+		p["gold"] = int(p["gold"]) + overflow_gold
+		print("[CardRewards] 가방이 가득 차서 %s %s → 금화 %d" % [card["type"], card["grade"], overflow_gold])
+	return overflow_gold
 
 
 ## 자동 반복 중 카드 고르기 (기획서 3-5: 캐릭터 우선 / 장비 우선 / 금화 우선)

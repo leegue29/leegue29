@@ -1503,9 +1503,12 @@ func _show_rewards() -> void:
 
 
 func _on_cards_finished(picked: Array) -> void:
+	var overflow_gold: int = 0
 	for c: Dictionary in picked:
-		CardRewards.grant(c)
+		overflow_gold += CardRewards.grant(c)
 		GameState.run["results"].append(c)
+	if overflow_gold > 0:
+		_hud.show_banner(tr("BAG_FULL_TO_GOLD") % overflow_gold, 4.0)
 	SaveManager.save_current()   # 층을 깨고 카드를 고른 뒤 자동 저장 (기획서 9-6)
 	# 자동 반복 (기획서 3-5): 반복 횟수가 남았고 가방이 안 찼으면 같은 층 다시
 	if auto_battle:
@@ -1602,7 +1605,9 @@ func _on_event_ok() -> void:
 	GameState.set_flag(String(ev["flag"]), "done")
 	match String(ev["kind"]):
 		"rescue":
-			CardRewards.grant(_event_gift)
+			var gift_gold: int = CardRewards.grant(_event_gift)
+			if gift_gold > 0:
+				_hud.show_banner(tr("BAG_FULL_TO_GOLD") % gift_gold, 4.0)
 			if ev.has("tutorial"):
 				GameState.set_flag(String(ev["tutorial"]), "pending")   # 로비에 돌아가면 합성 안내
 			AudioBus.sfx("level_up")

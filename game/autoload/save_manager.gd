@@ -135,6 +135,13 @@ func _read_valid(path: String) -> Dictionary:
 		var p: String = path + suffix
 		if not FileAccess.file_exists(p):
 			continue
+		var f: FileAccess = FileAccess.open(p, FileAccess.READ)
+		var too_big: bool = f == null or f.get_length() > MAX_BYTES * 2   # 겉 JSON까지 넉넉히. 이보다 크면 읽지 않음
+		if f != null:
+			f.close()
+		if too_big:
+			push_warning("[SaveManager] 파일이 너무 큼: %s" % p)
+			continue
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if parsed is Dictionary and parsed.get("data", null) is String:
 			var data_text: String = parsed["data"]

@@ -25,6 +25,7 @@ func _ready() -> void:
 	_cards()
 	_shop()
 	_save_load()
+	_bag_and_sanitize()
 	print("[MetaCheck] 결과: 실패 %d개" % _fails)
 	SaveManager.use_dir(SaveManager.SAVE_DIR)
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -204,3 +205,41 @@ func _save_load() -> void:
 	GameState.in_battle = false
 	var sum: Dictionary = SaveManager.slot_summary(int(GameState.difficulty))
 	_ok(int(sum.get("gold", 0)) == 4321, "슬롯 요약")
+
+
+## 가방이 차면 카드는 분해 금화로 / 불러오기 검사 (2026-11-27 플레이 테스트 1-3·1-5)
+func _bag_and_sanitize() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var p: Dictionary = GameState.profile
+	var cap: int = int(DataDB.get_tuning()["progression"]["inventory_cap"])
+	while Collection.inventory_count() < cap - 1:
+		Collection.add_item("longsword", "C")
+	var gold0: int = int(p["gold"])
+	var got: int = CardRewards.grant({"type": "character", "id": "squire", "grade": "B", "count": 3})
+	_ok(Collection.inventory_count() == cap, "가방 1칸 남았을 때 3장 카드 → 1장만 들어감 (%d/%d)" % [Collection.inventory_count(), cap])
+	_ok(got == 2 * Grades.dismantle_gold("B") and int(p["gold"]) == gold0 + got, "넘친 2장은 분해 금화 %d" % got)
+	_ok(CardRewards.grant({"type": "equip", "kind": "mace", "grade": "C"}) == Grades.dismantle_gold("C") and Collection.inventory_count() == cap,
+			"가득 찬 가방에 장비 카드 → 금화")
+
+	# 불러오기 검사: 빠진 키·이상한 값
+	var main_uid: int = int(p["roster"][0])
+	var bad: Dictionary = {"difficulty": 7, "gold": -50, "highest": 999, "uid_next": 1,
+			"chars": [{"uid": main_uid, "id": "fighter", "grade": "Z", "level": 500, "fusion": 3.0, "stars": 9},
+				{"uid": 77, "id": "no_such_hero", "grade": "C"}, "junk", {"uid": main_uid, "id": "fighter", "grade": "C"}],
+			"items": [{"uid": 90, "kind": "longsword", "grade": "C", "enh": 99, "owner": 12345},
+				{"uid": 91, "kind": "laser_gun", "grade": "C"}],
+			"roster": [main_uid, main_uid, 77, "x"], "packs": {"char_S": -3}}
+	var fixes: int = GameState.sanitize(bad)
+	_ok(fixes > 0 and bad.has("shop") and bad.has("settings") and bad.has("flags") and bad.has("cleared") and bad["packs"].has("equip_L"),
+			"빠진 키를 기본값으로 채움 (고친 곳 %d)" % fixes)
+	_ok(int(bad["difficulty"]) == 2 and int(bad["gold"]) == 0 and int(bad["highest"]) == int(DataDB.get_tuning()["floors"].get("max_floor", 20)),
+			"난이도·금화·최고층을 범위 안으로")
+	_ok(bad["chars"].size() == 1 and bad["chars"][0]["grade"] == "C" and int(bad["chars"][0]["level"]) == Grades.level_cap("C")
+			and float(bad["chars"][0]["fusion"]) < 1.0 and int(bad["chars"][0]["stars"]) == 0, "모르는·겹친 캐릭터 빼고, 등급·레벨·막대·별 고침")
+	_ok(bad["items"].size() == 1 and int(bad["items"][0]["enh"]) == Grades.enhance_cap("C") and int(bad["items"][0]["owner"]) == 0,
+			"모르는 장비 빼고, 강화 상한·없는 주인 고침")
+	_ok(bad["roster"] == [main_uid] and int(bad["uid_next"]) > 90 and int(bad["packs"]["char_S"]) == 0, "명단·uid·팩 수 고침")
+	GameState.load_profile(bad)
+	_ok(Collection.formation_grid().size() >= 0 and Collection.inventory_count() == 2, "고친 저장으로 불러오기")
+	var good: Dictionary = GameState.profile.duplicate(true)
+	_ok(GameState.sanitize(good) == 0, "정상 저장은 고칠 곳 0")
