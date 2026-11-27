@@ -77,28 +77,28 @@ func _fusion() -> void:
 	p["gold"] = 100000
 	var a: Dictionary = Collection.add_char("fighter", "C")
 	var b: Dictionary = Collection.add_char("fighter", "C")
-	# 재료 1개 = 대상 등급 비율 (C 10%): 같은 C 파이터 10개째에 B (2026-11-27 등급별 비율)
+	# 재료 1개 = 대상 등급 비율 (C 50%): 같은 C 파이터 2개째에 B (2026-11-27 등급별 비율 ×5)
 	var r: Dictionary = Fusion.apply(a, b, true)
-	_ok(r["ok"] and not r["grade_up"] and is_equal_approx(float(a["fusion"]), 0.1), "C 파이터 + C 파이터 1개 = 10%%, 등급 그대로 (%.2f)" % float(a["fusion"]))
+	_ok(r["ok"] and not r["grade_up"] and is_equal_approx(float(a["fusion"]), 0.5), "C 파이터 + C 파이터 1개 = 50%%, 등급 그대로 (%.2f)" % float(a["fusion"]))
 	var n: int = 1
 	while a["grade"] == "C" and n < 20:
 		r = Fusion.apply(a, Collection.add_char("fighter", "C"), true)
 		n += 1
-	_ok(a["grade"] == "B" and n == 10, "C 파이터 재료 %d개째에 B (기대 10)" % n)
-	_ok(is_equal_approx(Fusion.grade_rate(a), 0.07) and is_equal_approx(Fusion.grade_rate({"grade": "A"}), 0.05) and is_equal_approx(Fusion.grade_rate({"grade": "SSS"}), 0.01),
-			"등급별 비율 B 7% · A 5% · SSS 1%")
+	_ok(a["grade"] == "B" and n == 2, "C 파이터 재료 %d개째에 B (기대 2)" % n)
+	_ok(is_equal_approx(Fusion.grade_rate(a), 0.35) and is_equal_approx(Fusion.grade_rate({"grade": "A"}), 0.25) and is_equal_approx(Fusion.grade_rate({"grade": "SSS"}), 0.05),
+			"등급별 비율 B 35% · A 25% · SSS 5%")
 	var k: float = Fusion.grade_rate(a)   # 아래 관계 배율은 이 비율에 곱해짐
 	var elf: Dictionary = Collection.add_char("elf", "B")
 	var pv: Dictionary = Fusion.preview(a, elf, true)
-	_ok(is_equal_approx(float(pv["gain"]), 0.5 * k), "B 파이터 + B 엘프 = 7%% × 0.5 (%.1f%%)" % (float(pv["gain"]) * 100))
+	_ok(is_equal_approx(float(pv["gain"]), 0.5 * k), "B 파이터 + B 엘프 = 35%% × 0.5 (%.1f%%)" % (float(pv["gain"]) * 100))
 	var low: Dictionary = Collection.add_char("fighter", "C")
-	_ok(is_equal_approx(float(Fusion.preview(a, low, true)["gain"]), 0.5 * k), "B 파이터 + C 파이터 = 7% × 0.5")
+	_ok(is_equal_approx(float(Fusion.preview(a, low, true)["gain"]), 0.5 * k), "B 파이터 + C 파이터 = 35% × 0.5")
 	var low_other: Dictionary = Collection.add_char("elf", "C")
-	_ok(is_equal_approx(float(Fusion.preview(a, low_other, true)["gain"]), 0.25 * k), "B 파이터 + C 엘프 = 7% × 0.25")
+	_ok(is_equal_approx(float(Fusion.preview(a, low_other, true)["gain"]), 0.25 * k), "B 파이터 + C 엘프 = 35% × 0.25")
 	var sq: Dictionary = Collection.add_char("squire", "B")
-	_ok(is_equal_approx(float(Fusion.preview(a, sq, true)["gain"]), 0.25 * k), "B 파이터 + B 견습 검사 = 7% × 0.25 (기획서 2-6)")
+	_ok(is_equal_approx(float(Fusion.preview(a, sq, true)["gain"]), 0.25 * k), "B 파이터 + B 견습 검사 = 35% × 0.25 (기획서 2-6)")
 	var acol: Dictionary = Collection.add_char("acolyte", "B")
-	_ok(is_equal_approx(float(Fusion.preview(a, acol, true)["gain"]), 0.125 * k), "B 파이터 + B 수련 사제 = 7% × 0.125")
+	_ok(is_equal_approx(float(Fusion.preview(a, acol, true)["gain"]), 0.125 * k), "B 파이터 + B 수련 사제 = 35% × 0.125")
 	_ok(not Fusion.preview(sq, a, true)["ok"], "직업 캐릭터는 하위 캐릭터의 재료로 못 씀")
 	var gold0: int = int(p["gold"])
 	Fusion.apply(a, sq, true)
@@ -107,11 +107,11 @@ func _fusion() -> void:
 	var sword2: Dictionary = Collection.add_item("longsword", "C")
 	var mace: Dictionary = Collection.add_item("mace", "C")
 	var plate: Dictionary = Collection.add_item("plate_armor", "C")
-	_ok(is_equal_approx(float(Fusion.preview(sword1, mace, false)["gain"]), 0.5 * Fusion.grade_rate(sword1)), "롱소드 + 메이스(같은 칸 다른 종류) = 10% × 0.5")
+	_ok(is_equal_approx(float(Fusion.preview(sword1, mace, false)["gain"]), 0.5 * Fusion.grade_rate(sword1)), "롱소드 + 메이스(같은 칸 다른 종류) = 50% × 0.5")
 	_ok(not Fusion.preview(sword1, plate, false)["ok"], "무기 + 갑옷(다른 칸)은 합성 불가")
 	sword1["fusion"] = 0.9
 	Fusion.apply(sword1, sword2, false)
-	_ok(sword1["grade"] == "B", "롱소드 C 막대 90% + C 1개(10%) → B")
+	_ok(sword1["grade"] == "B", "롱소드 C 막대 90% + C 1개(50%) → B")
 	p["packs"]["equip_L"] = 1
 	var up: int = Fusion.use_pack(sword1, false, "equip_L")
 	# 필요 강화 경험치 150 × 단계: +1~+4 = 1500 ≤ 2000 < +5까지 2250
