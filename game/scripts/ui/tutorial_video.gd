@@ -51,37 +51,40 @@ func _ready() -> void:
 	_video.finished.connect(_finish)
 	add_child(_video)
 	# 아래: 제목·건너뛰기 줄 + 자막 상자 + 진행 막대 (위쪽은 녹화된 HUD가 있어서 비움)
+	# overlay_width: 자막을 덮을 너비. 게임 녹화는 오른쪽에 상태 화면이 찍혀 있어 싸움 화면(512)만 덮음
+	var w: float = float(_cfg.get("overlay_width", 640))
+	var m: float = 40.0 if w >= 640.0 else 16.0
 	var strip: ColorRect = ColorRect.new()
 	strip.color = Color(0.03, 0.02, 0.06, 0.82)
-	strip.position = Vector2(40, 290)
-	strip.size = Vector2(560, 14)
+	strip.position = Vector2(m, 290)
+	strip.size = Vector2(w - m * 2.0, 14)
 	add_child(strip)
 	var title: Label = UiKit.label(tr(String(_cfg.get("title", "TUT_TITLE"))), 7, UiKit.FOCUS)
-	title.position = Vector2(46, 290)
+	title.position = Vector2(m + 6.0, 290)
 	add_child(title)
 	var skip: Label = UiKit.label(tr("TUT_SKIP") % Hud.key_name("pause"), 7, UiKit.DIM)
-	skip.position = Vector2(400, 290)
+	skip.position = Vector2(w - m - 200.0, 290)
 	skip.size = Vector2(194, 14)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(skip)
 	_caption_box = ColorRect.new()
 	_caption_box.color = Color(0.03, 0.02, 0.06, 0.82)
-	_caption_box.position = Vector2(40, 304)
-	_caption_box.size = Vector2(560, 42)
+	_caption_box.position = Vector2(m, 304)
+	_caption_box.size = Vector2(w - m * 2.0, 42)
 	_caption_box.visible = false
 	add_child(_caption_box)
 	_caption = UiKit.label("", 16, Color(1, 1, 1))
-	_caption.position = Vector2(44, 304)
-	_caption.size = Vector2(552, 42)
+	_caption.position = Vector2(m + 4.0, 304)
+	_caption.size = Vector2(w - m * 2.0 - 8.0, 42)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.pivot_offset = Vector2(276, 21)
+	_caption.pivot_offset = _caption.size / 2.0
 	add_child(_caption)
 	var back: ColorRect = ColorRect.new()
 	back.color = Color(0, 0, 0, 0.6)
 	back.position = Vector2(0, 357)
-	back.size = Vector2(640, 3)
+	back.size = Vector2(w, 3)
 	add_child(back)
 	_bar = ColorRect.new()
 	_bar.color = UiKit.FOCUS
@@ -96,7 +99,7 @@ func _process(delta: float) -> void:
 		return
 	_time = _video.stream_position if _video.is_playing() else _time + delta
 	var length: float = float(_cfg["length"])
-	_bar.size.x = roundf(640.0 * clampf(_time / length, 0.0, 1.0))
+	_bar.size.x = roundf(float(_cfg.get("overlay_width", 640)) * clampf(_time / length, 0.0, 1.0))
 	var idx: int = -1
 	var caps: Array = _cfg["captions"]
 	for i: int in caps.size():
