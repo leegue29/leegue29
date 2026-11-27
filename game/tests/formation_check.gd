@@ -67,6 +67,7 @@ func _run(p: Player, n: int) -> Array:
 
 
 func _brains() -> void:
+	_stage.breakables.clear()   # 상자 부수러 가는 행동이 자리 점검에 끼지 않게
 	var leader: Player = _stage.leader
 	leader.position = Vector2(150, 290)
 	var front: Player = _member("fighter", 1)

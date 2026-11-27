@@ -40,7 +40,7 @@ func _process(_delta: float) -> void:
 	while not _ops.is_empty() and t >= float(_ops[0]["at"]):
 		_run(_ops.pop_front(), t)
 	if _frame % 15 == 0 and OS.get_cmdline_user_args().has("--trace"):
-		print("t=%.1f leader=%s x=%.0f cam=%.0f enemies=%d" % [t, _stage.leader.class_id, _stage.leader.position.x, _stage._camera.get_screen_center_position().x, _stage.enemies().size()])
+		print("t=%.1f leader=%s x=%.0f cam=%.0f enemies=%d" % [t, _stage.leader.class_id, _stage.leader.position.x, _stage._camera.position.x, _stage.enemies().size()])
 	if t >= float(_cfg["length"]):
 		get_tree().quit()
 
@@ -57,8 +57,9 @@ func _run(op: Dictionary, t: float) -> void:
 		"spawn":
 			var pos: Vector2 = leader.position + Vector2(float(op["dx"]), float(op["dy"]))
 			pos.y = clampf(pos.y, _stage.band.x + 4.0, _stage.band.y - 4.0)
-			var cam_x: float = _stage._camera.get_screen_center_position().x   # 화면 밖에 나오지 않게
-			pos.x = clampf(pos.x, cam_x - 280.0, cam_x + 280.0)
+			var cam_x: float = _stage._camera.position.x   # 싸움 화면 가운데 (오른쪽 상태 화면 제외). 화면 밖에 나오지 않게
+			var half: float = FloorStage.VIEW_W / 2.0 - 40.0
+			pos.x = clampf(pos.x, cam_x - half, cam_x + half)
 			_stage.spawn_monster_at(pos, int(op["hp"]))
 		"ult":
 			leader.ult = 100.0
