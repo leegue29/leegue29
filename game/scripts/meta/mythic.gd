@@ -1,7 +1,7 @@
 class_name Mythic
 extends RefCounted
 ## 신화 세트 (기획서 6-2, 8-2).
-## 드래곤을 다시 잡으면 그 드래곤 세트 조각이 나옴 (개수는 난이도별, data/difficulty_combat.csv mythic_set_pieces).
+## 드래곤을 다시 잡으면 그 드래곤 세트 조각이 나옴 (개수는 난이도별 tuning mythic.shard_drop, 없으면 data/difficulty_combat.csv mythic_set_pieces).
 ## 조각 craft_cost(세트)개로 자기 직업용 1부위(무기·방어구·반지)를 만듦. 만든 장비는 신화(SSS) 등급 + set 표시.
 ## 같은 세트를 2부위 끼면 그 드래곤 속성 저항, 3부위면 세트 고유 효과 (tuning mythic.sets[*].on_hit).
 
@@ -64,6 +64,10 @@ static func add_shards(set_id: String, amount: int) -> void:
 
 ## 지금 난이도의 조각 개수 범위: "1~3개" → (1, 3), "없음" → (0, 0)
 static func shard_range() -> Vector2i:
+	var drop: Dictionary = cfg().get("shard_drop", {})
+	var key: String = str(int(GameState.difficulty))
+	if drop.has(key):
+		return Vector2i(int(drop[key][0]), int(drop[key][1]))
 	var m: RegExMatch = RegEx.create_from_string("([0-9]+)\\s*~\\s*([0-9]+)").search(DifficultyRules.text("mythic_set_pieces"))
 	if m == null:
 		return Vector2i.ZERO

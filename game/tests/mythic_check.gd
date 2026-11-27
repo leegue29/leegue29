@@ -83,7 +83,7 @@ func _awakening() -> void:
 
 func _shards() -> void:
 	_new(GameState.Difficulty.EASY)
-	_ok(Mythic.shard_range() == Vector2i.ZERO and Mythic.roll_shards(20).is_empty(), "쉬움: 조각 없음")
+	_ok(Mythic.shard_range() == Vector2i(1, 2) and not Mythic.roll_shards(20).is_empty(), "쉬움: 조각 1~2개")
 	_new(GameState.Difficulty.NORMAL)
 	_ok(Mythic.shard_range() == Vector2i(1, 3), "보통: 1~3개")
 	_ok(Mythic.set_of_floor(20) == "jade" and Mythic.set_of_floor(40) == "silver" and Mythic.set_of_floor(21) == "", "20층 비취, 40층 은빛, 다른 층은 없음")
