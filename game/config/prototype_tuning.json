@@ -53,6 +53,8 @@
   },
   "_설명": "프로토타입 조절값. 게임데이터 xlsx에 아직 없는 값만 여기 둠. xlsx에 열이 생기면 data/로 옮기고 여기서 지움. 시간은 초, 거리는 픽셀(640x360 기준). 스킬 계수·MP·쿨타임·속성은 data/skills.csv, 층 유형·신규 몬은 data/floors_sector*.csv, 보스 배율·페이즈·예고 시간은 data/boss_common_rules.csv에서 읽음.",
   "depth_tolerance": 12,
+  "_enemy_spawn_sides": "적이 나오는 쪽 (1 = 화면 오른쪽, -1 = 왼쪽). 여러 개면 차례로 돌아가며. 파티는 왼쪽에서 오른쪽으로, 적은 오른쪽에서 와서 가운데서 싸움 (2026-11-27)",
+  "enemy_spawn_sides": [1],
   "floor_band": [
     258,
     344

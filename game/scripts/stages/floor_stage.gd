@@ -66,7 +66,7 @@ var _zones: Array = []
 var _zone: int = 0
 var _wave: int = 0
 var _pending: Array = []
-var _spawn_side: int = 1
+var _spawn_side: int = 0   # enemy_spawn_sides에서 몇 번째 차례인지
 var _phase_timer: float = 0.0
 var _camera: Camera2D
 var _actors: Node2D
@@ -733,8 +733,11 @@ func _spawn_pending() -> void:
 			return   # 동시 상한(7)에 걸리면 앞 몬스터가 줄 때까지 기다림 (기획서 9-4)
 		var e: Dictionary = _pending.pop_front()
 		var left: float = _zone_left(_zone)
-		var x: float = left - 14.0 if _spawn_side < 0 else left + VIEW_W + 14.0
-		_spawn_side = -_spawn_side
+		# 적이 나오는 쪽은 tuning enemy_spawn_sides (기본 오른쪽만 → 파티와 화면 가운데서 맞붙음)
+		var sides: Array = _tuning.get("enemy_spawn_sides", [1, -1])
+		var side: int = int(sides[_spawn_side % sides.size()])
+		_spawn_side += 1
+		var x: float = left - 14.0 if side < 0 else left + VIEW_W + 14.0
 		if Monster.config_for(e["id"]).has("dormant"):
 			x = left + randf_range(VIEW_W * 0.45, VIEW_W - 60.0)   # 석상은 화면 안에 미리 서 있음
 		m.spawn(e["id"], Vector2(x, randf_range(band.x, band.y)), floor_num,

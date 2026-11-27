@@ -1,14 +1,17 @@
 class_name Hud
 extends CanvasLayer
 ## 화면 고정 UI. 글은 모두 번역 키로 씀 (localization/translations.csv).
-## - 왼쪽 위: 리더 HP·MP·필살기 게이지·가드 게이지, 스킬 칸 4개 + 필살기 칸 (쿨타임 표시)
+## - 왼쪽 위: 조작 중인 캐릭터 얼굴(프로필) + 이름, 그 아래 리더 HP·MP·필살기 게이지·가드 게이지, 스킬 칸 4개 + 필살기 칸 (쿨타임 표시)
 ## - 오른쪽 위: 파티 5명 HP, 리더 교체 쿨타임
 ## - 웨이브 표시, GO →, 스킬 이름, 결과 문구
 ## - 위쪽 가운데: 보스 이름·HP·페이즈·그로기 게이지 / 층 제목·이벤트 배너 / 아래쪽: 튜토리얼 힌트
 
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
 const SLOT_W: float = 22.0   # 스킬 칸(아이콘) 한 변
-const SLOT_Y: float = 38.0
+const PORTRAIT_SIZE: float = 28.0   # 프로필 얼굴 (tools/prepare_portraits.py가 28×28로 자름)
+const TOP: float = 34.0             # 프로필 아래로 내려간 리더 게이지들의 시작 y
+const SLOT_Y: float = TOP + 38.0
+const PORTRAIT_DIR: String = "res://assets/ui/portraits/"
 const ICON_DIR: String = "res://assets/ui/skills/"
 const POTION_ICON: String = "res://assets/ui/potion.png"
 
@@ -19,6 +22,9 @@ var _mp: Array[ColorRect] = []
 var _ult: Array[ColorRect] = []
 var _guard: Array[ColorRect] = []
 var _name_label: Label
+var _portrait: TextureRect
+var _portrait_frame: ColorRect
+var _portrait_flash: float = 0.0
 var _hp_text: Label
 var _slots: Array = []           # [배경, 쿨타임 덮개, 키 글자, 아이콘]
 var _party_rows: Array = []      # [이름, HP 채움, 리더 표시]
@@ -49,12 +55,20 @@ var _potion_icon: TextureRect
 
 func _ready() -> void:
 	layer = 10
-	_name_label = _label(Vector2(10, 4), 8, HORIZONTAL_ALIGNMENT_LEFT)
-	_hp = _bar(Vector2(10, 16), 120, 5, Color(0.85, 0.2, 0.2))
-	_hp_text = _label(Vector2(134, 12), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_mp = _bar(Vector2(10, 23), 120, 3, Color(0.3, 0.5, 1.0))
-	_ult = _bar(Vector2(10, 28), 120, 3, Color(1.0, 0.8, 0.2))
-	_guard = _bar(Vector2(10, 33), 60, 2, Color(0.7, 0.85, 1.0))
+	# 프로필: 금색 테두리 + 어두운 바탕 + 얼굴. 누가 조작 중인지 바로 보이게 (2026-11-27 요청 ④)
+	_portrait_frame = _rect(Vector2(9, 3), Vector2(PORTRAIT_SIZE + 2, PORTRAIT_SIZE + 2), Color(0.85, 0.68, 0.3))
+	_rect(Vector2(10, 4), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), Color(0.1, 0.08, 0.14))
+	_portrait = TextureRect.new()
+	_portrait.position = Vector2(10, 4)
+	_portrait.size = Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE)
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP
+	add_child(_portrait)
+	_name_label = _label(Vector2(44, 12), 9, HORIZONTAL_ALIGNMENT_LEFT)
+	_hp = _bar(Vector2(10, TOP + 16 - 12), 120, 5, Color(0.85, 0.2, 0.2))
+	_hp_text = _label(Vector2(134, TOP), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_mp = _bar(Vector2(10, TOP + 23 - 12), 120, 3, Color(0.3, 0.5, 1.0))
+	_ult = _bar(Vector2(10, TOP + 28 - 12), 120, 3, Color(1.0, 0.8, 0.2))
+	_guard = _bar(Vector2(10, TOP + 33 - 12), 60, 2, Color(0.7, 0.85, 1.0))
 	# 스킬 칸: 아이콘 위에 쿨타임 덮개, 왼쪽 아래에 작은 키 글자
 	for i: int in SLOT_KEYS.size():
 		var x: float = 10.0 + i * (SLOT_W + 3.0)
@@ -71,7 +85,7 @@ func _ready() -> void:
 		_potion_icon.texture = load(POTION_ICON)
 	_potion_key = _key_label(Vector2(px, SLOT_Y))
 	_potion_label = _label(Vector2(px + SLOT_W - 1, SLOT_Y + SLOT_W - 13), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_wave_label = _label(Vector2(10, 64), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_wave_label = _label(Vector2(10, SLOT_Y + 26), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_swap_label = _label(Vector2(560, 4), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label = _label(Vector2(540, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label.text = tr("UI_GO")
@@ -83,7 +97,7 @@ func _ready() -> void:
 	_skill_label = _label(Vector2(0, 92), 16, HORIZONTAL_ALIGNMENT_CENTER)   # 20px (스킬을 쓴 게 잘 보이게)
 	_skill_label.label_settings.outline_size = 4
 	_skill_label.size.x = 640
-	_floor_label = _label(Vector2(10, 77), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_floor_label = _label(Vector2(10, SLOT_Y + 39), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	_boss_name = _label(Vector2(170, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_name.size.x = 300
 	_boss_hp = _bar(Vector2(180, 18), 280, 6, Color(0.8, 0.15, 0.25))
@@ -166,7 +180,9 @@ func bind_party(members: Array[Player]) -> void:
 	for i: int in members.size():
 		var y: float = 18.0 + i * 13.0   # 10px 글꼴 줄 높이
 		var name_l: Label = _label(Vector2(524, y - 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
-		name_l.text = tr("CLASS_" + members[i].class_id.to_upper())
+		name_l.text = Collection.char_name(members[i].char_id)
+		name_l.size.x = 62.0   # 긴 이름(영어 등)이 체력 막대를 덮지 않게 자름
+		name_l.clip_text = true
 		var bar: Array[ColorRect] = _bar(Vector2(588, y), 44, 3, Color(0.85, 0.25, 0.25))
 		var mark: Label = _label(Vector2(514, y - 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
 		mark.text = "▶"
@@ -179,7 +195,10 @@ func set_leader(p: Player) -> void:
 		for i: int in SLOT_KEYS.size():
 			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
 			(_slots[i][3] as TextureRect).texture = load(path) if path != "" and ResourceLoader.exists(path) else null
-		_name_label.text = "%s  Lv%d" % [tr("CLASS_" + p.class_id.to_upper()), p.level]
+		_name_label.text = "%s  Lv%d" % [Collection.char_name(p.char_id), p.level]
+		var face: String = PORTRAIT_DIR + p.char_id + ".png"   # 하위 캐릭터(견습 검사 등)도 자기 얼굴
+		_portrait.texture = load(face) if ResourceLoader.exists(face) else null
+		_portrait_flash = 0.25   # 바뀐 순간 테두리가 잠깐 밝게
 
 
 func set_go_blink(seconds: float) -> void:
@@ -289,8 +308,12 @@ func _process(delta: float) -> void:
 	if _skill_time > 0.0:
 		_skill_time -= delta
 		_skill_label.modulate.a = clampf(_skill_time * 2.0, 0.0, 1.0)
+	if _portrait_flash > 0.0:
+		_portrait_flash = maxf(0.0, _portrait_flash - delta)
+		_portrait_frame.color = Color(0.85, 0.68, 0.3).lerp(Color(1, 1, 0.85), _portrait_flash / 0.25)
 	if _leader != null:
 		var p: Player = _leader
+		_portrait.modulate = Color(0.45, 0.45, 0.45) if p.is_dead else Color.WHITE
 		_set_bar(_hp, float(p.hp) / float(p.max_hp))
 		_hp_text.text = "%d / %d" % [p.hp, p.max_hp]
 		_set_bar(_mp, p.mp / float(p.max_mp))
