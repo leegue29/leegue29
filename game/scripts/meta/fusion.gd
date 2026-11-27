@@ -100,6 +100,79 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 	return {"ok": true, "grade_up": up, "star_up": star_up, "reason": ""}
 
 
+## 잘못 넣으면 아까운 재료: 출진 명단에 있음 · 누가 끼고 있음 · 신화 세트 · 대상보다 높은 등급 (로비에서 두 번 눌러야 씀)
+static func is_precious(target: Dictionary, mat: Dictionary, is_char: bool) -> bool:
+	if not is_char:
+		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "":
+			return true
+	elif GameState.profile["roster"].has(int(mat["uid"])):
+		return true
+	return Grades.rank(mat) > Grades.rank(target)
+
+
+## 같은 종류 재료인지 (캐릭터: 같은 id, 장비: 같은 종류·속성·세트) — 자동 합성·남은 장수 힌트의 기준
+static func is_same_kind(target: Dictionary, mat: Dictionary, is_char: bool) -> bool:
+	if is_char:
+		return target["id"] == mat["id"]
+	return target["kind"] == mat["kind"] and target.get("element", "") == mat.get("element", "") 			and target.get("set", "") == mat.get("set", "")
+
+
+## 다음 단계(등급 또는 각성 별)까지 같은 종류·같은 등급 재료가 몇 장 더 필요한지 (0 = 더 못 올림)
+static func same_needed(target: Dictionary, is_char: bool) -> int:
+	if cap_reason(target) != "":
+		return 0
+	var rel: float = 1.0
+	if is_char:
+		rel = _rate("same_sub" if Collection.is_sub(target["id"]) else "same_class")
+	var gain: float = grade_rate(target) * rel
+	if gain <= 0.0:
+		return 0
+	return maxi(1, ceili((0.999 - float(target["fusion"])) / gain - 0.0001))
+
+
+## 자동 합성 계획: 같은 종류이고 대상 이하 등급인, 아끼지 않는 재료를 효율 좋은 순으로
+## 다음 단계에 닿거나 금화가 모자랄 때까지. 돌려줌: {uids: [재료 uid], cost: 금화 합}
+static func auto_plan(target: Dictionary, is_char: bool) -> Dictionary:
+	var pool: Array = GameState.profile["chars"] if is_char else GameState.profile["items"]
+	var cands: Array = []
+	for m: Dictionary in pool:
+		if int(m["uid"]) == int(target["uid"]) or not is_same_kind(target, m, is_char) or is_precious(target, m, is_char):
+			continue
+		var pv: Dictionary = preview(target, m, is_char)
+		if pv["ok"]:
+			cands.append({"uid": int(m["uid"]), "gain": float(pv["gain"]), "cost": int(pv["cost"])})
+	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["gain"] > b["gain"] if not is_equal_approx(a["gain"], b["gain"]) else a["cost"] < b["cost"])
+	var bar: float = float(target["fusion"])
+	var gold: int = int(GameState.profile["gold"])
+	var uids: Array[int] = []
+	var cost: int = 0
+	for c: Dictionary in cands:
+		if bar >= 0.999 or cost + int(c["cost"]) > gold:
+			break
+		uids.append(int(c["uid"]))
+		cost += int(c["cost"])
+		bar += float(c["gain"])
+	return {"uids": uids, "cost": cost}
+
+
+## 자동 합성 실행. 돌려줌: {count, grade_up, star_up}
+static func auto_apply(target: Dictionary, is_char: bool) -> Dictionary:
+	var plan: Dictionary = auto_plan(target, is_char)
+	var out: Dictionary = {"count": 0, "grade_up": false, "star_up": false}
+	for uid: int in plan["uids"]:
+		var mat: Dictionary = Collection.char_by_uid(uid) if is_char else Collection.item_by_uid(uid)
+		var r: Dictionary = apply(target, mat, is_char)
+		if not r["ok"]:
+			break
+		out["count"] = int(out["count"]) + 1
+		if r["grade_up"]:
+			out["grade_up"] = true
+			out["star_up"] = bool(r["star_up"])
+			break
+	return out
+
+
 ## 경험치팩 쓰기: pack = "char_S" … "equip_L". 돌려줌: 오른 레벨·강화 단계 (-1이면 못 씀)
 static func use_pack(target: Dictionary, is_char: bool, pack: String) -> int:
 	var p: Dictionary = GameState.profile

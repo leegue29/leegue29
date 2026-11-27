@@ -26,6 +26,7 @@ func _ready() -> void:
 	_shop()
 	_save_load()
 	_bag_and_sanitize()
+	_auto_fusion()
 	print("[MetaCheck] 결과: 실패 %d개" % _fails)
 	SaveManager.use_dir(SaveManager.SAVE_DIR)
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -256,3 +257,40 @@ func _bag_and_sanitize() -> void:
 	_ok(Collection.formation_grid().size() >= 0 and Collection.inventory_count() == 2, "고친 저장으로 불러오기")
 	var good: Dictionary = GameState.profile.duplicate(true)
 	_ok(GameState.sanitize(good) == 0, "정상 저장은 고칠 곳 0")
+
+
+## 남은 장수 힌트·같은 것 자동 합성 (2026-11-27 플레이 테스트 4장 5·6번)
+func _auto_fusion() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var p: Dictionary = GameState.profile
+	p["gold"] = 100000
+	var t: Dictionary = Collection.add_char("fighter", "C")
+	_ok(Fusion.same_needed(t, true) == 2, "C 파이터: 다음 단계까지 같은 C 파이터 2장 (%d)" % Fusion.same_needed(t, true))
+	t["fusion"] = 0.5
+	_ok(Fusion.same_needed(t, true) == 1, "막대 절반이면 1장")
+	t["fusion"] = 0.0
+	var roster_uid: int = int(p["roster"][0])   # 출진 중인 C 파이터 (아끼는 재료)
+	var a: Dictionary = Collection.add_char("fighter", "C")
+	var b: Dictionary = Collection.add_char("fighter", "C")
+	var c: Dictionary = Collection.add_char("fighter", "C")
+	var elf: Dictionary = Collection.add_char("elf", "C")
+	var big: Dictionary = Collection.add_char("fighter", "A")
+	var plan: Dictionary = Fusion.auto_plan(t, true)
+	_ok(plan["uids"].size() == 2 and not plan["uids"].has(roster_uid) and not plan["uids"].has(int(elf["uid"])) and not plan["uids"].has(int(big["uid"])),
+			"자동 합성 계획: 같은 C 파이터 2장만 (출진·다른 캐릭터·더 높은 등급 빼고) %s" % str(plan["uids"]))
+	var gold0: int = int(p["gold"])
+	var r: Dictionary = Fusion.auto_apply(t, true)
+	_ok(r["count"] == 2 and r["grade_up"] and t["grade"] == "B" and int(p["gold"]) == gold0 - int(plan["cost"]), "자동 합성 → B, 금화 %d" % int(plan["cost"]))
+	_ok(not Collection.char_by_uid(int(c["uid"])).is_empty() and not Collection.char_by_uid(roster_uid).is_empty() and not Collection.char_by_uid(int(elf["uid"])).is_empty(),
+			"단계에 닿으면 멈춤: 남은 C 파이터·출진 캐릭터·엘프는 그대로")
+	_ok(Fusion.auto_plan(t, true)["uids"].size() == 1 and is_equal_approx(Fusion.preview(t, c, true)["gain"], 0.5 * Fusion.grade_rate(t)),
+			"B가 된 뒤 남은 C 파이터는 반만 채움 (그래도 계획에 들어감)")
+	p["gold"] = 0
+	_ok(Fusion.auto_plan(t, true)["uids"].is_empty(), "금화가 없으면 자동 합성 없음")
+	var sw: Dictionary = Collection.add_item("longsword", "C")
+	Collection.add_item("longsword", "C")
+	var eq: Dictionary = Collection.add_item("longsword", "C")
+	Collection.equip(int(t["uid"]), int(eq["uid"]))
+	Collection.add_item("mace", "C")
+	p["gold"] = 100000
+	_ok(Fusion.same_needed(sw, false) == 2 and Fusion.auto_plan(sw, false)["uids"].size() == 1, "장비: 같은 롱소드만, 끼고 있는 것·메이스는 빼고 1개")

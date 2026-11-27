@@ -20,6 +20,7 @@ var _picker: String = ""          # equip_slot
 var _sel_uid: int = 0              # 출진 배치 칸: 고른 캐릭터 (0 = 없음)
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
+var _confirm_auto: bool = false     # 자동 합성 버튼도 두 번 눌러야
 var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더 높은 등급)는 두 번 눌러야 합성
 var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
 var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
@@ -106,6 +107,7 @@ func _set_tab(t: String) -> void:
 	_picker = ""
 	_confirm_dismantle = 0
 	_confirm_fusion = 0
+	_confirm_auto = false
 	_refresh()
 	if _tab_buttons.has(t):
 		(_tab_buttons[t] as Button).grab_focus()
@@ -804,6 +806,20 @@ func _build_fusion() -> void:
 		head.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(target["level"]), Grades.level_cap(target["grade"])], 8, UiKit.DIM))
 	right.add_child(UiKit.label(tr("CHAR_FUSION"), 8))
 	right.add_child(UiKit.bar(float(target["fusion"]), 200, Grades.color(Grades.from_step(Grades.step(target["grade"]) + 1))))
+	# 남은 장수 힌트 + 같은 것 자동 합성 (2026-11-27 플레이 테스트 4장 5·6번)
+	var need: int = Fusion.same_needed(target, not _fusion_items)
+	if need > 0:
+		var auto_row: HBoxContainer = UiKit.hbox(6)
+		right.add_child(auto_row)
+		auto_row.add_child(UiKit.label(tr("FUSION_HINT_ITEM" if _fusion_items else "FUSION_HINT_CHAR") % need, 7, UiKit.DIM))
+		var plan: Dictionary = Fusion.auto_plan(target, not _fusion_items)
+		var n: int = (plan["uids"] as Array).size()
+		var at: String = tr("FUSION_AUTO_CONFIRM") % [n, UiKit.num(int(plan["cost"]))] if _confirm_auto 				else tr("FUSION_AUTO") % n
+		var ab: Button = UiKit.button(at, _auto_fusion, Vector2(150, 16))
+		ab.disabled = n == 0
+		if n == 0:
+			ab.tooltip_text = tr("FUSION_AUTO_NONE")
+		auto_row.add_child(ab)
 	# 경험치팩
 	var packs: HBoxContainer = UiKit.hbox(4)
 	right.add_child(packs)
@@ -855,6 +871,7 @@ func _fusion_mode(items: bool) -> void:
 	_fusion_mythic = false
 	_fusion_target = 0
 	_confirm_fusion = 0
+	_confirm_auto = false
 	_refresh()
 
 
@@ -921,17 +938,35 @@ func _craft_mythic(set_id: String, slot: String) -> void:
 func _fusion_select(uid: int) -> void:
 	_fusion_target = uid
 	_confirm_fusion = 0
+	_confirm_auto = false
 	_refresh()
 
 
-## 잘못 넣으면 아까운 재료: 출진 명단에 있음 · 누가 끼고 있음 · 신화 세트 · 대상보다 높은 등급
 func _precious_material(target: Dictionary, mat: Dictionary) -> bool:
-	if _fusion_items:
-		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "":
-			return true
-	elif GameState.profile["roster"].has(int(mat["uid"])):
-		return true
-	return Grades.rank(mat) > Grades.rank(target)
+	return Fusion.is_precious(target, mat, not _fusion_items)
+
+
+## 같은 것 자동 합성: 첫 번째는 장수·금화를 보여 주고, 두 번째에 실행
+func _auto_fusion() -> void:
+	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
+	if target.is_empty():
+		return
+	if not _confirm_auto:
+		_confirm_auto = true
+		_refresh()
+		return
+	_confirm_auto = false
+	var r: Dictionary = Fusion.auto_apply(target, not _fusion_items)
+	if int(r["count"]) == 0:
+		_say(tr("FUSION_AUTO_NONE"))
+	elif r["star_up"]:
+		_say(tr("FUSION_STAR_UP") % Grades.label_of(target, _fusion_items))
+	elif r["grade_up"]:
+		_say(tr("FUSION_GRADE_UP") % Grades.label_of(target, _fusion_items))
+	else:
+		_say(tr("FUSION_AUTO_DONE") % int(r["count"]))
+	_save()
+	_refresh()
 
 
 func _do_fusion(material_uid: int) -> void:

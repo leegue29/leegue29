@@ -220,6 +220,12 @@ ITEM_ENH,강화 +%d / +%d,Enhance +%d / +%d,强化 +%d / +%d
 FUSION_MATERIALS,재료 (누르면 합성),Materials (select to fuse),材料（选择即合成）
 FUSION_ROW,%s  %s  · 금화 %s,%s  %s  · %s Gold,%s  %s  · 金币 %s
 FUSION_ROW_CONFIRM,한 번 더 누르면 %s 재료로 사라져요 (되돌릴 수 없음),Press again to use %s as material (cannot be undone),再按一次将%s用作材料（无法撤销）
+FUSION_HINT_CHAR,다음 단계까지 같은 캐릭터(같은 등급) %d장,Next step: %d more of the same character (same grade),距离下一阶段：还需同角色（同等级）%d张
+FUSION_HINT_ITEM,다음 단계까지 같은 장비(같은 등급) %d개,Next step: %d more of the same item (same grade),距离下一阶段：还需同装备（同等级）%d件
+FUSION_AUTO,같은 것 자동 합성 (%d),Auto-fuse duplicates (%d),自动合成相同项（%d）
+FUSION_AUTO_CONFIRM,한 번 더: %d개 · 금화 %s,Again: %d · %s Gold,再按一次：%d个 · 金币 %s
+FUSION_AUTO_NONE,"자동 합성할 같은 재료가 없어요 (출진·장착·신화·더 높은 등급은 빼요)","No duplicates to auto-fuse (party, equipped, mythic and higher grades are skipped)","没有可自动合成的相同材料（出战、已装备、神话和更高等级会被排除）"
+FUSION_AUTO_DONE,%d개 합성했어요,Fused %d,已合成%d个
 FUSION_NONE,쓸 수 있는 재료가 없어요,No usable materials,没有可用的材料
 FUSION_MAX,최고 등급이라 더 올릴 수 없어요,Already at the highest grade,已是最高等级
 FUSION_GRADE_UP,등급 상승! → %s,Grade up! → %s,等级提升！→ %s
