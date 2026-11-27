@@ -3420,8 +3420,10 @@
       "중갑 직업": ["fighter", "dwarf", "paladin"]
     },
     "_class_groups": "조건 글자의 직업 묶음 이름 → 직업 id (기획서 3-6 괄호 안)",
-    "shield_damage_mult": 0.25,
-    "_shield_damage_mult": "기획서에 없는 임시값: 속성 보호막이 있는 드래곤이 받는 피해 배율 (약점 직업 조건 미달 시)",
+    "shield_damage_mult": 0.65,
+    "_shield_damage_mult": "기획서에 없는 임시값: 속성 보호막이 있는 드래곤이 받는 피해 배율 (약점 직업 조건 미달 시). 2026-11-27 플레이 테스트: 0.25면 40층 조건 미달 파티가 Lv30에서도 0/16이라 레벨·실력으로 못 넘는 문이 됨 → 0.65 (autoplay --shield_mult 16판씩: 20층 C Lv12 5/16·Lv20 9/16, 40층 B Lv22 2/16·Lv30 5/16, 보호막 없으면 8·12 / 5·12). 받는 피해 증가(+50%·+100%)는 표 그대로",
+    "unmet_damage_override": {"2": 0.5},
+    "_unmet_damage_override": "조건 미달일 때 받는 피해 증가를 난이도별로 덮어씀 (data/difficulty_combat.csv under_requirement보다 먼저, xlsx 원본은 사용자가 고쳐야 맞음). 2026-11-27 플레이 테스트(사용자 결정): 어려움 +100%면 40층 Lv30 A 파티가 1/16, +50%면 5/16 (조건 채운 S 파티 14/16)",
     "hard_unlock_floor": 120,
     "_hard_unlock_floor": "보통 이 층을 깨면 어려움이 열림 (8-1). 층이 덜 열린 버전(앞서 해보기 40층)은 마지막 층",
     "hard_start": {"grade": "B", "bonus_gold": 5000},

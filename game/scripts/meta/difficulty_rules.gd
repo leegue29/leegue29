@@ -53,12 +53,20 @@ static func sector_card_grade(sector: int, fallback: String) -> String:
 	return g if Grades.ORDER.has(g) else fallback
 
 
+static var test_damage_taken: float = -1.0   # 측정용 (autoplay --unmet_damage): 0 이상이면 표 값 대신 씀
+
+
 ## 조건 미달 패널티: {shield: 보호막을 쓰는 난이도인지, damage_taken: 받는 피해 증가 비율}
 static func under_requirement() -> Dictionary:
 	var t: String = text("under_requirement")
 	var m: RegExMatch = RegEx.create_from_string("\\+([0-9]+)%").search(t)
+	var taken: float = float(m.get_string(1)) / 100.0 if m != null else 0.0
+	# tuning difficulty.unmet_damage_override[난이도]가 있으면 표(xlsx) 값보다 먼저 (2026-11-27 플레이 테스트: 어려움 +100% → +50%)
+	var over: Dictionary = cfg().get("unmet_damage_override", {})
+	if over.has(str(int(GameState.difficulty))):
+		taken = float(over[str(int(GameState.difficulty))])
 	return {"shield": t.contains("보호막") and not t.contains("보호막 없음"),
-			"damage_taken": float(m.get_string(1)) / 100.0 if m != null else 0.0}
+			"damage_taken": test_damage_taken if test_damage_taken >= 0.0 else taken}
 
 
 # ---------------------------------------------------------------- 어려움 해금·시작 보너스 (8-1)

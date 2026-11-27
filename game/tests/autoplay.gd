@@ -11,6 +11,8 @@ extends Node
 ##   -- --difficulty=0|1|2 : 쉬움·보통·어려움,  -- --level_add=2 : --curve 레벨 +2
 ##   -- --opts : 파티 장비에 등급만큼 추가 옵션을 뽑아 붙임 (옵션 밸런스 측정용)
 ##   -- --roster=fighter,squire,dwarf : 테스트 파티 구성 (하위 캐릭터 포함, 새 게임 파티 측정용)
+##   -- --shield_mult=0.5 : 드래곤 속성 보호막이 받는 피해 배율을 바꿔 봄 (tuning difficulty.shield_damage_mult, 측정용)
+##   -- --unmet_damage=0 : 조건 미달일 때 받는 피해 증가를 바꿔 봄 (difficulty_combat under_requirement 대신, 측정용)
 ##   -- --set=jade:3 : 신화 세트를 무기·방어구·반지 순으로 3부위 끼고 출진 (세트 효과 측정용, plain:3 = 세트 없는 신화 등급 장비)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
@@ -74,6 +76,10 @@ func _ready() -> void:
 			_set_pieces = int(sp[1]) if sp.size() > 1 else 3
 		elif arg.begins_with("--difficulty="):
 			GameState.difficulty = int(arg.trim_prefix("--difficulty=")) as GameState.Difficulty
+		elif arg.begins_with("--unmet_damage="):
+			DifficultyRules.test_damage_taken = float(arg.trim_prefix("--unmet_damage="))
+		elif arg.begins_with("--shield_mult="):
+			DataDB.get_tuning()["difficulty"]["shield_damage_mult"] = float(arg.trim_prefix("--shield_mult="))
 	if _repeat > 1:
 		var rep: Array[int] = []
 		for f: int in _floors:

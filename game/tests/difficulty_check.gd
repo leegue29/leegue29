@@ -52,8 +52,8 @@ func _numbers() -> void:
 		_use(d)
 		pen.append(DifficultyRules.under_requirement())
 	_ok(not pen[0]["shield"] and pen[1]["shield"] and pen[2]["shield"]
-			and _near(pen[0]["damage_taken"], 0.25) and _near(pen[1]["damage_taken"], 0.5) and _near(pen[2]["damage_taken"], 1.0),
-			"조건 미달: 쉬움 +25%(보호막 없음), 보통 보호막 +50%, 어려움 보호막 +100%")
+			and _near(pen[0]["damage_taken"], 0.25) and _near(pen[1]["damage_taken"], 0.5) and _near(pen[2]["damage_taken"], 0.5),
+			"조건 미달: 쉬움 +25%(보호막 없음), 보통 보호막 +50%, 어려움 보호막 +50% (표 +100%는 tuning unmet_damage_override가 덮어씀)")
 
 
 func _cards() -> void:
@@ -112,6 +112,9 @@ func _requirements() -> void:
 	_use(D.EASY)
 	var p_easy: Dictionary = DifficultyRules.penalty(40, no_fire)
 	_ok(not p_easy["shield"] and _near(p_easy["damage_taken"], 0.25), "쉬움 조건 미달 → 보호막 없음, 받는 피해 +25%")
+	_use(D.HARD)
+	var p_hard: Dictionary = DifficultyRules.penalty(40, no_fire)
+	_ok(p_hard["shield"] and _near(p_hard["damage_taken"], 0.5), "어려움 조건 미달 → 보호막 + 받는 피해 +50%% (표 +100%%를 tuning이 덮어씀, %.2f)" % p_hard["damage_taken"])
 	_ok(not DifficultyRules.check(19, good)["has_req"], "드래곤 층이 아니면 조건 없음")
 	_use(D.NORMAL)
 	var lbl: String = DifficultyRules.slot_label(slots[1])
