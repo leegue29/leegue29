@@ -404,6 +404,32 @@ func _start() -> void:
 	if Collection.inventory_full():
 		_say(tr("SHOP_BAG_FULL"))
 		return
+	# 드래곤 도전 조건이 모자라면 한 번 묻기 (2026-11-27 플레이 테스트 4장 1번)
+	var pen: Dictionary = DifficultyRules.penalty(_floor, DifficultyRules.roster_members())
+	if pen["check"]["has_req"] and not pen["check"]["all_ok"]:
+		var w: DragonWarning = DragonWarning.new().setup(_floor, pen, _has_mythic_source())
+		w.chosen.connect(_on_dragon_warning)
+		add_child(w)
+		return
+	_go_sortie()
+
+
+func _on_dragon_warning(action: String) -> void:
+	match action:
+		"go":
+			_go_sortie()
+		"fusion":
+			_fusion_items = false
+			_fusion_mythic = false
+			_fusion_target = 0
+			_set_tab("fusion")
+			_say(tr("DRAGON_WARN_FUSION_MSG"))
+		_:
+			if _tab_buttons.has("sortie"):
+				(_tab_buttons["sortie"] as Button).grab_focus.call_deferred()
+
+
+func _go_sortie() -> void:
 	var auto: bool = GameState.run.get("auto", false) and GameState.is_cleared(_floor)
 	GameState.run = {"speed": float(GameState.profile["settings"].get("speed", 1.0)), "auto": auto,
 			"repeat": int(GameState.run.get("repeat", 1)), "repeat_left": int(GameState.run.get("repeat", 1)) if auto else 1,

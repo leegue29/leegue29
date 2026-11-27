@@ -314,6 +314,11 @@ REQ_UNMET_DAMAGE,조건 미달: 받는 피해 +%d%%,Requirements unmet: damage t
 REQ_UNMET_SHIELD,약점 직업이 없어 속성 보호막이 깨지지 않음,No weakness class: the elemental shield holds,缺少弱点职业：属性护盾无法击破
 REQ_SHIELD_HELP_FUSION,"조건에 맞는 직업 캐릭터를 합성해 등급을 올리면 보호막이 깨져요 (가장 빠른 길).","Fuse class characters up to the required grade to break the shield (the fastest way).","将符合条件的职业角色合成升级即可击破护盾（最快的方法）。"
 REQ_SHIELD_HELP_MYTHIC,"깬 드래곤을 다시 잡아 모은 신화 세트로도 넘을 수 있지만 오래 걸려요.","Mythic sets from re-fighting defeated dragons can also get you through, but it takes much longer.","用重复挑战已击败巨龙获得的神话套装也能通过，但耗时更久。"
+DRAGON_WARN_TITLE,%d층 드래곤: 도전 조건이 모자라요,Floor %d dragon: requirements not met,第%d层巨龙：挑战条件不足
+DRAGON_WARN_FUSION,합성하러 가기,Go fuse,去合成
+DRAGON_WARN_GO,그래도 출진,Sortie anyway,仍然出战
+DRAGON_WARN_BACK,돌아가기,Back,返回
+DRAGON_WARN_FUSION_MSG,조건 직업 캐릭터를 골라 같은 캐릭터로 합성하세요,Pick a required class character and fuse duplicates into it,选择条件职业角色，用相同角色进行合成
 BOSS_SHIELD,보호막,SHIELD,护盾
 HARD_UNLOCKED,어려움 난이도가 열렸다!,Hard difficulty unlocked!,困难难度已解锁！
 DIFF_DESC_0,스토리 중심: 적이 약하고 금화가 조금 적음,"Story focus: weaker foes, a little less gold",剧情向：敌人较弱，金币略少
