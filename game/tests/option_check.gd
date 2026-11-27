@@ -63,11 +63,12 @@ func _fusion_fill() -> void:
 	var t: Dictionary = Collection.add_item("mace", "A")
 	var m: Dictionary = Collection.add_item("mace", "A")
 	var before: Array = t["opts"].duplicate(true)
+	t["fusion"] = 0.96   # A 재료 1개 = 5%: 막대가 거의 찬 상태에서
 	var res: Dictionary = Fusion.apply(t, m, false)
 	_ok(res["grade_up"] and t["grade"] == "S" and t["opts"].size() == 3 and t["opts"].slice(0, 2) == before,
 			"합성으로 희귀 → 영웅: 기존 옵션 2개는 그대로 + 1개 추가")
 	var s: Dictionary = Collection.add_item("mace", "S")
-	t["fusion"] = 0.5
+	t["fusion"] = 0.98   # S 재료 1개 = 3%
 	s["grade"] = "S"
 	res = Fusion.apply(t, Collection.add_item("mace", "S"), false)
 	_ok(res["grade_up"] and t["grade"] == "SS" and t["opts"].size() == 3 and t["unique"] == "execute", "영웅 → 전설: 개수는 3 그대로, 고유 효과 붙음")

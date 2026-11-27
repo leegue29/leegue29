@@ -144,7 +144,7 @@ func _stage_checks() -> void:
 	GameSettings.set_value("screen_shake", false)
 	st.add_shake(8.0)
 	st._update_camera(0.016)
-	var off_ok: bool = st._camera.offset == Vector2(Hud.PANEL_W / 2.0, 0.0)   # 상태 화면 몫만큼만 밀림
+	var off_ok: bool = st._camera.offset == Vector2(-Hud.PANEL_W / 2.0, 0.0)   # 상태 화면 몫만큼만 밀림
 	GameSettings.set_value("screen_shake", true)
 	_ok(off_ok, "화면 흔들림 끄기 → 카메라 그대로")
 	# 일시정지

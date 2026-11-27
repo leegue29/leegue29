@@ -1,6 +1,6 @@
 extends Control
 ## 로비 (기획서 2장, 3장). 탭: 출진 / 캐릭터 / 합성 / 상점 / 시스템
-## - 출진: 층 고르기, 출진 명단 5칸·명단 프리셋 3개·층 정보(기획서 2-7), 전투 속도·자동 전투·반복 횟수·자동 카드 선택(3-5)
+## - 출진: 층 고르기, 출진 배치 3×3 칸(세로줄 = 1·2·3열, 최대 5명)·명단 프리셋 3개·층 정보(기획서 2-7), 전투 속도·자동 전투·반복 횟수·자동 카드 선택(3-5)
 ## - 캐릭터: 보유 캐릭터, 능력치, 장비 3칸(무기·방어구·반지), 명단 넣기·빼기, 분해
 ## - 합성: 대상 + 재료(합성치 %·금화), 경험치팩 (2-3, 2-4, 2-6)
 ## - 상점: 진열 6칸, 랜덤 1회·10연 (3-3), 금화만
@@ -16,7 +16,8 @@ var _fusion_items: bool = false
 var _fusion_mythic: bool = false   # 합성 탭: 신화 세트 만들기 화면
 var _mythic_class: String = ""     # 신화 세트를 만들 직업
 var _fusion_target: int = 0
-var _picker: String = ""          # roster_slot / equip_slot
+var _picker: String = ""          # equip_slot
+var _sel_uid: int = 0              # 출진 배치 칸: 고른 캐릭터 (0 = 없음)
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
 var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
@@ -175,42 +176,17 @@ func _build_sortie() -> void:
 	var mid: VBoxContainer = UiKit.vbox(3)
 	mid.custom_minimum_size = Vector2(210, 0)
 	h.add_child(mid)
-	if _picker == "roster_slot":
-		_build_roster_picker(mid)
-	else:
-		var views: HBoxContainer = UiKit.hbox(3)
-		mid.add_child(views)
-		for v: String in ["roster", "info"]:
-			var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(100, 16))
-			vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
-			views.add_child(vb)
-	if _picker == "" and _mid_view == "info":
+	var views: HBoxContainer = UiKit.hbox(3)
+	mid.add_child(views)
+	for v: String in ["roster", "info"]:
+		var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(100, 16))
+		vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
+		views.add_child(vb)
+	if _mid_view == "info":
 		_build_floor_info(mid)
-	elif _picker == "":
+	else:
 		var roster: Array = GameState.profile["roster"]
-		mid.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
-		for i: int in int(DataDB.get_tuning()["party"]["max_members"]):
-			var text: String = tr("SORTIE_EMPTY")
-			var row: HBoxContainer = UiKit.hbox(3)
-			mid.add_child(row)
-			var has: bool = i < roster.size()
-			if has:
-				var c: Dictionary = Collection.char_by_uid(int(roster[i]))
-				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])]
-			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(122 if has else 205, 20))
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			row.add_child(b)
-			if has:
-				# AI 성향 (기획서 2-7): 눌러서 공격형 → 방어형 → 지원형
-				var c2: Dictionary = Collection.char_by_uid(int(roster[i]))
-				# 출진 줄 (2026-11-27): 눌러서 1열(근접) → 2열(보조) → 3열(후방)
-				var rb: Button = UiKit.button(tr("ROW_%d" % Collection.row_of(c2)), _cycle_row.bind(int(roster[i])), Vector2(26, 20))
-				rb.tooltip_text = tr("ROW_HINT")
-				row.add_child(rb)
-				var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(c2).to_upper()), _cycle_stance.bind(int(roster[i])), Vector2(52, 20))
-				sb.tooltip_text = tr("STANCE_HINT")
-				row.add_child(sb)
-		mid.add_child(UiKit.label(tr("SORTIE_HINT"), 7, UiKit.DIM))
+		_build_formation(mid)
 		_add_presets(mid)
 		# 직업 시너지 (기획서 2-7)
 		var classes: Array = []
@@ -358,15 +334,6 @@ func _build_floor_info(box: VBoxContainer) -> void:
 	box.add_child(UiKit.label(tr(info["reason_key"]), 7, UiKit.DIM))
 
 
-func _cycle_row(uid: int) -> void:
-	var c: Dictionary = Collection.char_by_uid(uid)
-	if c.is_empty():
-		return
-	Collection.cycle_row(c)
-	_save()
-	_refresh()
-
-
 func _cycle_stance(uid: int) -> void:
 	var c: Dictionary = Collection.char_by_uid(uid)
 	if c.is_empty():
@@ -435,45 +402,105 @@ func _start() -> void:
 		get_tree().change_scene_to_file(FLOOR_SCENE)
 
 
-func _open_roster_picker(slot: int) -> void:
-	_picker = "roster_slot"
-	_picker_arg = slot
-	_refresh()
+# ---------------------------------------------------------------- 출진 배치 칸 (3×3, 2026-11-27)
+# 대기 캐릭터(또는 칸의 캐릭터)를 눌러 고른 뒤 원하는 칸을 누르면 그 자리에 들어감. 세로줄 = 1·2·3열.
+
+const CELL_SIZE: Vector2 = Vector2(68, 32)   # 이름·등급 두 줄이 들어가는 높이 (빈 칸도 같은 높이)
 
 
-func _build_roster_picker(box: VBoxContainer) -> void:
-	box.add_child(UiKit.label(tr("SORTIE_PICK"), 9, UiKit.FOCUS))
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(210, 230))
-	sc.add_child(list)
-	box.add_child(sc)
+func _build_formation(box: VBoxContainer) -> void:
 	var roster: Array = GameState.profile["roster"]
+	var grid: Array = Collection.formation_grid()
+	box.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
+	var cols: HBoxContainer = UiKit.hbox(3)
+	box.add_child(cols)
 	var first: Button = null
-	var clear_b: Button = UiKit.button(tr("SORTIE_CLEAR_SLOT"), _assign_roster.bind(0), Vector2(200, 16))
-	list.add_child(clear_b)
-	first = clear_b
+	for r: int in Collection.GRID_CELLS:
+		var col: VBoxContainer = UiKit.vbox(2)
+		cols.add_child(col)
+		var head: Label = UiKit.label(tr("ROW_ROLE_%d" % (r + 1)), 7, UiKit.DIM)
+		head.custom_minimum_size = Vector2(CELL_SIZE.x, 0)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(head)
+		for k: int in Collection.GRID_CELLS:
+			var uid: int = int(grid[r][k])
+			var text: String = tr("SORTIE_EMPTY")
+			if uid != 0:
+				var c: Dictionary = Collection.char_by_uid(uid)
+				text = "%s%s
+%s Lv%d" % ["★" if not roster.is_empty() and int(roster[0]) == uid else "", Collection.char_name(c["id"]),
+						Grades.label_of(c, false), int(c["level"])]
+			var b: Button = UiKit.button(text, _press_cell.bind(r + 1, k), CELL_SIZE)
+			if uid != 0 and uid == _sel_uid:
+				b.add_theme_color_override("font_color", UiKit.FOCUS)
+			elif uid == 0:
+				b.add_theme_color_override("font_color", UiKit.DIM)
+			col.add_child(b)
+			if first == null:
+				first = b
+	# 고른 캐릭터: 리더로 · 빼기 · 성향
+	var act: HBoxContainer = UiKit.hbox(3)
+	box.add_child(act)
+	var sel: Dictionary = Collection.char_by_uid(_sel_uid) if _sel_uid != 0 else {}
+	if sel.is_empty():
+		act.add_child(UiKit.label(tr("SORTIE_GRID_HINT"), 7, UiKit.DIM))
+	else:
+		act.add_child(UiKit.label(tr("SORTIE_SELECTED") % Collection.char_name(sel["id"]), 7, UiKit.FOCUS))
+		if roster.has(_sel_uid):
+			act.add_child(UiKit.button(tr("SORTIE_LEADER"), _make_leader, Vector2(36, 16)))
+			act.add_child(UiKit.button(tr("SORTIE_REMOVE"), _remove_selected, Vector2(30, 16)))
+			# AI 성향 (기획서 2-7): 눌러서 공격형 → 방어형 → 지원형
+			var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(sel).to_upper()), _cycle_stance.bind(_sel_uid), Vector2(48, 16))
+			sb.tooltip_text = tr("STANCE_HINT")
+			act.add_child(sb)
+	# 대기 캐릭터 (명단에 없는 캐릭터)
+	var bench: VBoxContainer = UiKit.vbox(1)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(210, 52))
+	sc.add_child(bench)
+	box.add_child(sc)
 	for c: Dictionary in _sorted_chars():
 		if roster.has(int(c["uid"])):
 			continue
-		var b: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])],
-				_assign_roster.bind(int(c["uid"])), Vector2(200, 16))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		list.add_child(b)
-	first.grab_focus.call_deferred()
+		var bb: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])],
+				_pick_bench.bind(int(c["uid"])), Vector2(200, 14))
+		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if int(c["uid"]) == _sel_uid:
+			bb.add_theme_color_override("font_color", UiKit.FOCUS)
+		bench.add_child(bb)
 
 
-func _assign_roster(uid: int) -> void:
-	var roster: Array = GameState.profile["roster"]
-	var slot: int = int(_picker_arg)
-	if uid == 0:
-		if slot < roster.size():
-			roster.remove_at(slot)
-	elif slot < roster.size():
-		roster[slot] = uid
-	else:
-		roster.append(uid)
-	_picker = ""
+func _pick_bench(uid: int) -> void:
+	_sel_uid = 0 if _sel_uid == uid else uid
+	_refresh()
+
+
+## 칸 누르기: 고른 캐릭터가 있으면 그 칸에 넣고, 없으면 칸의 캐릭터를 고름 (같은 칸을 다시 누르면 고르기 취소)
+func _press_cell(row: int, cell: int) -> void:
+	var occ: int = int(Collection.formation_grid()[row - 1][cell])
+	if _sel_uid == 0 or _sel_uid == occ:
+		_sel_uid = 0 if _sel_uid == occ else occ
+		_refresh()
+		return
+	var err: String = Collection.place_in_grid(_sel_uid, row, cell)
+	if err != "":
+		_say(tr(err))
+		return
+	_sel_uid = 0
+	AudioBus.sfx("ui_select")
 	_save()   # 출진 명단을 바꾼 뒤 자동 저장
+	_refresh()
+
+
+func _make_leader() -> void:
+	Collection.make_leader(_sel_uid)
+	_save()
+	_refresh()
+
+
+func _remove_selected() -> void:
+	GameState.profile["roster"].erase(_sel_uid)
+	_sel_uid = 0
+	_save()
 	_refresh()
 
 
@@ -574,7 +601,8 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	info.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	info.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(c["level"]), Grades.level_cap(c["grade"])], 8))
 	info.add_child(UiKit.bar(float(c["exp"]) / float(Collection.level_need(int(c["level"]))), 120, Color(0.4, 0.8, 1)))
-	info.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(c["fusion"]) * 100.0), 8, UiKit.DIM))
+	info.add_child(UiKit.label(tr("CHAR_FUSION"), 8, UiKit.DIM))   # 합성치는 숫자 없이 막대로만
+	info.add_child(UiKit.bar(float(c["fusion"]), 120, Grades.color(Grades.from_step(Grades.step(c["grade"]) + 1))))
 	# 패시브 (기획서 1-6): 직업 캐릭터만, 해금 레벨 전엔 잠김 표시
 	if not Collection.is_sub(c["id"]):
 		for row: Dictionary in DataDB.get_table("skills"):
@@ -755,7 +783,7 @@ func _build_fusion() -> void:
 			right.add_child(ol)
 	else:
 		head.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(target["level"]), Grades.level_cap(target["grade"])], 8, UiKit.DIM))
-	right.add_child(UiKit.label(tr("CHAR_FUSION") % roundi(float(target["fusion"]) * 100.0), 8))
+	right.add_child(UiKit.label(tr("CHAR_FUSION"), 8))
 	right.add_child(UiKit.bar(float(target["fusion"]), 200, Grades.color(Grades.from_step(Grades.step(target["grade"]) + 1))))
 	# 경험치팩
 	var packs: HBoxContainer = UiKit.hbox(4)
@@ -788,7 +816,7 @@ func _build_fusion() -> void:
 		elif _fusion_items and int(m.get("owner", 0)) != 0:
 			used = " ⚔"
 		var b: Button = UiKit.button(tr("FUSION_ROW") % [mname + used, Grades.label_of(m, _fusion_items),
-				roundi(float(pv["gain"]) * 100.0), UiKit.num(int(pv["cost"]))], _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
+				UiKit.num(int(pv["cost"]))], _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		mats.add_child(b)
 		any = true
@@ -820,14 +848,14 @@ func _build_mythic(v: VBoxContainer, focus: Button) -> void:
 	var top: HBoxContainer = UiKit.hbox(6)
 	v.add_child(top)
 	top.add_child(UiKit.button(tr("MYTHIC_CLASS") % Collection.char_name(_mythic_class), _cycle_mythic_class, Vector2(150, 16)))
-	top.add_child(UiKit.label(tr("MYTHIC_HELP") % Mythic.craft_cost(), 7, UiKit.DIM))
+	top.add_child(UiKit.label(tr("MYTHIC_HELP"), 7, UiKit.DIM))
 	for set_id: String in Mythic.available_sets():
 		var box: VBoxContainer = UiKit.vbox(2)
 		v.add_child(box)
 		var head: HBoxContainer = UiKit.hbox(6)
 		box.add_child(head)
 		head.add_child(UiKit.label(tr("SET_" + set_id.to_upper()), 10, Grades.color("SSS")))
-		head.add_child(UiKit.label(tr("MYTHIC_SHARDS") % [Mythic.shards(set_id), Mythic.craft_cost()], 8))
+		head.add_child(UiKit.label(tr("MYTHIC_SHARDS") % [Mythic.shards(set_id), Mythic.craft_cost(set_id)], 8))
 		head.add_child(UiKit.label(tr("MYTHIC_SOURCE") % Mythic.set_floor(set_id), 7, UiKit.DIM))
 		box.add_child(UiKit.label(tr("MYTHIC_SET2") % [FloorInfo.elem_text(Mythic.set_element(set_id)),
 				roundi(float(Mythic.cfg()["resist_2set"]) * 100.0)], 8, UiKit.DIM))
@@ -881,7 +909,7 @@ func _do_fusion(material_uid: int) -> void:
 	if r["star_up"]:
 		_say(tr("FUSION_STAR_UP") % Grades.label_of(target, _fusion_items))
 	else:
-		_say(tr("FUSION_GRADE_UP") % Grades.label_of(target, _fusion_items) if r["grade_up"] else tr("FUSION_DONE") % roundi(float(target["fusion"]) * 100.0))
+		_say(tr("FUSION_GRADE_UP") % Grades.label_of(target, _fusion_items) if r["grade_up"] else tr("FUSION_DONE"))
 	_save()   # 합성 직후 자동 저장
 	_refresh()
 

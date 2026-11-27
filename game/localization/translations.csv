@@ -173,6 +173,13 @@ SORTIE_NEED_MEMBER,출진 명단에 한 명 이상 넣어 주세요,Add at least
 SORTIE_PICK,넣을 캐릭터,Choose a character,选择角色
 SORTIE_CLEAR_SLOT,이 칸 비우기,Clear this slot,清空此格
 SORTIE_FULL,출진 명단이 가득 찼어요 (5명),The party is full (5),出征名单已满（5人）
+SORTIE_GRID_HINT,캐릭터를 고른 뒤 칸을 누르세요 · ★ 리더,Pick a character then a slot · ★ leader,先选角色再点格子 · ★ 队长
+SORTIE_SELECTED,고름: %s,Selected: %s,已选：%s
+SORTIE_LEADER,리더로,Leader,设为队长
+SORTIE_REMOVE,빼기,Remove,移出
+ROW_ROLE_1,1열 근접,R1 Melee,1排 近战
+ROW_ROLE_2,2열 보조,R2 Support,2排 辅助
+ROW_ROLE_3,3열 후방,R3 Ranged,3排 后方
 FLOORTYPE_INTRO,도입 · 튜토리얼,Introduction · Tutorial,序章 · 教程
 FLOORTYPE_NORMAL,일반 전투,Battle,普通战斗
 FLOORTYPE_EVENT,이벤트,Event,事件
@@ -191,7 +198,7 @@ PICK_GOLD,금화 우선,Gold first,金币优先
 CHARS_COUNT,보유 %d / %d,Owned %d / %d,持有 %d / %d
 CHAR_SUB_TAG,(하위 캐릭터),(Support),（辅助角色）
 CHAR_LEVEL,Lv %d / %d,Lv %d / %d,Lv %d / %d
-CHAR_FUSION,합성치 %d%%,Fusion %d%%,合成值 %d%%
+CHAR_FUSION,합성 진행,Fusion progress,合成进度
 CHAR_STATS,HP %d  MP %d  물리 %d  마법 %d  방어 %d  치명 %.1f%%,HP %d  MP %d  ATK %d  MAG %d  DEF %d  CRIT %.1f%%,HP %d  MP %d  物攻 %d  魔攻 %d  防御 %d  暴击 %.1f%%
 SLOT_WEAPON,무기,Weapon,武器
 SLOT_ARMOR,방어구,Armor,防具
@@ -207,15 +214,15 @@ EQUIP_PICK,%s 고르기,Choose %s,选择%s
 EQUIP_REMOVE,빼기,Unequip,卸下
 FUSION_CHARS,캐릭터,Characters,角色
 FUSION_ITEMS,장비,Equipment,装备
-FUSION_HELP,"합성치 100%면 등급 상승 · 같은 대상일수록, 등급이 가까울수록 많이 올라요",Rank up at 100% · Same target and closer grade give more,合成值满100%升阶 · 同对象、等级越接近提升越多
+FUSION_HELP,"막대가 다 차면 등급 상승 · 같은 대상일수록, 등급이 가까울수록 많이 차요",Rank up when the bar fills · Same target and closer grade fill more,进度条满后升阶 · 同对象、等级越接近填充越多
 FUSION_PICK_TARGET,왼쪽에서 올릴 대상을 고르세요,Choose a target on the left,请在左侧选择要强化的对象
 ITEM_ENH,강화 +%d / +%d,Enhance +%d / +%d,强化 +%d / +%d
 FUSION_MATERIALS,재료 (누르면 합성),Materials (select to fuse),材料（选择即合成）
-FUSION_ROW,%s  %s  →  +%d%%  · 금화 %s,%s  %s  →  +%d%%  · %s Gold,%s  %s  →  +%d%%  · 金币 %s
+FUSION_ROW,%s  %s  · 금화 %s,%s  %s  · %s Gold,%s  %s  · 金币 %s
 FUSION_NONE,쓸 수 있는 재료가 없어요,No usable materials,没有可用的材料
 FUSION_MAX,최고 등급이라 더 올릴 수 없어요,Already at the highest grade,已是最高等级
 FUSION_GRADE_UP,등급 상승! → %s,Grade up! → %s,等级提升！→ %s
-FUSION_DONE,합성치 %d%%,Fusion %d%%,合成值 %d%%
+FUSION_DONE,합성했어요 · 막대가 다 차면 등급이 올라요,Fused · the grade rises when the bar fills,已合成 · 进度条满后等级提升
 FUSION_SAME,같은 것끼리는 합성할 수 없어요,Can't fuse an item with itself,无法与自身合成
 FUSION_NOT_ALLOWED,직업 캐릭터는 하위 캐릭터의 재료로 쓸 수 없어요,Main characters can't be used to fuse support characters,职业角色不能作为辅助角色的材料
 FUSION_SLOT,같은 칸 장비끼리만 합성할 수 있어요,Only gear of the same slot can be fused,只能合成同一部位的装备
@@ -508,7 +515,7 @@ FUSION_MYTHIC,신화 세트,Mythic Sets,神话套装
 FUSION_MAX_STARS,각성이 최대(★5)라 더 올릴 수 없어요,Already at max awakening (★5),觉醒已达上限（★5）
 FUSION_STAR_UP,각성! → %s,Awakened! → %s,觉醒！→ %s
 MYTHIC_CLASS,직업: %s ▶,Class: %s ▶,职业：%s ▶
-MYTHIC_HELP,드래곤을 다시 잡으면 조각이 나와요 · 조각 %d개로 1부위,Re-defeat dragons for shards · %d shards per piece,再次击败巨龙获得碎片 · %d个碎片制作1件
+MYTHIC_HELP,드래곤을 다시 잡으면 조각이 나와요 · 조각을 모아 1부위,Re-defeat dragons for shards · collect shards to craft a piece,再次击败巨龙获得碎片 · 集齐碎片制作1件
 MYTHIC_SHARDS,조각 %d/%d,Shards %d/%d,碎片 %d/%d
 MYTHIC_SOURCE,(%d층 드래곤 재도전),(Floor %d dragon rematch),（第%d层巨龙再战）
 MYTHIC_SET2,2세트: %s 저항 +%d%%,2-piece: %s resistance +%d%%,2件：%s抗性 +%d%%

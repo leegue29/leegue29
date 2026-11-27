@@ -37,9 +37,14 @@
       "ring": {"id": "ult_start", "value": 30}
     }
   },
+  "fusion_rate": {
+    "_설명": "합성 재료 1개가 채우는 합성치 (대상의 지금 등급별, 2026-11-27 사용자 요청: C 10% · B 7% · A 5% · S 3% · SS 2% · SSS 1%). SSS는 각성 별(★)을 올릴 때. 여기에 재료 관계 배율·낮은 등급 재료 0.5^등급차를 곱함. 합성치는 화면에 숫자로 안 보이고 막대로만",
+    "C": 0.10, "B": 0.07, "A": 0.05, "S": 0.03, "SS": 0.02, "SSS": 0.01
+  },
   "mythic": {
     "_설명": "신화 세트 (기획서 6-2). 드래곤 재도전에서 조각(개수는 data/difficulty_combat.csv mythic_set_pieces), shard_cost개로 자기 직업용 1부위(craft_grade). 2세트 = 그 드래곤 속성 저항 resist_2set, 3세트 = on_hit (공격이 맞으면 chance 확률로 상태이상 stacks, 단 대상이 이미 stack_cap 이상이면 안 쌓고, 한 캐릭터가 cooldown초에 한 번만). 7-17 측정: 상한·간격이 없으면 독 5중첩이 계속 유지돼 보스전이 절반으로 짧아짐 → 독은 1중첩까지, 빙결은 얼어붙기(10) 전 6까지. 60층 이후 세트의 3세트 효과는 그 섹터를 만들 때 넣음. chance는 임시값",
-    "shard_cost": 30,
+    "_shard_cost": "1부위 만드는 데 드는 조각 = base + (세트 층 - base_floor) × per_floor, min~max로 자름 (2026-11-27 사용자 요청: 20층 10개 · 60층 20개 · 최소 10 · 최대 30)",
+    "shard_cost": {"base_floor": 20, "base": 10, "per_floor": 0.25, "min": 10, "max": 30},
     "craft_grade": "SSS",
     "resist_2set": 0.3,
     "sets": {

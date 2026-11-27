@@ -298,12 +298,13 @@ func _fuse_all(is_char: bool) -> bool:
 				var pv: Dictionary = Fusion.preview(t, m, is_char)
 				if not pv["ok"] or int(pv["cost"]) > int(p["gold"]):
 					continue
-				var v: float = float(pv["gain"]) * bonus - float(Grades.rank(m)) * 0.01   # 같으면 낮은 등급 재료부터
+				# 재료 효율 = 채우는 양 ÷ 대상 등급 비율 (1 = 같은 등급·같은 캐릭터). 같으면 낮은 등급 재료부터
+				var v: float = float(pv["gain"]) / Fusion.grade_rate(t) * bonus - float(Grades.rank(m)) * 0.01
 				if v > best_v:
 					best_v = v
 					best_t = t
 					best_m = m
-		if best_t.is_empty() or best_v < 0.12:
+		if best_t.is_empty() or best_v < 0.24:
 			break
 		if not Fusion.apply(best_t, best_m, is_char)["ok"]:
 			break

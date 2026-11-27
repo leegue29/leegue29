@@ -43,6 +43,48 @@ func _data() -> void:
 	for k: int in [1, 2, 3]:
 		_ok(tr("ROW_%d" % k) != "ROW_%d" % k, "번역 ROW_%d = %s" % [k, tr("ROW_%d" % k)])
 	_ok(tr("ROW_HINT") != "ROW_HINT", "번역 ROW_HINT")
+	_grid()
+
+
+## 출진 배치 3×3 칸 (세로줄 = 1·2·3열)
+func _grid() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var p: Dictionary = GameState.profile
+	var lead: int = int(p["roster"][0])
+	var g: Array = Collection.formation_grid()
+	_ok(int(g[0][0]) == lead, "처음 파이터는 1열 첫 칸")
+	var start_n: int = p["roster"].size()   # 새 저장은 주 캐릭터 + 하위 캐릭터 1명
+	var mage: Dictionary = Collection.add_char("mage", "C")
+	var elf: Dictionary = Collection.add_char("elf", "C")
+	_ok(Collection.place_in_grid(int(mage["uid"]), 3, 1) == "" and p["roster"].size() == start_n + 1 and int(Collection.formation_grid()[2][1]) == int(mage["uid"]),
+			"대기 캐릭터를 3열 가운데 칸에 넣음")
+	_ok(Collection.member_build(mage)["row"] == 3, "넣은 칸의 세로줄이 출진 줄 (3열)")
+	# 명단 캐릭터를 다른 칸으로: 그 칸 캐릭터와 자리 바꿈
+	Collection.place_in_grid(int(elf["uid"]), 2, 0)
+	Collection.place_in_grid(int(mage["uid"]), 2, 0)
+	g = Collection.formation_grid()
+	_ok(int(g[1][0]) == int(mage["uid"]) and int(g[2][1]) == int(elf["uid"]) and Collection.row_of(elf) == 3, "칸끼리 자리 바꾸기")
+	# 빈 칸이 아닌 곳에 대기 캐릭터를 넣으면 바꿔 넣음 (리더 자리면 새 캐릭터가 리더)
+	var thief: Dictionary = Collection.add_char("thief", "C")
+	Collection.place_in_grid(int(thief["uid"]), 1, 0)
+	_ok(int(p["roster"][0]) == int(thief["uid"]) and not p["roster"].has(lead), "리더 칸에 바꿔 넣으면 새 캐릭터가 리더")
+	Collection.make_leader(int(mage["uid"]))
+	_ok(int(p["roster"][0]) == int(mage["uid"]), "리더로 지정")
+	# 5명이 차면 빈 칸에도 못 넣음
+	for id: String in ["paladin", "dwarf"]:
+		var c: Dictionary = Collection.add_char(id, "C")
+		Collection.place_in_grid(int(c["uid"]), 1, 2 if id == "paladin" else 1)
+	var extra: Dictionary = Collection.add_char("fighter", "C")
+	_ok(p["roster"].size() == 5 and Collection.place_in_grid(int(extra["uid"]), 3, 2) == "SORTIE_FULL", "5명이면 빈 칸에 더 못 넣음")
+	# 칸 정보가 없는 예전 명단도 자기 줄의 빈 칸으로
+	for uid: Variant in p["roster"]:
+		Collection.char_by_uid(int(uid)).erase("cell")
+	g = Collection.formation_grid()
+	var count: int = 0
+	for r: Array in g:
+		for u: Variant in r:
+			count += 1 if int(u) != 0 else 0
+	_ok(count == 5, "칸 정보 없는 예전 명단 5명도 모두 칸에 놓임")
 
 
 func _member(id: String, row: int, level: int = 30) -> Player:

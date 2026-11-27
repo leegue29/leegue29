@@ -293,6 +293,80 @@ static func row_of(c: Dictionary) -> int:
 	return int(c.get("row", row_default(String(c["id"]))))
 
 
+## 출진 배치 칸 (2026-11-27): 3×3, 세로줄 = 1·2·3열, 줄마다 칸 3개 (char.row, char.cell). 출진은 그대로 최대 5명.
+const GRID_CELLS: int = 3
+
+
+## grid[줄-1][칸] = 캐릭터 uid (빈 칸 0). 칸이 없거나 겹친 캐릭터(예전 저장·프리셋)는 자기 줄의 빈 칸, 없으면 다른 줄로 옮겨 char.row·cell을 맞춤
+static func formation_grid() -> Array:
+	var grid: Array = []
+	for r: int in GRID_CELLS:
+		grid.append([0, 0, 0])
+	var later: Array = []
+	for uid: Variant in GameState.profile["roster"]:
+		var c: Dictionary = char_by_uid(int(uid))
+		if c.is_empty():
+			continue
+		var r: int = clampi(row_of(c), 1, GRID_CELLS) - 1
+		var k: int = int(c.get("cell", -1))
+		if k >= 0 and k < GRID_CELLS and int(grid[r][k]) == 0:
+			grid[r][k] = int(uid)
+		else:
+			later.append(c)
+	for c: Dictionary in later:
+		var rows: Array = [clampi(row_of(c), 1, GRID_CELLS) - 1]
+		for r: int in GRID_CELLS:
+			if not rows.has(r):
+				rows.append(r)
+		var done: bool = false
+		for r: int in rows:
+			for k: int in GRID_CELLS:
+				if int(grid[r][k]) == 0:
+					grid[r][k] = int(c["uid"])
+					c["row"] = r + 1
+					c["cell"] = k
+					done = true
+					break
+			if done:
+				break
+	return grid
+
+
+## 캐릭터를 칸(줄 row 1~3, 칸 cell 0~2)에 놓음. 명단에 있던 캐릭터면 옮기고(그 칸 캐릭터와 자리 바꿈),
+## 없던 캐릭터면 그 칸 캐릭터와 바꿔 넣거나 빈 칸이면 추가. 돌려줌: "" 또는 못 넣은 이유 번역 키
+static func place_in_grid(uid: int, row: int, cell: int) -> String:
+	var roster: Array = GameState.profile["roster"]
+	var c: Dictionary = char_by_uid(uid)
+	if c.is_empty():
+		return "SORTIE_PICK"
+	var grid: Array = formation_grid()
+	var occ: int = int(grid[row - 1][cell])
+	if occ == uid:
+		return ""
+	if roster.has(uid):
+		if occ != 0:
+			var o: Dictionary = char_by_uid(occ)
+			o["row"] = row_of(c)
+			o["cell"] = int(c.get("cell", 0))
+	elif occ != 0:
+		roster[roster.find(occ)] = uid   # 리더 자리였으면 새 캐릭터가 리더
+	elif roster.size() >= int(tuning()["party"]["max_members"]):
+		return "SORTIE_FULL"
+	else:
+		roster.append(uid)
+	c["row"] = row
+	c["cell"] = cell
+	return ""
+
+
+## 명단 맨 앞 = 리더
+static func make_leader(uid: int) -> void:
+	var roster: Array = GameState.profile["roster"]
+	if roster.has(uid):
+		roster.erase(uid)
+		roster.insert(0, uid)
+
+
 ## 다음 줄로 (1 → 2 → 3 → 1)
 static func cycle_row(c: Dictionary) -> int:
 	var count: int = (tuning()["formation"]["rows"] as Dictionary).size()

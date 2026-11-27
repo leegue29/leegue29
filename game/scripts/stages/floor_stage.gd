@@ -9,7 +9,7 @@ extends Node2D
 
 enum Phase { FIGHT, WAVE_BREAK, GO, CLEAR, OVER }
 
-const VIEW_W: float = 640.0 - Hud.PANEL_W   # 싸움 화면 너비 (오른쪽 128px은 상태 화면, 2026-11-27)
+const VIEW_W: float = 640.0 - Hud.PANEL_W   # 싸움 화면 너비 (왼쪽 128px은 상태 화면, 2026-11-27)
 const EDGE: float = 12.0
 const MAX_MONSTERS: int = 7          # 기획서 9-4 (보스 1은 따로)
 const MAX_DAMAGE_NUMBERS: int = 30
@@ -310,7 +310,7 @@ func _next_gimmick_delay() -> float:
 
 func _update_gimmick(delta: float) -> void:
 	if _weather != null and leader != null and _camera != null:
-		_weather.center = leader.position - Vector2(_camera.position.x - VIEW_W / 2.0, 0.0) + Vector2(0, -24.0 - leader.z)
+		_weather.center = leader.position - Vector2(_camera.position.x - VIEW_W / 2.0 - Hud.FIELD_X, 0.0) + Vector2(0, -24.0 - leader.z)   # 화면 좌표 (싸움 화면은 상태 화면 오른쪽)
 	if _wind_left > 0.0:
 		_wind_left -= delta
 		for p: Player in allies():
@@ -1447,8 +1447,8 @@ func _update_camera(delta: float) -> void:
 		p.move_bounds = bounds
 	if boss != null and boss.state != Monster.State.INACTIVE:
 		boss.position.x = clampf(boss.position.x, cam_x - VIEW_W / 2.0 + 40.0, cam_x + VIEW_W / 2.0 - 40.0)
-	# 카메라 위치 = 싸움 화면 가운데. 화면 가운데보다 상태 화면 절반만큼 오른쪽을 비추면 싸움 화면이 왼쪽 512px에 옴
-	var base: Vector2 = Vector2(Hud.PANEL_W / 2.0, 0.0)
+	# 카메라 위치 = 싸움 화면 가운데. 상태 화면 절반만큼 왼쪽을 비추면 싸움 화면이 오른쪽 512px에 옴 (상태 화면은 왼쪽)
+	var base: Vector2 = Vector2(-Hud.PANEL_W / 2.0, 0.0)
 	if _shake > 0.0:
 		var amp: float = _shake if GameSettings.get_bool("screen_shake") else 0.0   # 접근성: 화면 흔들림 끄기
 		_camera.offset = base + Vector2(randf_range(-amp, amp), randf_range(-amp, amp)).round()

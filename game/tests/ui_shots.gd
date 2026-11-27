@@ -35,7 +35,7 @@ func _ready() -> void:
 		func() -> void: _sample_profile(),
 		func() -> void: _show("res://scenes/ui/lobby.tscn"),
 		func() -> void: _shot("03_sortie"),
-		func() -> void: _node.call("_open_roster_picker", 2),
+		func() -> void: _node.call("_press_cell", 1, 0),
 		func() -> void: _shot("04_roster_pick"),
 		func() -> void: (func() -> void:
 			_node.set("_picker", "")

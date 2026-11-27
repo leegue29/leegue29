@@ -1,7 +1,8 @@
 class_name Fusion
 extends RefCounted
 ## 합성 (기획서 2-3, 2-4, 2-6).
-## 합성치 증가 = 100% × 0.5^(등급 차이) × 대상 관계 배율. 100%가 되면 다음 등급 (넘친 만큼은 버려짐).
+## 합성치 증가 = 대상 등급별 비율(tuning fusion_rate: C 10% … SSS 1%) × 0.5^(등급 차이) × 대상 관계 배율.
+## 100%가 되면 다음 등급 (넘친 만큼은 버려짐). 합성치는 화면에 숫자로 안 보이고 막대로만 (2026-11-27).
 ## 관계 배율: 캐릭터는 data/sub_character_fusion.csv, 장비는 같은 종류 1 / 같은 칸 다른 종류 0.5.
 ## 비용: 대상의 지금 등급의 합성 1회 금화 (하위 캐릭터를 재료로 쓰면 절반).
 ## SSS·신화 다음은 각성 ★1~★5 (기획서 8-4, 어려움만): 별도 한 단계로 쳐서 같은 계산, 100%가 되면 별 +1.
@@ -35,6 +36,11 @@ static func cap_reason(target: Dictionary) -> String:
 	return "FUSION_MAX_STARS" if int(target.get("stars", 0)) >= Grades.max_stars() else ""
 
 
+## 재료 1개가 채우는 기본 비율: 대상의 지금 등급 (SSS면 각성 별 올리기)
+static func grade_rate(target: Dictionary) -> float:
+	return float(DataDB.get_tuning()["fusion_rate"].get(String(target["grade"]), 0.01))
+
+
 ## 미리 보기: {ok, gain(0~1), cost, reason}
 static func preview(target: Dictionary, material: Dictionary, is_char: bool) -> Dictionary:
 	if int(target["uid"]) == int(material["uid"]):
@@ -57,7 +63,7 @@ static func preview(target: Dictionary, material: Dictionary, is_char: bool) -> 
 		relation_mult = 1.0 if same else 0.5
 	# 대상보다 높은 등급 재료는 같은 등급으로 계산 (각성 별도 한 단계)
 	var diff: int = maxi(0, Grades.rank(target) - Grades.rank(material))
-	var gain: float = pow(0.5, diff) * relation_mult
+	var gain: float = grade_rate(target) * pow(0.5, diff) * relation_mult
 	var cost: int = Grades.awaken_cost(int(target.get("stars", 0))) if awaken else Grades.fusion_cost(target["grade"])
 	if half_cost:
 		cost = cost / 2

@@ -50,7 +50,8 @@ func _awakening() -> void:
 	var c: Dictionary = Collection.add_char("fighter", "SS")
 	var other: Dictionary = Collection.add_char("elf", "SSS")
 	pv = Fusion.preview(a, b, true)
-	_ok(pv["ok"] and is_equal_approx(pv["gain"], 1.0) and int(pv["cost"]) == Grades.awaken_cost(0), "어려움: SSS + 같은 캐릭터 SSS → 100%%, 금화 %d" % int(pv["cost"]))
+	_ok(pv["ok"] and is_equal_approx(pv["gain"], 0.01) and int(pv["cost"]) == Grades.awaken_cost(0), "어려움: SSS + 같은 캐릭터 SSS → 1%%, 금화 %d" % int(pv["cost"]))
+	a["fusion"] = 0.99   # 막대가 거의 찬 상태에서 마지막 1개
 	var before: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", "fighter"), Collection.member_build(a))
 	var gold0: int = int(GameState.profile["gold"])
 	var r: Dictionary = Fusion.apply(a, b, true)
@@ -62,9 +63,9 @@ func _awakening() -> void:
 	_ok(Grades.label_of(a, false).ends_with("★1"), "등급 표시에 별: %s" % Grades.label_of(a, false))
 	# 합성치 계산: 한 단계 낮을 때마다 절반 (★1 기준 SSS = 1단계 낮음, SS = 2단계)
 	var s2: Dictionary = Collection.add_char("fighter", "SSS")
-	_ok(is_equal_approx(Fusion.preview(a, s2, true)["gain"], 0.5), "★1 + SSS(한 단계 낮음) = 50%")
-	_ok(is_equal_approx(Fusion.preview(a, c, true)["gain"], 0.25), "★1 + SS(두 단계 낮음) = 25%")
-	_ok(Fusion.preview(a, other, true)["gain"] < 0.5, "다른 캐릭터 재료는 더 적게 (%.0f%%)" % (Fusion.preview(a, other, true)["gain"] * 100.0))
+	_ok(is_equal_approx(Fusion.preview(a, s2, true)["gain"], 0.005), "★1 + SSS(한 단계 낮음) = 1% × 0.5")
+	_ok(is_equal_approx(Fusion.preview(a, c, true)["gain"], 0.0025), "★1 + SS(두 단계 낮음) = 1% × 0.25")
+	_ok(Fusion.preview(a, other, true)["gain"] < 0.005, "다른 캐릭터 재료는 더 적게 (%.2f%%)" % (Fusion.preview(a, other, true)["gain"] * 100.0))
 	_ok(int(Fusion.preview(a, s2, true)["cost"]) == Grades.awaken_cost(1), "★1 → ★2 비용 %d" % Grades.awaken_cost(1))
 	a["stars"] = Grades.max_stars()
 	pv = Fusion.preview(a, s2, true)
@@ -73,6 +74,7 @@ func _awakening() -> void:
 	var w1: Dictionary = Collection.add_item("longsword", "SSS")
 	var w2: Dictionary = Collection.add_item("longsword", "SSS")
 	var v0: float = Collection.item_value(40.0, "SSS", 0, 0)
+	w1["fusion"] = 0.99
 	r = Fusion.apply(w1, w2, false)
 	_ok(r["star_up"] and int(w1["stars"]) == 1 and Collection.item_value(40.0, "SSS", 0, 1) > v0, "장비 SSS + SSS → 신화★1, 공격력 상승")
 
@@ -105,8 +107,12 @@ func _shards() -> void:
 
 func _craft() -> void:
 	_new(GameState.Difficulty.NORMAL)
-	Mythic.add_shards("jade", Mythic.craft_cost() - 1)
-	_ok(Mythic.craft_block("jade") == "MYTHIC_NO_SHARDS" and Mythic.craft("jade", "fighter", "weapon").is_empty(), "조각 29개면 못 만듦")
+	var costs: Array = []
+	for sid: String in ["jade", "silver", "crimson", "abyss", "obsidian", "dawn"]:
+		costs.append(Mythic.craft_cost(sid))
+	_ok(costs == [10, 15, 20, 25, 30, 30], "만드는 데 드는 조각: 20층 10 · 60층 20 · 최대 30 %s" % str(costs))
+	Mythic.add_shards("jade", Mythic.craft_cost("jade") - 1)
+	_ok(Mythic.craft_block("jade") == "MYTHIC_NO_SHARDS" and Mythic.craft("jade", "fighter", "weapon").is_empty(), "조각 하나 모자라면 못 만듦")
 	Mythic.add_shards("jade", 1)
 	var w: Dictionary = Mythic.craft("jade", "fighter", "weapon")
 	var t: Dictionary = DataDB.get_tuning()
@@ -188,7 +194,7 @@ func _player(gear: Dictionary) -> Player:
 
 func _lobby() -> void:
 	_new(GameState.Difficulty.NORMAL)
-	Mythic.add_shards("silver", 30)
+	Mythic.add_shards("silver", Mythic.craft_cost("silver"))   # 딱 한 부위 만큼
 	var lobby: Control = (load("res://scenes/ui/lobby.tscn") as PackedScene).instantiate() as Control
 	add_child(lobby)
 	await get_tree().process_frame
@@ -196,7 +202,7 @@ func _lobby() -> void:
 	await get_tree().process_frame
 	lobby.call("_fusion_mythic_mode")
 	await get_tree().process_frame
-	_ok(_has_text(lobby, tr("SET_JADE")) and _has_text(lobby, tr("MYTHIC_SHARDS") % [30, 30]), "로비 합성 탭에 신화 세트 화면")
+	_ok(_has_text(lobby, tr("SET_JADE")) and _has_text(lobby, tr("MYTHIC_SHARDS") % [Mythic.craft_cost("silver"), Mythic.craft_cost("silver")]), "로비 합성 탭에 신화 세트 화면")
 	lobby.call("_cycle_mythic_class")
 	await get_tree().process_frame
 	var cls: String = String(lobby.get("_mythic_class"))
@@ -230,12 +236,12 @@ func _save_roundtrip() -> void:
 	_new(GameState.Difficulty.HARD)
 	var c: Dictionary = Collection.add_char("mage", "SSS")
 	c["stars"] = 3
-	Mythic.add_shards("jade", 12)
+	Mythic.add_shards("jade", 2)
 	var it: Dictionary = Mythic.craft("jade", "mage", "ring")
-	Mythic.add_shards("jade", 30)
+	Mythic.add_shards("jade", Mythic.craft_cost("jade"))
 	it = Mythic.craft("jade", "mage", "ring")
 	SaveManager.save_current()
 	GameState.load_profile(SaveManager.load_slot(int(GameState.difficulty)))
 	var c2: Dictionary = Collection.char_by_uid(int(c["uid"]))
 	var it2: Dictionary = Collection.item_by_uid(int(it["uid"]))
-	_ok(int(c2.get("stars", 0)) == 3 and it2.get("set", "") == "jade" and Mythic.shards("jade") == 12, "저장·불러오기 뒤에도 별·세트·조각 유지")
+	_ok(int(c2.get("stars", 0)) == 3 and it2.get("set", "") == "jade" and Mythic.shards("jade") == 2, "저장·불러오기 뒤에도 별·세트·조각 유지")

@@ -2,7 +2,7 @@ class_name Mythic
 extends RefCounted
 ## 신화 세트 (기획서 6-2, 8-2).
 ## 드래곤을 다시 잡으면 그 드래곤 세트 조각이 나옴 (개수는 난이도별, data/difficulty_combat.csv mythic_set_pieces).
-## 조각 shard_cost개로 자기 직업용 1부위(무기·방어구·반지)를 만듦. 만든 장비는 신화(SSS) 등급 + set 표시.
+## 조각 craft_cost(세트)개로 자기 직업용 1부위(무기·방어구·반지)를 만듦. 만든 장비는 신화(SSS) 등급 + set 표시.
 ## 같은 세트를 2부위 끼면 그 드래곤 속성 저항, 3부위면 세트 고유 효과 (tuning mythic.sets[*].on_hit).
 
 const SLOTS: Array[String] = ["weapon", "armor", "ring"]
@@ -83,8 +83,11 @@ static func roll_shards(floor_num: int) -> Dictionary:
 
 # ---------------------------------------------------------------- 만들기
 
-static func craft_cost() -> int:
-	return int(cfg()["shard_cost"])
+## 1부위 만드는 데 드는 조각 수: 층이 높은 세트일수록 많음 (tuning mythic.shard_cost, 20층 10 · 60층 20 · 100층부터 30)
+static func craft_cost(set_id: String) -> int:
+	var c: Dictionary = cfg()["shard_cost"]
+	var n: float = float(c["base"]) + float(set_floor(set_id) - int(c["base_floor"])) * float(c["per_floor"])
+	return clampi(roundi(n), int(c["min"]), int(c["max"]))
 
 
 ## 이 직업·칸의 장비 종류 (무기·방어구는 직업 전용, 반지는 공용)
@@ -100,7 +103,7 @@ static func kind_for(class_id: String, slot: String) -> String:
 
 ## 만들 수 있는지: "" = 가능, 아니면 이유 번역 키
 static func craft_block(set_id: String) -> String:
-	if shards(set_id) < craft_cost():
+	if shards(set_id) < craft_cost(set_id):
 		return "MYTHIC_NO_SHARDS"
 	if Collection.inventory_full():
 		return "MYTHIC_BAG_FULL"
@@ -114,7 +117,7 @@ static func craft(set_id: String, class_id: String, slot: String) -> Dictionary:
 	var kind: String = kind_for(class_id, slot)
 	if kind == "":
 		return {}
-	add_shards(set_id, -craft_cost())
+	add_shards(set_id, -craft_cost(set_id))
 	var element: String = String(cfg()["sets"][set_id].get("ring_element", "")) if slot == "ring" else ""
 	return Collection.add_item(kind, String(cfg()["craft_grade"]), element, set_id)
 

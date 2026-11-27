@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## 화면 고정 UI. 글은 모두 번역 키로 씀 (localization/translations.csv).
-## 화면 오른쪽 PANEL_W(128px, 640의 1/5)는 상태 화면으로 떼어 냄 (2026-11-27 요청 ⑤). 싸움 화면은 왼쪽 512px.
+## 화면 왼쪽 PANEL_W(128px, 640의 1/5)는 상태 화면으로 떼어 냄 (2026-11-27 요청 ⑤, 같은 날 오른쪽→왼쪽). 싸움 화면은 오른쪽 512px.
 ## - 상태 화면 위: 층·구역/웨이브·빠름/자동·교체 대기
 ## - 상태 화면 가운데: 조작 중인 캐릭터 상태 (얼굴·이름·줄/성향, HP·MP·필살기·가드, 스킬 칸 5개, 포션·상태 이상, 공격·방어 수치)
 ## - 상태 화면 아래: 파티 5명 (얼굴·이름·줄·HP·MP, 조작 중이면 금색 테두리)
@@ -9,6 +9,7 @@ extends CanvasLayer
 
 const PANEL_W: float = 128.0          # 상태 화면 너비 (FloorStage.VIEW_W = 640 - PANEL_W)
 const FIELD_W: float = 640.0 - PANEL_W
+const FIELD_X: float = PANEL_W       # 싸움 화면이 시작하는 화면 x
 const PAD: float = 5.0                # 상태 화면 안쪽 여백
 const INNER_W: float = PANEL_W - PAD * 2.0
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
@@ -91,45 +92,45 @@ func _ready() -> void:
 	GameState.input_device_changed.connect(_on_device_changed)
 
 
-## 상태 화면은 늘 화면 오른쪽 끝·위아래 끝까지 (16:10이면 아래로, 21:9면 오른쪽으로 늘어난 화면에 맞춤)
+## 상태 화면은 늘 화면 왼쪽 끝·위아래 끝까지 (16:10이면 아래로 늘어난 화면에 맞춤)
 func _fit_panel() -> void:
 	var vis: Vector2 = get_viewport().get_visible_rect().size
-	_panel.position = Vector2(maxf(vis.x, 640.0) - PANEL_W, 0.0)
+	_panel.position = Vector2.ZERO
 	_panel.size = Vector2(PANEL_W, maxf(vis.y, 360.0))
 	(_panel.get_child(0) as ColorRect).size = _panel.size
 	(_panel.get_child(1) as ColorRect).size.y = _panel.size.y
 
 
-## 싸움 화면(왼쪽 512px) 위에 겹치는 글: 가운데 정렬은 싸움 화면 가운데 기준
+## 싸움 화면(오른쪽 512px) 위에 겹치는 글: 가운데 정렬은 싸움 화면 가운데 기준
 func _build_field() -> void:
-	_go_label = _label(Vector2(FIELD_W - 100.0, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
+	_go_label = _label(Vector2(FIELD_X + FIELD_W - 100.0, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label.text = tr("UI_GO")
 	_go_label.visible = false
-	_center_label = _label(Vector2(0, 140), 24, HORIZONTAL_ALIGNMENT_CENTER)
+	_center_label = _label(Vector2(FIELD_X, 140), 24, HORIZONTAL_ALIGNMENT_CENTER)
 	_center_label.size.x = FIELD_W
-	_sub_label = _label(Vector2(0, 176), 10, HORIZONTAL_ALIGNMENT_CENTER)
+	_sub_label = _label(Vector2(FIELD_X, 176), 10, HORIZONTAL_ALIGNMENT_CENTER)
 	_sub_label.size.x = FIELD_W
-	_skill_label = _label(Vector2(0, 92), 16, HORIZONTAL_ALIGNMENT_CENTER)   # 20px (스킬을 쓴 게 잘 보이게)
+	_skill_label = _label(Vector2(FIELD_X, 92), 16, HORIZONTAL_ALIGNMENT_CENTER)   # 20px (스킬을 쓴 게 잘 보이게)
 	_skill_label.label_settings.outline_size = 4
 	_skill_label.size.x = FIELD_W
-	var mid: float = FIELD_W / 2.0
+	var mid: float = FIELD_X + FIELD_W / 2.0
 	_boss_name = _label(Vector2(mid - 150.0, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_name.size.x = 300
 	_boss_hp = _bar(Vector2(mid - 140.0, 18), 280, 6, Color(0.8, 0.15, 0.25))
 	_boss_groggy = _bar(Vector2(mid - 140.0, 27), 280, 2, Color(1.0, 0.9, 0.4))
 	_boss_phase = _label(Vector2(mid + 144.0, 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	set_boss(null, "")
-	_banner = _label(Vector2(0, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
+	_banner = _label(Vector2(FIELD_X, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.size.x = FIELD_W
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = _label(Vector2(0, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint = _label(Vector2(FIELD_X, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.size.x = FIELD_W
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_panel() -> void:
 	_rect(Vector2.ZERO, Vector2(PANEL_W, 360), PANEL_BG)        # 바탕 (child 0)
-	_rect(Vector2.ZERO, Vector2(1, 360), GOLD)                  # 왼쪽 경계선 (child 1)
+	_rect(Vector2(PANEL_W - 1.0, 0), Vector2(1, 360), GOLD)    # 싸움 화면과의 경계선 (child 1)
 	# 정보
 	_floor_label = _label(Vector2(PAD, Y_INFO), 9, HORIZONTAL_ALIGNMENT_LEFT)
 	_wave_label = _label(Vector2(PAD, Y_INFO + 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
