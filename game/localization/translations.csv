@@ -419,6 +419,10 @@ STANCE_ATTACK,공격형,Aggressive,进攻型
 STANCE_DEFEND,방어형,Defensive,防守型
 STANCE_SUPPORT,지원형,Support,支援型
 STANCE_HINT,성향: 눌러서 공격형 → 방어형 → 지원형,Stance: press to cycle Aggressive → Defensive → Support,性格：按下切换 进攻型 → 防守型 → 支援型
+ROW_1,1열,R1,1排
+ROW_2,2열,R2,2排
+ROW_3,3열,R3,3排
+ROW_HINT,줄: 눌러서 1열(근접 공격) → 2열(보조·회복) → 3열(후방 원거리),Row: press to cycle R1 (melee) → R2 (support) → R3 (ranged rear),队列：按下切换 1排（近战）→ 2排（辅助）→ 3排（后方远程）
 BREAK_POTION,상자에서 포션을 찾았다! (+1),Found a potion in the crate! (+1),在箱子里找到了药水！（+1）
 BREAK_HEAL,상자 속 약초로 회복했다,Healed with herbs from the crate,用箱子里的草药恢复了
 SORTIE_VIEW_ROSTER,출진 명단,Party,出征名单

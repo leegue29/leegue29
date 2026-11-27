@@ -737,6 +737,17 @@
       "support_first": true
     }
   },
+  "formation": {
+    "_설명": "출진 줄 배치 (2026-11-27 요청). 캐릭터마다 1·2·3열을 로비에서 고름 (char.row), 없으면 class_default_row. 줄마다 역할이 달라 근접 타격과 스킬이 섞이지 않게: distance = 적과 서는 거리(px, 성향 distance_add를 더함), follow_x = 적이 없을 때 리더보다 앞(+)·뒤(-)로 서는 x (리더 줄 기준 차이만큼, 같은 줄이면 same_row_gap), basic_attack = 기본 공격을 하는지 (false면 적이 self_defense px 안에 들어왔을 때만), skill_kinds = 먼저 고르는 스킬 종류 (없으면 거리가 닿는 다른 스킬), skill_interval_mult = 스킬 간격 배율. 수치는 임시값",
+    "class_default_row": {"fighter": 1, "paladin": 1, "dwarf": 1, "elf": 2, "thief": 2, "mage": 3},
+    "self_defense": 36,
+    "same_row_gap": -20,
+    "rows": {
+      "1": {"distance": 26, "follow_x": 0, "basic_attack": true, "skill_kinds": ["melee", "dash", "circle", "counter"], "skill_interval_mult": 1.0},
+      "2": {"distance": 75, "follow_x": -40, "basic_attack": false, "skill_kinds": ["heal", "buff", "chain", "projectile", "teleport", "summon"], "skill_interval_mult": 0.75},
+      "3": {"distance": 130, "follow_x": -80, "basic_attack": false, "skill_kinds": ["projectile", "screen", "target_area", "chain", "summon"], "skill_interval_mult": 0.7}
+    }
+  },
   "ai": {
     "_lanes": "lane_offsets = 동료마다 비켜 서는 깊이(px, 파티 순서별). 멈추는 오차(3px)를 더해도 line_tolerance 안, line_tolerance는 공격 판정 depth_tolerance(12)보다 작게 (7-13)",
     "lane_offsets": [0, -4, 4, -7, 7],

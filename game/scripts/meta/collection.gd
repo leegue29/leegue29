@@ -257,7 +257,7 @@ static func party_avg_grade() -> String:
 ## Player.setup에 넘길 출진 정보
 static func member_build(c: Dictionary) -> Dictionary:
 	var b: Dictionary = {"uid": c["uid"], "id": c["id"], "class": class_of(c["id"]), "sub": is_sub(c["id"]),
-			"level": int(c["level"]), "grade": c["grade"], "stars": int(c.get("stars", 0)), "stance": String(c.get("stance", stance_default()))}
+			"level": int(c["level"]), "grade": c["grade"], "stars": int(c.get("stars", 0)), "stance": String(c.get("stance", stance_default())), "row": row_of(c)}
 	for slot: String in SLOTS:
 		var it: Dictionary = equipped(int(c["uid"]), slot)
 		if not it.is_empty():
@@ -282,6 +282,22 @@ static func cycle_stance(c: Dictionary) -> String:
 	var i: int = order.find(stance_of(c))
 	c["stance"] = String(order[(i + 1) % order.size()])
 	return c["stance"]
+
+
+## 출진 줄 (1 근접 · 2 보조 · 3 후방): 캐릭터마다 저장 (char.row), 없으면 직업 기본 (tuning formation.class_default_row)
+static func row_default(id: String) -> int:
+	return int(tuning()["formation"]["class_default_row"].get(class_of(id), 1))
+
+
+static func row_of(c: Dictionary) -> int:
+	return int(c.get("row", row_default(String(c["id"]))))
+
+
+## 다음 줄로 (1 → 2 → 3 → 1)
+static func cycle_row(c: Dictionary) -> int:
+	var count: int = (tuning()["formation"]["rows"] as Dictionary).size()
+	c["row"] = row_of(c) % count + 1
+	return c["row"]
 
 
 ## 장비 수치 = 기본 × 등급 배율(각성 별 포함) × (1 + 강화 × 4%) (기획서 2-1, 8-4)

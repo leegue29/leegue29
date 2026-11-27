@@ -135,7 +135,9 @@ func _ready() -> void:
 	for i: int in builds.size():
 		var p: Player = Player.new()
 		p.setup(builds[i], i, self)
-		p.position = Vector2(float(_zones[0]["left"]) + 140.0 - 30.0 * i, (band.x + band.y) / 2.0 + [0, -20, 20, -34, 34, 0][i % 6])
+		# 처음 서는 자리: 줄(1·2·3열)마다 앞뒤를 나눔 (formation.rows.follow_x), 같은 줄은 위아래로 비켜 섬
+		var row_x: float = float(_tuning["formation"]["rows"].get(str(p.row), {"follow_x": 0})["follow_x"])
+		p.position = Vector2(float(_zones[0]["left"]) + 140.0 + row_x, (band.x + band.y) / 2.0 + [0, -20, 20, -34, 34, 0][i % 6])
 		_actors.add_child(p)
 		p.died.connect(_on_member_died)
 		party.append(p)

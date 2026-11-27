@@ -5,6 +5,8 @@ extends RefCounted
 ## 리더에게 붙은 적을 노리고 가드·회피 많음, HP 낮으면 물러남 / 지원형(support) 떨어져서 회복·버프 스킬 먼저, 필살기는 아낌.
 ## - 적이 없으면 리더 뒤 자리로 따라감
 ## - 근접 직업은 가까이 붙어 콤보, 원거리 직업(마법사·엘프)은 거리를 두고 스킬 위주
+## - 줄 배치 (me.row, tuning formation): 1열은 붙어서 기본 공격·근접 스킬, 2열은 떨어져 회복·버프·보조 스킬,
+##   3열은 멀리서 원거리 스킬만. 2·3열은 적이 바짝 붙었을 때만 기본 공격 (근접 타격과 스킬이 섞이지 않게)
 ## - 스킬은 몇 초에 한 번, 필살기는 적이 여럿일 때. 적이 공격 예고를 하면 가끔 가드·회피
 
 var me: Player
@@ -14,6 +16,8 @@ var _skill_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _react: Dictionary = {}   # 반응한 적 -> true (한 번 예고에 한 번만)
 var _st: Dictionary = {}      # 성향 수치
+var _row: Dictionary = {}     # 줄 역할 수치 (formation.rows)
+var _form: Dictionary = {}
 
 
 func _init(owner: Player) -> void:
@@ -21,7 +25,14 @@ func _init(owner: Player) -> void:
 	_cfg = DataDB.get_tuning()["ai"]
 	_ranged = owner.class_id in DataDB.get_tuning()["ranged_classes"]
 	_skill_timer = randf_range(0.5, 1.5)
+	_form = DataDB.get_tuning()["formation"]
+	set_row(owner.row)
 	set_stance(owner.stance)
+
+
+func set_row(row: int) -> void:
+	var rows: Dictionary = _form["rows"]
+	_row = rows.get(str(row), rows["1"])
 
 
 func set_stance(stance: String) -> void:
@@ -63,7 +74,7 @@ func think(delta: float) -> Dictionary:
 	var dx: float = target.position.x - me.position.x
 	var dy: float = target.position.y - me.position.y
 	var side: float = -signf(dx) if dx != 0.0 else -1.0
-	var want_dist: float = float(_cfg["ranged_distance"] if _ranged else _cfg["melee_distance"]) + float(_st.get("distance_add", 0))
+	var want_dist: float = float(_row["distance"]) + float(_st.get("distance_add", 0))   # 줄이 정한 거리
 	# HP가 낮으면 물러남 (방어·지원형): 적 반대쪽으로 거리를 벌리고 스킬만
 	var low: bool = float(me.hp) < float(me.max_hp) * float(_st.get("retreat_hp", 0.0))
 	if low:
@@ -93,7 +104,7 @@ func think(delta: float) -> Dictionary:
 		if slot != "":
 			out["just"][slot] = true
 			var iv: Array = _st["skill_interval"]
-			_skill_timer = randf_range(float(iv[0]), float(iv[1]))
+			_skill_timer = randf_range(float(iv[0]), float(iv[1])) * float(_row.get("skill_interval_mult", 1.0))
 			out["move"] = Vector2(signf(dx), 0)   # 적 쪽을 보게
 			return out
 
@@ -101,11 +112,20 @@ func think(delta: float) -> Dictionary:
 	# 깊이 줄 맞춤: 자기 깊이 줄(_lane_offset)에 선 채로도 칠 수 있게 판정 허용 범위(depth_tolerance ±12) 안쪽이면 공격.
 	# 예전엔 ±5라서 거의 안 움직이는 큰 보스(드래곤) 앞에서 옆 줄 동료가 서 있기만 했음 (7-13)
 	var in_line: bool = absf(dy) <= float(_cfg.get("line_tolerance", 10))
-	var in_range: bool = absf(absf(dx) - want_dist) <= 14.0 or (not _ranged and absf(dx) <= want_dist + 10.0)
+	var melee_row: bool = bool(_row.get("basic_attack", true))
+	var cornered: bool = absf(dx) <= float(_form["self_defense"]) and in_line   # 2·3열인데 적이 바짝 붙음 → 기본 공격으로 버팀
+	if cornered and not melee_row and not low:
+		if (me.facing > 0) != (dx > 0):
+			out["move"] = Vector2(signf(dx), 0)
+		elif _attack_timer <= 0.0:
+			out["just"]["attack_light"] = true
+			_attack_timer = 0.12
+		return out
+	var in_range: bool = absf(absf(dx) - want_dist) <= 14.0 or (melee_row and absf(dx) <= want_dist + 10.0)
 	if in_line and in_range and not low:
 		if (me.facing > 0) != (dx > 0):
 			out["move"] = Vector2(signf(dx), 0)
-		elif not _ranged or absf(dx) < 50.0:
+		elif melee_row and (not _ranged or absf(dx) < 50.0):
 			if _attack_timer <= 0.0:
 				out["just"]["attack_light"] = true
 				_attack_timer = 0.12
@@ -174,7 +194,13 @@ func _follow_leader(out: Dictionary, stage: FloorStage) -> void:
 	var offsets: Array = _cfg["follow_offsets"]
 	var slot: int = stage.follower_slot(me)
 	var off: Array = offsets[slot % offsets.size()]
-	var goal: Vector2 = leader.position + Vector2(float(off[0]) * leader.facing, float(off[1]))
+	# 앞뒤는 줄 차이로 (리더가 3열이면 1열 동료는 리더 앞에 섬), 위아래는 동료 순서대로 비켜 섬
+	var rows: Dictionary = _form["rows"]
+	var lead_x: float = float(rows.get(str(leader.row), rows["1"])["follow_x"])
+	var gap: float = float(_row["follow_x"]) - lead_x
+	if is_zero_approx(gap):
+		gap = float(_form["same_row_gap"])
+	var goal: Vector2 = leader.position + Vector2(gap * leader.facing, float(off[1]))
 	var diff: Vector2 = goal - me.position
 	out["move"] = Vector2(
 		signf(diff.x) if absf(diff.x) > 10.0 else 0.0,
@@ -189,6 +215,8 @@ func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> 
 		return "ultimate"
 	var options: Array[String] = []
 	var support: Array[String] = []
+	var preferred: Array[String] = []   # 이 줄의 역할에 맞는 스킬 (formation.rows.skill_kinds)
+	var row_kinds: Array = _row.get("skill_kinds", [])
 	for slot: String in Player.SKILL_SLOTS:
 		if not me.can_use_skill(slot):
 			continue
@@ -212,6 +240,10 @@ func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> 
 			options.append(slot)
 			if kind in ["heal", "buff"]:
 				support.append(slot)
+			if kind in row_kinds:
+				preferred.append(slot)
 	if _st.get("support_first", false) and not support.is_empty():
 		return support.pick_random()
+	if not preferred.is_empty():
+		return preferred.pick_random()
 	return options.pick_random() if not options.is_empty() else ""

@@ -197,12 +197,16 @@ func _build_sortie() -> void:
 			if has:
 				var c: Dictionary = Collection.char_by_uid(int(roster[i]))
 				text = "%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])]
-			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(150 if has else 205, 20))
+			var b: Button = UiKit.button(text, _open_roster_picker.bind(i), Vector2(122 if has else 205, 20))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			row.add_child(b)
 			if has:
 				# AI 성향 (기획서 2-7): 눌러서 공격형 → 방어형 → 지원형
 				var c2: Dictionary = Collection.char_by_uid(int(roster[i]))
+				# 출진 줄 (2026-11-27): 눌러서 1열(근접) → 2열(보조) → 3열(후방)
+				var rb: Button = UiKit.button(tr("ROW_%d" % Collection.row_of(c2)), _cycle_row.bind(int(roster[i])), Vector2(26, 20))
+				rb.tooltip_text = tr("ROW_HINT")
+				row.add_child(rb)
 				var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(c2).to_upper()), _cycle_stance.bind(int(roster[i])), Vector2(52, 20))
 				sb.tooltip_text = tr("STANCE_HINT")
 				row.add_child(sb)
@@ -352,6 +356,15 @@ func _build_floor_info(box: VBoxContainer) -> void:
 	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icons.add_child(nl)
 	box.add_child(UiKit.label(tr(info["reason_key"]), 7, UiKit.DIM))
+
+
+func _cycle_row(uid: int) -> void:
+	var c: Dictionary = Collection.char_by_uid(uid)
+	if c.is_empty():
+		return
+	Collection.cycle_row(c)
+	_save()
+	_refresh()
 
 
 func _cycle_stance(uid: int) -> void:
