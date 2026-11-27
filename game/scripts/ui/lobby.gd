@@ -255,6 +255,23 @@ func _add_challenge(box: VBoxContainer) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(185, 0)
 		box.add_child(l)
+		if pen["shield"]:
+			# 보호막을 깨는 길 안내 (2026-11-27 플레이 테스트 2-3: 신화 세트 우회로는 두되, 정상 길이 더 빠르다고 알려 줌)
+			var help: String = tr("REQ_SHIELD_HELP_FUSION")
+			if _has_mythic_source():
+				help += " " + tr("REQ_SHIELD_HELP_MYTHIC")
+			var hl: Label = UiKit.label(help, 7, UiKit.FOCUS)
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.custom_minimum_size = Vector2(185, 0)
+			box.add_child(hl)
+
+
+## 이미 깬 드래곤이 있어 신화 세트 조각을 모을 수 있는지
+func _has_mythic_source() -> bool:
+	for set_id: String in Mythic.available_sets():
+		if GameState.is_cleared(Mythic.set_floor(set_id)):
+			return true
+	return false
 
 
 ## 명단 프리셋 (기획서 2-7): 칸 3개. 평소엔 눌러서 불러오고, '저장'을 켜면 지금 명단을 그 칸에 저장
