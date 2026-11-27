@@ -194,6 +194,19 @@ func _save_load() -> void:
 	var loaded: Dictionary = SaveManager.load_slot(int(GameState.difficulty))
 	_ok(int(loaded.get("gold", -1)) == 4321 and loaded["chars"].size() == p["chars"].size(), "불러오기: 금화·캐릭터 수 같음")
 	_ok(typeof(loaded["chars"][0]["uid"]) == TYPE_INT, "불러온 숫자가 정수로 돌아옴")
+	# 서명 (2026-11-27 플레이 테스트 3-1): 금화만 고치고 서명은 그대로 → 거부, 백업(4321)으로
+	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_ok(body.has("sig") and not body.has("checksum") and String(body["sig"]) == SaveManager.sign_text(String(body["data"])), "저장 파일에 HMAC 서명")
+	_ok(SaveManager.sign_text("a") != "a".sha256_text() and SaveManager.sign_text("a").length() == 64, "서명은 키 없는 SHA-256과 다름")
+	var hacked: Dictionary = JSON.parse_string(String(body["data"]))
+	hacked["gold"] = 999999
+	body["data"] = JSON.stringify(hacked)
+	body["checksum"] = String(body["data"]).sha256_text()   # 예전 방식으로 검사값을 다시 계산해도
+	var hf: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	hf.store_string(JSON.stringify(body))
+	hf.close()
+	_ok(int(SaveManager.load_slot(int(GameState.difficulty)).get("gold", -1)) == 4321, "고친 파일은 서명이 안 맞아 백업으로")
+	SaveManager.save_current()
 	# 본 파일을 망가뜨리면 백업으로 복구
 	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	f.store_string("{broken")

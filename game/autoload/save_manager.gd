@@ -1,8 +1,9 @@
 extends Node
 ## 저장·불러오기 (자동 로드: SaveManager) — 기획서 9-6
 ## - 난이도마다 슬롯 1개씩 3개(user://saves/slot_0~2.json) + 계정 데이터 1개(account.json)
-## - 파일 = {version, saved_at, checksum, data}. data는 JSON 글자 그대로 넣고, checksum = 그 글자의 SHA-256
-##   (숫자가 다시 읽힐 때 모양이 바뀌어도 검사값이 흔들리지 않게)
+## - 파일 = {version, saved_at, sig, data}. data는 JSON 글자 그대로 넣고, sig = 그 글자의 HMAC-SHA256 (게임 안 숨긴 키)
+##   (숫자가 다시 읽힐 때 모양이 바뀌어도 검사값이 흔들리지 않게). 키를 모르면 파일을 고친 뒤 검사값을 다시 못 만듦 → 업적 보호
+## - 예전 형식(checksum = 키 없는 SHA-256)은 디버그 빌드에서만 읽음. 출시 빌드에는 그런 저장이 없음 (2026-11-27 플레이 테스트 3-1)
 ## - 저장할 때마다 이전 파일 2개를 .bak1 / .bak2 로 돌려가며 보관. 깨졌으면 가장 최근의 정상 파일로 되돌림
 ## - 전투 중에는 저장하지 않음. 파일을 고친 것을 막지는 않고, 검사값만 확인함
 ## - 버전이 바뀌면 migrate()에서 자동 변환 (앞서 해보기 저장이 정식 출시까지 이어지게)
@@ -12,6 +13,9 @@ const SLOT_COUNT: int = 3
 const BACKUP_COUNT: int = 2
 const SAVE_DIR: String = "user://saves/"
 const MAX_BYTES: int = 1024 * 1024   # 슬롯당 1MB 이하
+# 서명 키: 한 덩어리 글자로 두지 않고 두 조각을 섞어 씀 (파일을 뜯어 바로 찾기 어렵게. 완전히 막지는 못함)
+const _K1: Array[int] = [15, 92, 140, 122, 62, 217, 215, 6, 14, 84, 136, 159, 84, 146, 7, 34, 107, 87, 49, 158, 233, 6, 23, 99, 222, 0, 227, 122, 60, 224, 179, 94]
+const _K2: Array[int] = [53, 17, 124, 169, 2, 208, 8, 209, 104, 35, 223, 161, 202, 216, 117, 213, 120, 250, 33, 0, 159, 123, 133, 127, 77, 139, 130, 83, 209, 163, 105, 80]
 
 var account: Dictionary = {}
 var save_dir: String = SAVE_DIR   # 테스트는 다른 폴더를 써서 실제 저장을 건드리지 않음
@@ -108,7 +112,7 @@ func migrate(data: Dictionary) -> Dictionary:
 func _write(path: String, data: Dictionary) -> bool:
 	var data_text: String = JSON.stringify(data)
 	var body: Dictionary = {"version": SAVE_VERSION, "saved_at": Time.get_datetime_string_from_system(),
-			"checksum": data_text.sha256_text(), "data": data_text}
+			"sig": sign_text(data_text), "data": data_text}
 	var text: String = JSON.stringify(body, "", true)
 	if text.length() > MAX_BYTES:
 		push_error("[SaveManager] 저장 파일이 너무 큼: %d bytes" % text.length())
@@ -129,6 +133,21 @@ func _write(path: String, data: Dictionary) -> bool:
 	return true
 
 
+## data 글자의 서명 (HMAC-SHA256, 16진수)
+func sign_text(data_text: String) -> String:
+	var key: PackedByteArray = PackedByteArray()
+	for i: int in _K1.size():
+		key.append(_K1[i] ^ _K2[(i * 7 + 3) % _K2.size()])
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256, key, data_text.to_utf8_buffer()).hex_encode()
+
+
+func _sig_ok(body: Dictionary, data_text: String) -> bool:
+	if body.has("sig"):
+		return String(body["sig"]) == sign_text(data_text)
+	# 서명 전 형식: 개발 중 저장만 (출시 빌드에서는 거부)
+	return OS.is_debug_build() and String(body.get("checksum", "")) == data_text.sha256_text()
+
+
 ## 정상 파일을 찾아 data를 돌려줌 (본 파일 → .bak1 → .bak2 순서)
 func _read_valid(path: String) -> Dictionary:
 	for suffix: String in ["", ".bak1", ".bak2"]:
@@ -146,7 +165,7 @@ func _read_valid(path: String) -> Dictionary:
 		if parsed is Dictionary and parsed.get("data", null) is String:
 			var data_text: String = parsed["data"]
 			var data: Variant = JSON.parse_string(data_text)
-			if String(parsed.get("checksum", "")) == data_text.sha256_text() and data is Dictionary:
+			if _sig_ok(parsed, data_text) and data is Dictionary:
 				if suffix != "":
 					push_warning("[SaveManager] %s 이(가) 깨져서 %s 로 되돌림" % [path, suffix])
 				return _ints(data)

@@ -8,6 +8,7 @@ extends Node
 ##   -- --farm=3 : (7단계 마무리) 같은 층에서 두 번 지면 직전 층을 farm번 반복(카드·경험치로 성장)한 뒤 다시 도전.
 ##                 기획서 8-3처럼 드래곤 층은 반복이 필요해서. 섹터별 반복 횟수를 끝에 출력 (기획서 8-3 평균 반복과 비교)
 ##   -- --max_runs=120 : 전체 판 수 상한 (40층까지면 400 정도)
+##   -- --demo_strip : 체험판처럼 (Demo.forced + 내보내기와 같은 규칙으로 11층 이후 데이터를 뺌, DemoStrip). --to=10과 같이
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
 const TIME_LIMIT: float = 300.0
@@ -43,6 +44,10 @@ func _ready() -> void:
 			_farm = int(arg.trim_prefix("--farm="))
 		elif arg.begins_with("--max_runs="):
 			_max_runs = int(arg.trim_prefix("--max_runs="))
+		elif arg == "--demo_strip":
+			Demo.forced = true
+			DataDB.get_tuning()["floors"]["max_floor"] = DemoStrip.demo_max_floor(DataDB.get_tuning())
+			print("[Campaign] 체험판 데이터로: %d개 뺌" % DemoStrip.apply_to_db(DataDB))
 	if _farm > 0:
 		_retry = 99   # 반복으로 성장하며 다시 도전 (판 수 상한으로 멈춤)
 	SaveManager.use_dir("user://test_saves/")
