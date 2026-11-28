@@ -14,6 +14,7 @@ var _seen_dead: Dictionary = {}    # 이번 판에 쓰러진 몬스터 (instance
 var _stats: Dictionary = {"kills": 0, "potions": 0, "fusions": 0, "fusion_fail": 0, "mythic": [], "shards_got": 0,
 		"packs_used": 0, "dismantled": 0, "shop_buys": 0, "game_time": 0.0, "deaths": 0}
 var _sector_time: Dictionary = {}  # 섹터 → 게임 시간 합
+var _sector_runs: Dictionary = {}  # 섹터 → 판 수 (진 판·반복 포함)
 var _floor_first_try: Dictionary = {}  # 층 → 처음 깬 시도 번호
 var _potions_at_start: int = 0
 var _start_ms: int = 0
@@ -93,6 +94,7 @@ func _after_clear(ok: bool) -> void:
 	_stats["deaths"] = int(_stats["deaths"]) + (_stage.party.size() - _stage.allies().size())
 	_stats["game_time"] = float(_stats["game_time"]) + _time
 	_sector_time[sec] = float(_sector_time.get(sec, 0.0)) + _time
+	_sector_runs[sec] = int(_sector_runs.get(sec, 0)) + 1
 	if ok and _farm_left == 0 and not _floor_first_try.has(_floor):
 		_floor_first_try[_floor] = _tries + 1
 	if _stage._clear_info.has("shards"):
@@ -329,6 +331,15 @@ func _finish_real(why: String) -> void:
 	for sec: Variant in _sector_time:
 		secs.append("섹터%d %.0f분" % [int(sec), float(_sector_time[sec]) / 60.0])
 	print("[Playtest] 요약 섹터시간: %s" % ", ".join(secs))
+	# 반복 = 그 섹터에서 돈 판 수 - 처음 깬 층 수 (기획서 8-3 '평균 반복'과 같은 뜻)
+	var reps: Array[String] = []
+	for sec: Variant in _sector_runs:
+		var firsts: int = 0
+		for f: Variant in _floor_first_try:
+			if (int(f) - 1) / 20 + 1 == int(sec):
+				firsts += 1
+		reps.append("섹터%d %d" % [int(sec), int(_sector_runs[sec]) - firsts])
+	print("[Playtest] 요약 섹터 반복: %s" % ", ".join(reps))
 	var hard: Array[String] = []
 	for f: Variant in _floor_first_try:
 		if int(_floor_first_try[f]) > 1:
