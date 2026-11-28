@@ -129,6 +129,29 @@ static func craft(set_id: String, class_id: String, slot: String) -> Dictionary:
 # ---------------------------------------------------------------- 세트 효과
 
 ## build(Collection.member_build) 장비의 세트별 개수
+## 캐릭터가 지금 낀 장비의 세트별 부위 수. slot·item을 주면 그 칸을 item으로 바꿨다고 보고 셈 (장비 고르기 미리 보기)
+static func worn_counts(char_uid: int, slot: String = "", item: Dictionary = {}) -> Dictionary:
+	var build: Dictionary = {}
+	for sl: String in SLOTS:
+		var it: Dictionary = item if sl == slot else Collection.equipped(char_uid, sl)
+		if not it.is_empty():
+			build[sl] = it
+	return set_counts(build)
+
+
+## 세트 효과가 몇 개 켜졌는지 (2부위 저항 1 + 3부위 고유 효과 1)
+static func set_power(counts: Dictionary) -> int:
+	var n: int = 0
+	for s: String in counts:
+		n += (1 if int(counts[s]) >= 2 else 0) + (1 if int(counts[s]) >= 3 else 0)
+	return n
+
+
+## 세트 효과가 켜지는 부위 수 (2부위부터)
+static func min_pieces() -> int:
+	return 2
+
+
 static func set_counts(build: Dictionary) -> Dictionary:
 	var counts: Dictionary = {}
 	for slot: String in SLOTS:

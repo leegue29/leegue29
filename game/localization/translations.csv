@@ -663,3 +663,15 @@ INTRO_20_A,"그린 드래곤 · 독 브레스와 꼬리 후려치기 · 약점: 
 INTRO_20_B,"독구름 장판: 구석에 몰리지 말고 %s 회피","Poison clouds: don't get cornered, %s to dodge","毒云：别被逼到角落，按%s闪避"
 INTRO_40_A,"실버 드래곤 · 냉기 브레스와 공중 활강 · 약점: 화염","Silver Dragon · Frost breath and gliding dives · Weak to fire","银龙 · 冰息与空中滑翔 · 弱点：火焰"
 INTRO_40_B,"눈보라 낙하: 그림자를 보고 %s 회피","Blizzard drops: watch the shadow, %s to dodge","暴风雪落下：看准阴影按%s闪避"
+RECOMMEND,추천 명단·장비,Recommended party & gear,推荐名单·装备
+RECOMMEND_CONFIRM,한 번 더: 명단·장비 바꾸기,Again: replace party & gear,再按一次：替换名单·装备
+RECOMMEND_HINT,"이 섹터 드래곤의 도전 조건 직업을 먼저 넣고, 나머지는 등급·레벨이 높은 순으로 채워요. 장비는 칸마다 가장 좋은 것을 끼워요 (다른 출진 캐릭터 것은 안 뺏음)","Puts this sector's dragon challenge classes first, then fills by grade and level. Equips the best gear in each slot (never takes gear from other party members)","先放入本区域巨龙挑战条件的职业，其余按等级·品级从高到低补满。每个栏位装备最好的装备（不抢其他出战角色的装备）"
+RECOMMEND_DONE,추천 명단 %d명으로 바꾸고 장비 %d개를 바꿨어요,Set a recommended party of %d and changed %d gear,已换成推荐名单%d人，更换装备%d件
+MYTHIC_NO_EFFECT,(2부위부터 효과),(effect from 2 pieces),（2件起生效）
+MYTHIC_MIXED,"다른 세트끼리는 효과가 합쳐지지 않아요. 같은 세트를 2부위 끼면 저항, 3부위면 고유 효과가 켜져요.","Different sets don't combine. Wear 2 pieces of the same set for resistance, 3 for its unique effect.","不同套装的效果不会叠加。同一套装穿2件获得抗性，3件开启专属效果。"
+EQUIP_SET_MIX,! 세트 섞임,! Mixes sets,! 套装混搭
+EQUIP_SET_WEAKER,! 세트 효과 줄어듦,! Weakens set,! 套装效果减少
+CARD_PACK_USE_CHAR,경험치 %s,%s EXP,经验 %s
+CARD_PACK_USE_EQUIP,강화 경험치 %s,%s enhance EXP,强化经验 %s
+CARD_PACK_WHERE,합성 화면에서 써요,Use in Fusion,在合成界面使用
+TAB_FUSION_PACKS,%s · 팩 %d,%s · %d pk,%s · 包%d

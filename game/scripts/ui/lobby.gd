@@ -21,6 +21,7 @@ var _sel_uid: int = 0              # 출진 배치 칸: 고른 캐릭터 (0 = �
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
 var _confirm_auto: bool = false     # 자동 합성 버튼도 두 번 눌러야
+var _confirm_recommend: bool = false   # 추천 명단 버튼도 두 번 눌러야 (명단·장비를 바꿈)
 var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더 높은 등급)는 두 번 눌러야 합성
 var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
 var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
@@ -107,6 +108,7 @@ func _set_tab(t: String) -> void:
 	_picker = ""
 	_confirm_dismantle = 0
 	_confirm_fusion = 0
+	_confirm_recommend = false
 	_confirm_auto = false
 	_refresh()
 	if _tab_buttons.has(t):
@@ -117,6 +119,12 @@ func _refresh() -> void:
 	_gold_label.text = tr("UI_GOLD_AMOUNT") % int(GameState.profile["gold"])
 	for t: String in _tab_buttons:
 		(_tab_buttons[t] as Button).add_theme_color_override("font_color", UiKit.FOCUS if t == _tab else UiKit.TEXT)
+	# 안 쓴 경험치팩이 있으면 합성 탭에 개수 표시 (보고서 4장 8번)
+	var packs: int = 0
+	for k: Variant in GameState.profile.get("packs", {}):
+		packs += int(GameState.profile["packs"][k])
+	if _tab_buttons.has("fusion"):
+		(_tab_buttons["fusion"] as Button).text = tr("TAB_FUSION") if packs <= 0 else tr("TAB_FUSION_PACKS") % [tr("TAB_FUSION"), packs]
 	UiKit.clear(_content)
 	match _tab:
 		"sortie":
@@ -228,6 +236,13 @@ func _build_sortie() -> void:
 		right.add_child(UiKit.button(tr("OPT_REPEAT") % (tr("UI_REPEAT_FOREVER") if rep == 0 else str(rep)), _cycle_repeat, Vector2(185, 16)))
 		right.add_child(UiKit.button(tr("OPT_PICK") % tr("PICK_" + String(GameState.profile["settings"].get("pick", "character")).to_upper()),
 				_cycle_pick, Vector2(185, 16)))
+	# 추천 명단 (플레이 테스트 보고서 4장 6번): 드래곤 조건 직업 먼저 + 강한 순, 장비도 좋은 것으로. 두 번 눌러야
+	var rb: Button = UiKit.button(tr("RECOMMEND_CONFIRM") if _confirm_recommend else tr("RECOMMEND"), _recommend, Vector2(185, 16))
+	rb.tooltip_text = tr("RECOMMEND_HINT")
+	rb.disabled = GameState.profile["chars"].is_empty()
+	if _confirm_recommend:
+		rb.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	right.add_child(rb)
 	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 26))
 	go.disabled = GameState.profile["roster"].is_empty()
 	right.add_child(go)
@@ -295,6 +310,22 @@ func _add_presets(box: VBoxContainer) -> void:
 	var sb: Button = UiKit.button(tr("PRESET_SAVE_CANCEL" if _preset_save else "PRESET_SAVE"), _toggle_preset_save, Vector2(36, 16))
 	sb.disabled = GameState.profile["roster"].is_empty() and not _preset_save
 	row.add_child(sb)
+
+
+func _recommend() -> void:
+	if GameState.profile["chars"].is_empty():
+		return
+	if not _confirm_recommend:
+		_confirm_recommend = true
+		_refresh()
+		return
+	_confirm_recommend = false
+	var r: Dictionary = Recommend.apply(_floor)
+	_sel_uid = 0
+	_save()
+	_say(tr("RECOMMEND_DONE") % [int(r["roster"]), int(r["equip"])])
+	AudioBus.sfx("ui_select")
+	_refresh()
 
 
 func _toggle_preset_save() -> void:
@@ -367,6 +398,7 @@ func _cycle_stance(uid: int) -> void:
 func _select_floor(f: int) -> void:
 	_floor = f
 	_preset_save = false
+	_confirm_recommend = false
 	if not GameState.is_cleared(f):
 		GameState.run["auto"] = false
 	_refresh()
@@ -669,7 +701,15 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 			roundi(s["magic_attack"]), roundi(s["defense"]), s["crit_rate"] * 100.0], 8))
 	var counts: Dictionary = Mythic.set_counts(build)
 	for set_id: String in counts:
-		box.add_child(UiKit.label(tr("MYTHIC_WORN") % [tr("SET_" + set_id.to_upper()), int(counts[set_id]), Mythic.SLOTS.size()], 8, Grades.color("SSS")))
+		var wl: String = tr("MYTHIC_WORN") % [tr("SET_" + set_id.to_upper()), int(counts[set_id]), Mythic.SLOTS.size()]
+		if int(counts[set_id]) < Mythic.min_pieces():
+			wl += "  " + tr("MYTHIC_NO_EFFECT")   # 1부위는 효과 없음 (보고서 4장 7번)
+		box.add_child(UiKit.label(wl, 8, Grades.color("SSS")))
+	if counts.size() >= 2:
+		var ml: Label = UiKit.label(tr("MYTHIC_MIXED"), 7, Color(1, 0.6, 0.4))
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ml.custom_minimum_size = Vector2(360, 0)
+		box.add_child(ml)
 	for slot: String in Collection.SLOTS:
 		var it: Dictionary = Collection.equipped(int(c["uid"]), slot)
 		var text: String = tr("SLOT_" + slot.to_upper()) + ": " + (tr("SLOT_EMPTY") if it.is_empty() else
@@ -742,14 +782,27 @@ func _build_equip_picker(box: VBoxContainer, c: Dictionary, slot: String) -> voi
 		if int(it.get("owner", 0)) != 0:
 			var o: Dictionary = Collection.char_by_uid(int(it["owner"]))
 			owner_text = "  (" + Collection.char_name(o.get("id", "?")) + ")"
-		var b: Button = UiKit.button("%s  %s  +%d%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]), owner_text],
-				_equip.bind(int(c["uid"]), int(it["uid"])), Vector2(360, 18))
+		var b: Button = UiKit.button("%s  %s  +%d%s%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]), owner_text,
+				_set_tag(int(c["uid"]), slot, it)], _equip.bind(int(c["uid"]), int(it["uid"])), Vector2(360, 18))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon = load(Collection.item_icon(it)) if ResourceLoader.exists(Collection.item_icon(it)) else null
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 14)
 		list.add_child(b)
 	first.grab_focus.call_deferred()
+
+
+## 장비 고르기 목록: 이걸 끼면 신화 세트가 섞이거나 세트 효과가 줄어드는지 (보고서 4장 7번)
+func _set_tag(char_uid: int, slot: String, it: Dictionary) -> String:
+	var before: Dictionary = Mythic.worn_counts(char_uid)
+	var after: Dictionary = Mythic.worn_counts(char_uid, slot, it)
+	if before.is_empty() and after.is_empty():
+		return ""
+	if after.size() >= 2:
+		return "  " + tr("EQUIP_SET_MIX")
+	if Mythic.set_power(after) < Mythic.set_power(before):
+		return "  " + tr("EQUIP_SET_WEAKER")
+	return ""
 
 
 ## item_uid > 0: 장착, < 0: 그 장비 빼기, 0: 아무것도

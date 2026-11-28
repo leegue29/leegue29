@@ -192,8 +192,7 @@ func _manage() -> void:
 
 ## 다음 드래곤 층(이 섹터 끝)의 도전 조건 칸 [{classes, grade, count}]
 func _req_slots() -> Array:
-	var dragon_floor: int = int(ceil(float(_floor) / 20.0)) * 20
-	return DifficultyRules.parse_requirement(DifficultyRules.requirement_text(dragon_floor))
+	return Recommend.req_slots(_floor)
 
 
 ## 도전 조건에 이름이 나온 직업들
@@ -206,65 +205,13 @@ func _needed_classes() -> Array:
 	return out
 
 
-func _char_score(c: Dictionary) -> int:
-	return Grades.rank(c) * 100 + int(c["level"]) + (0 if Collection.is_sub(c["id"]) else 1000)
-
-
-## 명단: 도전 조건의 직업 칸을 그 직업에서 가장 강한 캐릭터로 먼저 채우고, 나머지는 강한 순 (최대 5명)
+## 명단·장비는 로비 '추천 명단' 버튼과 같은 규칙 (scripts/meta/recommend.gd)
 func _set_roster() -> void:
-	var p: Dictionary = GameState.profile
-	var chars: Array = p["chars"].duplicate()
-	chars.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _char_score(a) > _char_score(b))
-	var roster: Array = []
-	for s: Dictionary in _req_slots():
-		if s["classes"].is_empty():
-			continue
-		var need: int = int(s["count"])
-		for c: Dictionary in chars:
-			if need <= 0 or roster.size() >= 5:
-				break
-			if not roster.has(int(c["uid"])) and not Collection.is_sub(c["id"]) and s["classes"].has(Collection.class_of(c["id"])):
-				roster.append(int(c["uid"]))
-				need -= 1
-	var ids: Dictionary = {}
-	for uid: Variant in roster:
-		ids[Collection.char_by_uid(int(uid))["id"]] = true
-	for c: Dictionary in chars:   # 서로 다른 캐릭터로 먼저 채움
-		if roster.size() >= 5:
-			break
-		if not roster.has(int(c["uid"])) and not ids.has(c["id"]):
-			roster.append(int(c["uid"]))
-			ids[c["id"]] = true
-	for c: Dictionary in chars:   # 빈칸이 남으면 같은 캐릭터라도 (5명 출진이 합성보다 강함). 5명 밖에 남는 것만 합성 재료
-		if roster.size() >= 5:
-			break
-		if not roster.has(int(c["uid"])):
-			roster.append(int(c["uid"]))
-	p["roster"] = roster
+	GameState.profile["roster"] = Recommend.roster(_floor)
 
 
-## 장비: 명단 캐릭터마다 칸별로 가장 좋은 것 (등급·별·강화)
 func _equip_best() -> void:
-	var p: Dictionary = GameState.profile
-	for uid: Variant in p["roster"]:
-		var c: Dictionary = Collection.char_by_uid(int(uid))
-		for slot: String in Collection.SLOTS:
-			var cur: Dictionary = Collection.equipped(int(uid), slot)
-			var best: Dictionary = cur
-			for it: Dictionary in p["items"]:
-				if Collection.item_slot(it["kind"]) != slot or not Collection.can_equip(c, it):
-					continue
-				var owner: int = int(it.get("owner", 0))
-				if owner != 0 and owner != int(uid) and p["roster"].has(owner):
-					continue   # 다른 명단 캐릭터가 쓰는 것
-				if best.is_empty() or _item_score(it) > _item_score(best):
-					best = it
-			if not best.is_empty() and best != cur:
-				Collection.equip(int(uid), int(best["uid"]))
-
-
-func _item_score(it: Dictionary) -> int:
-	return Grades.rank(it) * 100 + int(it["enh"])
+	Recommend.equip_best()
 
 
 func _lowest_equipped() -> Dictionary:

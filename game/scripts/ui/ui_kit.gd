@@ -181,6 +181,16 @@ static func card_widget(card: Dictionary) -> VBoxContainer:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.custom_minimum_size = Vector2(96, 0)
 	v.add_child(n)
+	if type in ["char_pack", "equip_pack"]:
+		# 쓰임 알림 (플레이 테스트 보고서 4장 8번): 경험치 양 + 합성 화면에서 씀
+		var key: String = ("char_" if type == "char_pack" else "equip_") + String(card["size"])
+		var u: Label = label(TranslationServer.translate("CARD_PACK_USE_CHAR" if type == "char_pack" else "CARD_PACK_USE_EQUIP")
+				% num(Fusion.pack_exp(key)), 7, Color(0.6, 1, 0.7))
+		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(u)
+		var wh: Label = label(TranslationServer.translate("CARD_PACK_WHERE"), 7, DIM)
+		wh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(wh)
 	if type in ["character", "equip"]:
 		var g: Label = grade_badge(card["grade"], type == "equip")
 		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
