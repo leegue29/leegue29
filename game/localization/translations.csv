@@ -235,6 +235,9 @@ FUSION_NOT_ALLOWED,직업 캐릭터는 하위 캐릭터의 재료로 쓸 수 없
 FUSION_SLOT,같은 칸 장비끼리만 합성할 수 있어요,Only gear of the same slot can be fused,只能合成同一部位的装备
 FUSION_NO_GOLD,금화가 부족해요,Not enough gold,金币不足
 PACK_USED,경험치팩 사용 · %d 올랐어요,EXP pack used · +%d,使用经验包 · 提升 %d
+PACK_AT_CAP_ITEM,강화 상한이라 더 올릴 수 없어요 (합성으로 등급을 올리면 상한이 늘어요),Enhancement is at its cap (raise the grade by fusion to raise the cap),强化已达上限（通过合成提升等级可提高上限）
+PACK_AT_CAP_CHAR,레벨 상한이라 더 올릴 수 없어요 (합성으로 등급을 올리면 상한이 늘어요),Level is at its cap (raise the grade by fusion to raise the cap),等级已达上限（通过合成提升等级可提高上限）
+PACK_EXP_TIP,%s · 경험치 %s,%s · %s EXP,%s · 经验 %s
 SHOP_LOCKED,10층 중간보스를 처음 쓰러뜨리면 상점이 열려요,The shop opens after you first defeat the Floor 10 boss,首次击败第10层头目后开启商店
 SHOP_TIER,상점 %d단계,Shop tier %d,商店 %d 阶
 SHOP_SOLD,판매 완료,Sold,已售

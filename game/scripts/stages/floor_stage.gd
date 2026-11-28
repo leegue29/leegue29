@@ -32,6 +32,7 @@ const HINT_KEYS: Dictionary = {
 @export var fallback_set: String = ""              # 테스트용: 이 신화 세트를 무기·방어구·반지 순으로 fallback_set_pieces부위 (plain = 세트 없는 신화 등급)
 @export var fallback_set_pieces: int = 0
 @export var fallback_opts: bool = false            # 테스트용: 파티 장비에 등급만큼 추가 옵션을 뽑아 붙임
+@export var fallback_enh: int = 0                  # 테스트용: 파티 무기·방어구 강화 단계 (등급 상한까지)
 
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
 var incoming_damage_mult: float = 1.0          # 파티가 받는 피해 배율 (드래곤 도전 조건 미달, 기획서 3-6·8-2)
@@ -215,8 +216,8 @@ func _party_builds() -> Array:
 		var g: String = fallback_grade_override if fallback_grade_override != "" else String(party_cfg["fallback_grade"])
 		var lv: int = fallback_level_override if fallback_level_override > 0 else int(party_cfg["fallback_level"])
 		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": lv, "grade": g,
-				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": 0},
-				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": 0}}
+				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": mini(fallback_enh, Grades.enhance_cap(g))},
+				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": mini(fallback_enh, Grades.enhance_cap(g))}}
 		if fallback_set != "":
 			var mg: String = String(Mythic.cfg()["craft_grade"])
 			for i: int in mini(fallback_set_pieces, Mythic.SLOTS.size()):

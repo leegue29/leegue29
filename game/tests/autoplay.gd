@@ -9,6 +9,7 @@ extends Node
 ##                기대 등급(tuning balance.expected_grade)으로 — 밸런스 측정용
 ##   -- --repeat=5 : 층마다 여러 번 돌려 클리어율·평균 시간·평균 생존을 층별 표로 (밸런스 측정용)
 ##   -- --difficulty=0|1|2 : 쉬움·보통·어려움,  -- --level_add=2 : --curve 레벨 +2
+##   -- --enh=3 : 테스트 파티 무기·방어구 강화 단계 (등급 상한까지, 강화 효과 측정용)
 ##   -- --opts : 파티 장비에 등급만큼 추가 옵션을 뽑아 붙임 (옵션 밸런스 측정용)
 ##   -- --roster=fighter,squire,dwarf : 테스트 파티 구성 (하위 캐릭터 포함, 새 게임 파티 측정용)
 ##   -- --shield_mult=0.5 : 드래곤 속성 보호막이 받는 피해 배율을 바꿔 봄 (tuning difficulty.shield_damage_mult, 측정용)
@@ -42,6 +43,7 @@ var _repeat: int = 1
 var _set: String = ""
 var _set_pieces: int = 0
 var _opts: bool = false
+var _enh: int = 0
 var _roster: Array = []
 var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
 
@@ -69,6 +71,8 @@ func _ready() -> void:
 			_repeat = maxi(1, int(arg.trim_prefix("--repeat=")))
 		elif arg.begins_with("--roster="):
 			_roster = Array(arg.trim_prefix("--roster=").split(",", false))
+		elif arg.begins_with("--enh="):
+			_enh = int(arg.trim_prefix("--enh="))
 		elif arg == "--opts":
 			_opts = true
 		elif arg.begins_with("--set="):
@@ -136,6 +140,7 @@ func _start_floor() -> void:
 	_stage.fallback_set = _set
 	_stage.fallback_set_pieces = _set_pieces
 	_stage.fallback_opts = _opts
+	_stage.fallback_enh = _enh
 	if not _roster.is_empty():
 		_stage.roster_override = _roster
 	add_child(_stage)

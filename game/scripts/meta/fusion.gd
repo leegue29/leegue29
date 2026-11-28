@@ -100,10 +100,11 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 	return {"ok": true, "grade_up": up, "star_up": star_up, "reason": ""}
 
 
-## 잘못 넣으면 아까운 재료: 출진 명단에 있음 · 누가 끼고 있음 · 신화 세트 · 대상보다 높은 등급 (로비에서 두 번 눌러야 씀)
+## 잘못 넣으면 아까운 재료: 출진 명단에 있음 · 누가 끼고 있음 · 신화 세트 · 강화한 장비(강화는 넘어가지 않음) · 대상보다 높은 등급
+## (로비에서 두 번 눌러야 씀, 자동 합성은 안 씀)
 static func is_precious(target: Dictionary, mat: Dictionary, is_char: bool) -> bool:
 	if not is_char:
-		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "":
+		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "" or int(mat.get("enh", 0)) > 0:
 			return true
 	elif GameState.profile["roster"].has(int(mat["uid"])):
 		return true
@@ -173,17 +174,36 @@ static func auto_apply(target: Dictionary, is_char: bool) -> Dictionary:
 	return out
 
 
+## 경험치팩이 쓸모 있는지: 레벨·강화 상한이면 false (팩이 그냥 사라지지 않게, 2026-11-28 강화 점검)
+static func can_use_pack(target: Dictionary, is_char: bool) -> bool:
+	if is_char:
+		return int(target["level"]) < Grades.level_cap(target["grade"])
+	return int(target["enh"]) < Grades.enhance_cap(target["grade"])
+
+
 ## 경험치팩 쓰기: pack = "char_S" … "equip_L". 돌려줌: 오른 레벨·강화 단계 (-1이면 못 씀)
 static func use_pack(target: Dictionary, is_char: bool, pack: String) -> int:
 	var p: Dictionary = GameState.profile
-	if int(p["packs"].get(pack, 0)) <= 0 or pack.begins_with("char") != is_char:
+	if int(p["packs"].get(pack, 0)) <= 0 or pack.begins_with("char") != is_char or not can_use_pack(target, is_char):
 		return -1
 	var size: String = pack.split("_")[1]
 	var prog: Dictionary = DataDB.get_tuning()["progression"]
 	p["packs"][pack] = int(p["packs"][pack]) - 1
 	if is_char:
-		return Collection.add_char_exp(target, int(prog["char_packs"][size]))
+		return Collection.add_char_exp(target, pack_exp(pack))
 	return Collection.add_item_exp(target, int(prog["equip_packs"][size]))
+
+
+## 경험치팩 1개가 주는 경험치. 캐릭터 팩은 지금까지 깬 가장 높은 층의 첫 클리어 경험치에 비례
+## (tuning progression.char_pack_floor_mult, 기획서 값 char_packs가 최소)
+static func pack_exp(pack: String) -> int:
+	var prog: Dictionary = DataDB.get_tuning()["progression"]
+	var size: String = pack.split("_")[1]
+	if not pack.begins_with("char"):
+		return int(prog["equip_packs"][size])
+	var top: int = maxi(1, int(GameState.profile.get("highest", 0)))
+	var by_floor: int = roundi(float(prog["floor_exp"]) * top * GameState.exp_mult(top) * float(prog.get("char_pack_floor_mult", {}).get(size, 0)))
+	return maxi(int(prog["char_packs"][size]), by_floor)
 
 
 ## 분해: 금화로 바꿈 (기획서 2-4)

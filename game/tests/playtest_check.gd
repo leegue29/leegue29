@@ -4,6 +4,7 @@ extends "res://tests/campaign_check.gd"
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/playtest_check.tscn -- --skill=basic --difficulty=1 --to=40
 ##   -- --skill=basic : 반응이 느림 (회피 가끔, 스킬 아무거나 가끔, 포션 거의 안 씀, 합성은 같은 캐릭터만, 상점·신화 안 씀)
+##   -- --take_packs : 경험치팩 카드를 고름 (도전 조건 직업 카드·금화가 급할 때 말고는, 강화 밸런스 측정용)
 ##   -- --skill=good  : 보스 예고 피함, 스킬 쿨마다, 포션 HP 40%, 합성·상점·신화 세트 다 씀, 드래곤 층 반복으로 조각 모음
 ## 끝에 '[Playtest] 요약' 줄들을 출력 (섹터별 판 수·클리어 시간·사냥 수·레벨·등급·합성·신화).
 
@@ -18,6 +19,8 @@ var _potions_at_start: int = 0
 var _start_ms: int = 0
 var _mfarm: int = 0                # -- --mythic_farm=N : 목표 층을 깬 뒤 드래곤 층 반복 판 수
 var _mfarm_on: bool = false
+var _take_packs: bool = false     # -- --take_packs
+var _packs_taken: Dictionary = {"char_pack": 0, "equip_pack": 0}
 var _stuck_at: Array[int] = []     # 기본 실력이 막혀서 합성을 배우게 된 층
 
 
@@ -25,12 +28,34 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--skill="):
 			_skill = arg.trim_prefix("--skill=")
+		elif arg == "--take_packs":
+			_take_packs = true
 		elif arg.begins_with("--mythic_farm="):
 			_mfarm = int(arg.trim_prefix("--mythic_farm="))
 	_start_ms = Time.get_ticks_msec()
 	super._ready()
 	# 여러 개를 동시에 돌려도 저장 파일이 겹치지 않게 실력·난이도별 폴더
 	SaveManager.use_dir("user://test_saves/playtest_%s_%d/" % [_skill, _difficulty])
+
+
+## --take_packs: 기본 고르기가 도전 조건 직업 캐릭터나 (급한) 금화가 아니면 쓸모 있는 경험치팩 (장비 팩 먼저)
+func _pick_card(cards: Array, buttons: Array) -> int:
+	var best: int = super._pick_card(cards, buttons)
+	if not _take_packs:
+		return best
+	var bc: Dictionary = cards[best]
+	if String(bc["type"]) == "gold" and int(GameState.profile["gold"]) < 300 + 100 * _floor:
+		return best
+	if String(bc["type"]) == "character" and _needed_classes().has(Collection.class_of(String(bc["id"]))) and not Collection.is_sub(String(bc["id"])):
+		return best
+	for want: String in ["equip_pack", "char_pack"]:
+		if want == "equip_pack" and _lowest_equipped().is_empty():
+			continue
+		for i: int in cards.size():
+			if String(cards[i]["type"]) == want and not (buttons[i] as Button).disabled:
+				_packs_taken[want] = int(_packs_taken[want]) + 1
+				return i
+	return best
 
 
 func _start_floor() -> void:
@@ -325,6 +350,7 @@ func _finish_real(why: String) -> void:
 				gear.append("%s%s+%d%s" % [slot.left(1), it["grade"], int(it["enh"]), ("[" + String(it["set"]) + "]") if String(it.get("set", "")) != "" else ""])
 		members.append("%s%s Lv%d(%s)" % [c["id"], c["grade"], int(c["level"]), " ".join(gear)])
 	print("[Playtest] 요약 명단: %s" % ", ".join(members))
+	print("[Playtest] 요약 고른 경험치팩: 캐릭터 %d · 장비 %d" % [int(_packs_taken["char_pack"]), int(_packs_taken["equip_pack"])])
 	print("[Playtest] 요약 금화 %d, 캐릭터 %d, 장비 %d, 업적 %d" % [int(p["gold"]), p["chars"].size(), p["items"].size(),
 		p.get("achievements", {}).size()])
 	super._finish(why)

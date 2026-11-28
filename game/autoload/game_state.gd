@@ -140,8 +140,11 @@ func sanitize(data: Dictionary) -> int:
 				e[key] = ""
 				fixes += 1
 		var enh: int = clampi(int(e.get("enh", 0)), 0, Grades.enhance_cap(e["grade"]))
-		if enh != int(e.get("enh", 0)):
+		if enh != int(e.get("enh", 0)) or not e.has("enh"):
 			e["enh"] = enh
+			fixes += 1
+		if int(e.get("enh_exp", 0)) < 0 or not e.has("enh_exp") or enh >= Grades.enhance_cap(e["grade"]) and int(e["enh_exp"]) != 0:
+			e["enh_exp"] = 0   # 없거나 음수면 팩을 쓸 때 멈춤, 상한이면 0 (Collection.add_item_exp와 같게)
 			fixes += 1
 		if int(e.get("owner", 0)) != 0 and not seen.has(int(e["owner"])):
 			e["owner"] = 0   # 없는 캐릭터가 끼고 있던 장비

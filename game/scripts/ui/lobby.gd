@@ -854,8 +854,9 @@ func _build_fusion() -> void:
 		var key: String = ("equip_" if _fusion_items else "char_") + size
 		var n: int = int(GameState.profile["packs"].get(key, 0))
 		var pb: Button = UiKit.button(tr("PACK_SIZE_" + size) + " ×%d" % n, _use_pack.bind(key), Vector2(70, 16))
-		pb.tooltip_text = tr("PACK_" + key.to_upper())
-		pb.disabled = n <= 0
+		var useful: bool = Fusion.can_use_pack(target, not _fusion_items)
+		pb.tooltip_text = tr("PACK_EXP_TIP") % [tr("PACK_" + key.to_upper()), UiKit.num(Fusion.pack_exp(key))] if useful else tr("PACK_AT_CAP_ITEM" if _fusion_items else "PACK_AT_CAP_CHAR")
+		pb.disabled = n <= 0 or not useful
 		packs.add_child(pb)
 	right.add_child(UiKit.label(tr("FUSION_MATERIALS"), 8, UiKit.FOCUS))
 	var mats: VBoxContainer = UiKit.vbox(2)

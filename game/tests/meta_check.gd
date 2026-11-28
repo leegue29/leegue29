@@ -116,12 +116,11 @@ func _fusion() -> void:
 	_ok(sword1["grade"] == "B", "롱소드 C 막대 90% + C 1개(50%) → B")
 	p["packs"]["equip_L"] = 1
 	var up: int = Fusion.use_pack(sword1, false, "equip_L")
-	# 필요 강화 경험치 150 × 단계: +1~+4 = 1500 ≤ 2000 < +5까지 2250
-	_ok(int(sword1["enh"]) == 4, "장비 경험치팩(대) 2000 → 강화 +%d (기대 +4)" % int(sword1["enh"]))
+	# 필요 강화 경험치 50 × 단계 (2026-11-28): +1~+5 = 750 ≤ 2000 → B 상한 +5에서 멈춤
+	_ok(int(sword1["enh"]) == 5, "장비 경험치팩(대) 2000 → 강화 +%d (B 상한 +5)" % int(sword1["enh"]))
 	p["packs"]["equip_L"] = 3
 	Fusion.use_pack(sword1, false, "equip_L")
-	Fusion.use_pack(sword1, false, "equip_L")
-	_ok(int(sword1["enh"]) == 5, "강화는 B 등급 상한 +5에서 멈춤 (+%d)" % int(sword1["enh"]))
+	_ok(int(sword1["enh"]) == 5 and int(p["packs"]["equip_L"]) == 3, "상한 +5에서는 팩을 안 씀 (+%d, 남은 팩 %d)" % [int(sword1["enh"]), int(p["packs"]["equip_L"])])
 	var top: Dictionary = Collection.add_char("dwarf", "SSS")
 	_ok(not Fusion.preview(top, Collection.add_char("dwarf", "C"), true)["ok"], "SSS는 더 못 올림")
 	var g: int = Fusion.dismantle(top, true)
