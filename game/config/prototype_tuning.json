@@ -582,6 +582,8 @@
     "freeze_full_stacks": 10,
     "freeze_lock": 2.0,
     "freeze_bonus": 1.2,
+    "freeze_guard_after": 2.0,
+    "_freeze_guard_after": "11-29: 아군만, 얼어 있는 동안과 풀린 뒤 이 초 동안은 빙결이 안 쌓임 (얼음 장판 위에서 계속 다시 얼어붙어 쓰러지던 것). 0이면 끔",
     "paralysis_stagger": 0.15,
     "blind_miss": 0.5
   },
@@ -759,6 +761,8 @@
     "_lanes": "lane_offsets = 동료마다 비켜 서는 깊이(px, 파티 순서별). 멈추는 오차(3px)를 더해도 line_tolerance 안, line_tolerance는 공격 판정 depth_tolerance(12)보다 작게 (7-13)",
     "lane_offsets": [0, -4, 4, -7, 7],
     "_field": "7-20 AI 동료·자동 전투 리더의 필드 행동 (임시값). 빙결 campfire_freeze_stacks 이상이고 campfire_seek px 안에 모닥불이 있으면 가서 녹임. break_enemy_clear px 안에 적이 없으면 화면 안 break_seek px 안의 break_kinds(감옥 우리·상자, 화약통은 적 근처에서 써야 해서 제외)를 부숨",
+    "hazard_escape": true,
+    "_hazard_escape": "11-29: true면 AI 동료가 적 장판 위에 서 있을 때 장판 밖으로 걸어 나감 (40층 은빛 드래곤 얼음 장판이 받은 피해의 50~60%였음). 보통 Lv21 B 조건 충족 40판 승률 약 14% → 30%, freeze_guard_after 2초까지 켜면 42%",
     "campfire_freeze_stacks": 4,
     "campfire_seek": 240,
     "break_enemy_clear": 160,

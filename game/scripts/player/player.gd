@@ -142,6 +142,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	_setup_options()
 
 	status = StatusEffects.new()
+	status.freeze_guard = true
 	status.dot_damage.connect(_on_dot)
 	var hurt: Array = _cfg["hurtbox"]
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)

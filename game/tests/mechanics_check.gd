@@ -18,7 +18,7 @@ func _ready() -> void:
 	_stage.roster_override = ["fighter", "mage", "dwarf"]
 	add_child(_stage)
 	_steps = [_guard_setup, _guard_check, _break_setup, _break_check, _grab_setup, _grab_press, _grab_throw, _grab_check,
-			_dash_setup, _dash_tap2, _dash_attack, _dash_check, _poise_check, _status_setup, _status_check,
+			_dash_setup, _dash_tap2, _dash_attack, _dash_check, _poise_check, _status_setup, _status_check, _freeze_guard, _hazard_escape,
 			_swap_setup, _swap_check, _swap_again, _auto_swap, _wipe]
 
 
@@ -228,6 +228,47 @@ func _status_check() -> void:
 	var m: Monster = _ctx["m"]
 	_ok(m.hp < int(_ctx["m_hp"]), "화상: 1초마다 최대 HP 비율 피해 (%d)" % (int(_ctx["m_hp"]) - m.hp))
 	_ok(m.status.has("frozen") and m.state == Monster.State.LOCKED, "빙결 10스택: 얼어붙음 (상태 %s)" % Monster.State.keys()[m.state])
+
+
+## 11-29 아군 빙결 보호: 얼어 있는 동안·풀린 뒤 status.freeze_guard_after초는 빙결이 안 쌓임 (몬스터는 그대로)
+func _freeze_guard() -> void:
+	var after: float = float(DataDB.get_tuning()["status"].get("freeze_guard_after", 0.0))
+	var s: StatusEffects = StatusEffects.new()
+	s.freeze_guard = true
+	s.apply("freeze", 10)
+	var frozen: bool = s.has("frozen")
+	s.apply("freeze", 6)
+	var during: int = s.stacks("freeze")
+	s.update(float(DataDB.get_tuning()["status"].get("freeze_lock", 2.0)) + 0.05, 100)
+	s.apply("freeze", 6)
+	var right_after: int = s.stacks("freeze")
+	s.update(after + 0.05, 100)
+	s.apply("freeze", 6)
+	var later: int = s.stacks("freeze")
+	var m: StatusEffects = StatusEffects.new()
+	m.apply("freeze", 10)
+	m.apply("freeze", 6)
+	_ok(after > 0.0 and frozen and during == 0 and right_after == 0 and later == 6 and m.stacks("freeze") == 6,
+			"빙결 보호(아군): 얼음 %s, 얼어 있는 동안 %d, 풀린 직후 %d, %.1f초 뒤 %d / 몬스터는 얼어 있어도 %d" % [frozen, during, right_after, after, later, m.stacks("freeze")])
+
+
+## 11-29 AI 동료가 적 장판 위에 서 있으면 장판 밖으로 걸어 나감 (ai.hazard_escape)
+func _hazard_escape() -> void:
+	_reset_all()
+	var boss: Monster = _dummy(400)
+	var mage: Player = _stage.party[1]
+	mage.position = Vector2(120, 300)
+	_stage.spawn_hazard(boss, Vector2(130, 296), {"radius": 40, "duration": 6, "tick_coef": 0.1, "status": ["freeze", 2]})
+	var brain: AiBrain = AiBrain.new(mage)
+	var was: bool = mage.controls_enabled
+	mage.controls_enabled = true
+	var out: Dictionary = brain.think(0.016)
+	mage.controls_enabled = was
+	var mv: Vector2 = out["move"]
+	_ok(_stage.enemy_hazard_at(mage.position) != null and mv.x < 0.0 and mv.y > 0.0,
+			"AI 동료 장판 피하기: 장판 가운데 반대쪽으로 (%s)" % mv)
+	for n: Node in _stage._hazard_pool.active_nodes():
+		_stage._hazard_pool.release(n)
 
 
 # ---------------------------------------------------------------- 리더 교체

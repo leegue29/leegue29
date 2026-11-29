@@ -64,6 +64,8 @@ func think(delta: float) -> Dictionary:
 	_attack_timer -= delta
 	if _seek_campfire(out, stage):
 		return out
+	if _escape_hazard(out, stage):
+		return out
 	var target: Monster = _pick_target(stage)
 	if _seek_breakable(out, stage, target):
 		return out
@@ -134,6 +136,20 @@ func think(delta: float) -> Dictionary:
 			signf(diff.x) if absf(diff.x) > 4.0 else 0.0,
 			signf(diff.y) if absf(diff.y) > 3.0 else 0.0)
 	return out
+
+
+## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
+func _escape_hazard(out: Dictionary, stage: FloorStage) -> bool:
+	if not bool(_cfg.get("hazard_escape", false)):
+		return false
+	var h: Hazard = stage.enemy_hazard_at(me.position)
+	if h == null:
+		return false
+	var away: Vector2 = me.position - h.position
+	if away.length() < 1.0:
+		away = Vector2(-1.0 if me.facing > 0 else 1.0, 0.0)
+	out["move"] = Vector2(signf(away.x) if absf(away.x) > 1.0 else 0.0, signf(away.y) if absf(away.y) > 1.0 else 0.0)
+	return true
 
 
 ## 7-20 빙결이 쌓이면 가까운 모닥불로 가서 녹을 때까지 곁에 섬 (tuning ai.campfire_*)

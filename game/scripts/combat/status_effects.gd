@@ -12,6 +12,8 @@ var _active: Dictionary = {}        # status -> {time: 남은 시간, stacks: in
 var _tick: float = 0.0
 var _paralysis_timer: float = 0.0
 var _freeze_bonus_ready: bool = false
+var freeze_guard: bool = false   # 아군만: 얼어 있는 동안·풀린 뒤 잠깐은 빙결이 안 쌓임 (tuning status.freeze_guard_after)
+var _freeze_guard_left: float = 0.0
 var _cfg: Dictionary = {}
 
 
@@ -38,6 +40,8 @@ func apply(status: String, stacks: int = 1) -> void:
 		"poison":
 			entry["stacks"] = mini(int(entry["stacks"]) + stacks, int(_effect_number("poison", 1, 5)))
 		"freeze":
+			if freeze_guard and float(_cfg.get("freeze_guard_after", 0.0)) > 0.0 and (_active.has("frozen") or _freeze_guard_left > 0.0):
+				return   # 얼음 장판 위에서 계속 다시 얼어붙는 것 막음
 			var full: int = int(_cfg.get("freeze_full_stacks", 10))
 			entry["stacks"] = mini(int(entry["stacks"]) + stacks, full)
 			if entry["stacks"] >= full and not _active.has("frozen"):
@@ -57,6 +61,7 @@ func clear(status: String) -> void:
 func clear_all() -> void:
 	_active.clear()
 	_freeze_bonus_ready = false
+	_freeze_guard_left = 0.0
 
 
 ## 정화: 하나만 지움 (세이크리드 오라). 지운 게 있으면 true
@@ -105,6 +110,7 @@ func consume_freeze_bonus() -> float:
 ## 매 프레임. 마비로 경직이 생기면 true를 돌려줌
 func update(delta: float, max_hp: int) -> bool:
 	var stagger: bool = false
+	_freeze_guard_left = maxf(0.0, _freeze_guard_left - delta)
 	_tick += delta
 	var do_tick: bool = _tick >= 1.0
 	if do_tick:
@@ -122,6 +128,8 @@ func update(delta: float, max_hp: int) -> bool:
 				dot_damage.emit(maxi(1, roundi(max_hp * _effect_number("poison", 0, 1.5) / 100.0 * entry["stacks"])), s)
 		if float(entry["time"]) <= 0.0 and _active.has(s):
 			_active.erase(s)
+			if s == "frozen" and freeze_guard:
+				_freeze_guard_left = float(_cfg.get("freeze_guard_after", 0.0))
 	if _active.has("paralysis"):
 		_paralysis_timer += delta
 		var interval: float = _effect_number("paralysis", 0, 0.5)

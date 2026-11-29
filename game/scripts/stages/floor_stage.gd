@@ -1411,6 +1411,15 @@ func spawn_fx(params: Dictionary) -> void:
 	fx.setup(params)
 
 
+## 이 자리를 덮은 적 장판 (없으면 null). AI 동료가 장판 밖으로 나갈 때 씀
+func enemy_hazard_at(pos: Vector2) -> Hazard:
+	for n: Node in _hazard_pool.active_nodes():
+		var h: Hazard = n as Hazard
+		if h != null and h.owner_monster != null and not h.is_finished() and in_ellipse(pos, h.position, h.radius):
+			return h
+	return null
+
+
 func spawn_hazard(owner: Node2D, pos: Vector2, params: Dictionary) -> void:
 	var h: Hazard = _hazard_pool.acquire(true) as Hazard
 	h.setup(owner, Vector2(pos.x, clampf(pos.y, band.x, band.y)), params, float(_tuning["hazard"]["tick"]))
