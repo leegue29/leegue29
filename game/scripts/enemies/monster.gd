@@ -511,7 +511,7 @@ func receive_hit(hit: Dictionary) -> void:
 	var attacker: Node2D = hit.get("attacker", null)
 	if _cfg.has("poison_touch") and attacker is Player and attacker.position.distance_to(position) < 50.0 \
 			and randf() < float(_cfg["poison_touch"]):
-		(attacker as Player).status.apply("poison")
+		(attacker as Player).try_apply_status("poison", 1)   # 드워프 독 저항도 적용
 	if state in [State.GRABBED, State.THROWN]:
 		if hp <= 0:
 			_die(hit)

@@ -675,3 +675,4 @@ CARD_PACK_USE_CHAR,경험치 %s,%s EXP,经验 %s
 CARD_PACK_USE_EQUIP,강화 경험치 %s,%s enhance EXP,强化经验 %s
 CARD_PACK_WHERE,합성 화면에서 써요,Use in Fusion,在合成界面使用
 TAB_FUSION_PACKS,%s · 팩 %d,%s · %d pk,%s · 包%d
+CARD_BONUS_PACK,덤: %s,Bonus: %s,附赠：%s

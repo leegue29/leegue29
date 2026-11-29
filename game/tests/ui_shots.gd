@@ -117,7 +117,7 @@ func _cards() -> void:
 	var screen: CardScreen = CardScreen.new()
 	add_child(screen)
 	var r: Dictionary = CardRewards.roll(20, "dragon", true)
-	screen.show_cards(r["cards"], r["picks"], {"first": true, "exp": 2000, "levels": {1: 2}})
+	screen.show_cards(r["cards"], r["picks"], {"first": true, "exp": 2000, "levels": {1: 2}, "bonus": CardRewards.first_clear_bonus(1)})
 
 
 func _show(path: String) -> void:

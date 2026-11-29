@@ -4,6 +4,7 @@ extends "res://tests/campaign_check.gd"
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/playtest_check.tscn -- --skill=basic --difficulty=1 --to=40
 ##   -- --skill=basic : 반응이 느림 (회피 가끔, 스킬 아무거나 가끔, 포션 거의 안 씀, 합성은 같은 캐릭터만, 상점·신화 안 씀)
+##   -- --tune=키.키=값 : tuning 값 하나를 이번 실행에서만 바꿈 (여러 번 가능, tests/tune_arg.gd)
 ##   -- --take_packs : 경험치팩 카드를 고름 (도전 조건 직업 카드·금화가 급할 때 말고는, 강화 밸런스 측정용)
 ##   -- --skill=good  : 보스 예고 피함, 스킬 쿨마다, 포션 HP 40%, 합성·상점·신화 세트 다 씀, 드래곤 층 반복으로 조각 모음
 ## 끝에 '[Playtest] 요약' 줄들을 출력 (섹터별 판 수·클리어 시간·사냥 수·레벨·등급·합성·신화).
@@ -21,6 +22,7 @@ var _start_ms: int = 0
 var _mfarm: int = 0                # -- --mythic_farm=N : 목표 층을 깬 뒤 드래곤 층 반복 판 수
 var _mfarm_on: bool = false
 var _take_packs: bool = false     # -- --take_packs
+var _tag: String = ""   # --tune 이 있으면 저장 폴더 이름에 붙임
 var _packs_taken: Dictionary = {"char_pack": 0, "equip_pack": 0}
 var _stuck_at: Array[int] = []     # 기본 실력이 막혀서 합성을 배우게 된 층
 
@@ -29,14 +31,17 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--skill="):
 			_skill = arg.trim_prefix("--skill=")
+		elif arg.begins_with("--tune="):
+			TuneArg.apply(arg.trim_prefix("--tune="))   # 측정용 (tests/tune_arg.gd)
+			_tag += "_t%d" % (hash(arg) % 10000)   # 같이 돌려도 저장 폴더가 겹치지 않게
 		elif arg == "--take_packs":
 			_take_packs = true
 		elif arg.begins_with("--mythic_farm="):
 			_mfarm = int(arg.trim_prefix("--mythic_farm="))
 	_start_ms = Time.get_ticks_msec()
 	super._ready()
-	# 여러 개를 동시에 돌려도 저장 파일이 겹치지 않게 실력·난이도별 폴더
-	SaveManager.use_dir("user://test_saves/playtest_%s_%d/" % [_skill, _difficulty])
+	# 여러 개를 동시에 돌려도 저장 파일이 겹치지 않게 실력·난이도·직업별 폴더
+	SaveManager.use_dir("user://test_saves/playtest_%s_%d_%s%s%s/" % [_skill, _difficulty, _class, "_packs" if _take_packs else "", _tag])
 
 
 ## --take_packs: 기본 고르기가 도전 조건 직업 캐릭터나 (급한) 금화가 아니면 쓸모 있는 경험치팩 (장비 팩 먼저)

@@ -1498,6 +1498,13 @@ func _show_rewards() -> void:
 			_clear_info["shards"] = sh
 			GameState.run["results"].append({"type": "shards", "set": sh["set"], "amount": sh["amount"], "grade": "C"})
 			_hud.show_banner(tr("MYTHIC_SHARDS_GOT") % [tr("SET_" + String(sh["set"]).to_upper()), int(sh["amount"])], 4.0)
+	# 처음 깬 층: 고른 카드와 따로 경험치팩 덤 (2026-11-28 테스트: 팩 카드를 고르면 손해라서)
+	if bool(_clear_info["first"]):
+		var bonus: Dictionary = CardRewards.first_clear_bonus(floor_num)
+		if not bonus.is_empty():
+			CardRewards.grant(bonus)
+			GameState.run["results"].append(bonus)
+			_clear_info["bonus"] = bonus
 	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
 	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
 	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)

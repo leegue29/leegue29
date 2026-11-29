@@ -15,6 +15,7 @@ extends Node
 ##   -- --shield_mult=0.5 : 드래곤 속성 보호막이 받는 피해 배율을 바꿔 봄 (tuning difficulty.shield_damage_mult, 측정용)
 ##   -- --unmet_shield=1 : 조건 미달 보호막을 켬/끔(0) (난이도 표 대신, 측정용)
 ##   -- --unmet_damage=0 :조건 미달일 때 받는 피해 증가를 바꿔 봄 (difficulty_combat under_requirement 대신, 측정용)
+##   -- --tune=monsters.9.poison_touch=0.15 : tuning 값 하나를 이번 실행에서만 바꿈 (측정용)
 ##   -- --set=jade:3 : 신화 세트를 무기·방어구·반지 순으로 3부위 끼고 출진 (세트 효과 측정용, plain:3 = 세트 없는 신화 등급 장비)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
@@ -79,6 +80,8 @@ func _ready() -> void:
 			var sp: PackedStringArray = arg.trim_prefix("--set=").split(":")
 			_set = sp[0]
 			_set_pieces = int(sp[1]) if sp.size() > 1 else 3
+		elif arg.begins_with("--tune="):
+			TuneArg.apply(arg.trim_prefix("--tune="))
 		elif arg.begins_with("--difficulty="):
 			GameState.difficulty = int(arg.trim_prefix("--difficulty=")) as GameState.Difficulty
 		elif arg.begins_with("--unmet_damage="):

@@ -78,6 +78,28 @@ static func item_class(kind: String) -> String:
 	return ""
 
 
+## 보상·상점 장비 종류: equip_roster_chance 확률로 출진 명단 직업 장비 (명단 캐릭터 빈 칸 먼저), 아니면 전체 무작위
+static func reward_item_kind() -> String:
+	var p: Dictionary = GameState.profile
+	var roster: Array = p.get("roster", []) if not p.is_empty() else []
+	if roster.is_empty() or randf() >= float(tuning()["cards"].get("equip_roster_chance", 0.0)):
+		return item_kinds().pick_random()
+	var empty: Array[String] = []
+	var mine: Array[String] = ["ring"]
+	for uid: Variant in roster:
+		var c: Dictionary = char_by_uid(int(uid))
+		if c.is_empty():
+			continue
+		var cls: String = class_of(c["id"])
+		var kinds: Dictionary = {"weapon": String(tuning()["class_weapon"][cls]), "armor": String(tuning()["class_armor"][cls]), "ring": "ring"}
+		for slot: String in SLOTS:
+			if not mine.has(kinds[slot]):
+				mine.append(kinds[slot])
+			if equipped(int(uid), slot).is_empty():
+				empty.append(kinds[slot])
+	return empty.pick_random() if not empty.is_empty() else mine.pick_random()
+
+
 static func item_kinds() -> Array[String]:
 	var out: Array[String] = []
 	for c: String in class_ids():

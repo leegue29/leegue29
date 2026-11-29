@@ -97,6 +97,10 @@ static func on_floor_cleared(floor_num: int) -> bool:
 
 ## 이 층의 조건 글자 (드래곤 층이 아니면 "")
 static func requirement_text(floor_num: int) -> String:
+	# tuning difficulty.requirement_override[층][난이도 키]가 있으면 표(xlsx) 값보다 먼저
+	var over: Dictionary = cfg().get("requirement_override", {}).get(str(floor_num), {})
+	if over.has(key()):
+		return String(over[key()])
 	for row: Dictionary in DataDB.get_table("difficulty_dragon_requirements"):
 		if String(row.get("dragon", "")).begins_with("%d층" % floor_num):
 			return String(row.get(key(), ""))

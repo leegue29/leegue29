@@ -81,15 +81,17 @@ func _cards() -> void:
 func _requirements() -> void:
 	_use(D.NORMAL)
 	var slots: Array = DifficultyRules.parse_requirement(DifficultyRules.requirement_text(40))
-	_ok(slots.size() == 2 and slots[0]["classes"] == ["mage", "dwarf"] and slots[0]["grade"] == "A"
-			and slots[1]["classes"].is_empty() and slots[1]["grade"] == "A" and int(slots[1]["count"]) == 2,
-			"40층 보통 '%s' 읽기" % DifficultyRules.requirement_text(40))
+	_ok(slots.size() == 2 and slots[0]["classes"] == ["mage", "dwarf"] and slots[0]["grade"] == "B"
+			and slots[1]["classes"].is_empty() and slots[1]["grade"] == "B" and int(slots[1]["count"]) == 2,
+			"40층 보통 '%s' 읽기 (tuning requirement_override: 표 A → B)" % DifficultyRules.requirement_text(40))
 	var s20: Array = DifficultyRules.parse_requirement(DifficultyRules.requirement_text(20))
 	_ok(s20.size() == 2 and s20[1]["grade"] == "" and int(s20[1]["count"]) == 1, "20층 '+ 1명' = 등급 상관없이 아무나 1명")
 	var s100: Array = DifficultyRules.parse_requirement(DifficultyRules.requirement_text(100))
 	_ok(s100.size() == 3 and s100[0]["classes"] == ["paladin"] and s100[1]["classes"] == ["fighter"] and s100[1]["grade"] == "SS"
 			and int(s100[2]["count"]) == 3, "100층 '%s' 읽기" % DifficultyRules.requirement_text(100))
 	_use(D.HARD)
+	var h40: Array = DifficultyRules.parse_requirement(DifficultyRules.requirement_text(40))
+	_ok(h40[0]["grade"] == "A" and h40[1]["grade"] == "A", "40층 어려움 '%s' (표 S → A)" % DifficultyRules.requirement_text(40))
 	var s120: Array = DifficultyRules.parse_requirement(DifficultyRules.requirement_text(120))
 	_ok(s120.size() == 3 and s120[0]["grade"] == "★2" and DifficultyRules.grade_step("★2") > DifficultyRules.grade_step("SSS"),
 			"120층 어려움 '%s' (각성 ★) 읽기" % DifficultyRules.requirement_text(120))
@@ -99,7 +101,7 @@ func _requirements() -> void:
 	_use(D.NORMAL)
 	var good: Array = [{"class": "dwarf", "grade": "A"}, {"class": "fighter", "grade": "A"}, {"class": "elf", "grade": "S"}]
 	var no_fire: Array = [{"class": "fighter", "grade": "A"}, {"class": "paladin", "grade": "A"}, {"class": "elf", "grade": "S"}]
-	var low: Array = [{"class": "mage", "grade": "A"}, {"class": "fighter", "grade": "B"}, {"class": "elf", "grade": "A"}]
+	var low: Array = [{"class": "mage", "grade": "B"}, {"class": "fighter", "grade": "C"}, {"class": "elf", "grade": "B"}]
 	var with_sub: Array = [{"class": "mage", "grade": "A"}, {"class": "fighter", "grade": "A"}, {"class": "elf", "grade": "A", "sub": true}]
 	var p_good: Dictionary = DifficultyRules.penalty(40, good)
 	var p_fire: Dictionary = DifficultyRules.penalty(40, no_fire)

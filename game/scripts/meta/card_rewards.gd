@@ -29,6 +29,14 @@ static func _caps(floor_num: int) -> Dictionary:
 			"dragon_max": Grades.from_step(Grades.step(String(base["dragon_max"])) + shift)}
 
 
+## 층을 처음 깼을 때 고른 카드와 따로 주는 경험치팩 (tuning cards.first_clear_pack, 없으면 {})
+static func first_clear_bonus(floor_num: int) -> Dictionary:
+	var order: Array = _cfg().get("first_clear_pack", [])
+	if order.is_empty():
+		return {}
+	return _make(String(order[(maxi(1, floor_num) - 1) % order.size()]), floor_num, "C")
+
+
 static func card_max(floor_num: int) -> String:
 	return _caps(floor_num)["card_max"]
 
@@ -114,7 +122,7 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 				c["id"] = Collection.sub_of(cls)
 				c["count"] = int(_cfg()["sub_copies"])
 		"equip":
-			c["kind"] = Collection.item_kinds().pick_random()
+			c["kind"] = Collection.reward_item_kind()
 			if c["kind"] == "ring":
 				c["element"] = DataDB.get_tuning()["ring"]["elements"].pick_random()
 		"gold":

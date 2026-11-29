@@ -20,6 +20,8 @@ func _ready() -> void:
 	_recommend()
 	_mythic_mix()
 	_pack_card()
+	await _bonus_pack()
+	_equip_kind()
 	await _lobby()
 	GameState.profile = {}
 	print("[LobbyHelpCheck] 결과: 실패 %d개" % _fails)
@@ -82,6 +84,61 @@ func _pack_card() -> void:
 	w = UiKit.card_widget({"type": "equip_pack", "size": "M"})
 	_ok(_has_text(w, tr("CARD_PACK_USE_EQUIP") % UiKit.num(Fusion.pack_exp("equip_M"))), "장비 경험치팩 카드에 강화 경험치 안내")
 	w.free()
+
+
+## 처음 깬 층의 덤 경험치팩 (2026-11-28 1~40층 테스트 뒤)
+func _bonus_pack() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var b1: Dictionary = CardRewards.first_clear_bonus(1)
+	var b2: Dictionary = CardRewards.first_clear_bonus(2)
+	var b41: Dictionary = CardRewards.first_clear_bonus(41)
+	_ok(String(b1.get("type", "")) == "char_pack" and String(b2.get("type", "")) == "equip_pack", "덤 팩: 홀수 층 캐릭터, 짝수 층 장비")
+	_ok(String(b1.get("size", "")) == "S" and String(b41.get("size", "")) == "M", "덤 팩 크기는 층별 팩 크기 (1층 소, 41층 중)")
+	var before: int = int(GameState.profile["packs"].get("char_S", 0))
+	CardRewards.grant(b1)
+	_ok(int(GameState.profile["packs"].get("char_S", 0)) == before + 1, "덤 팩을 받으면 캐릭터 팩 소 +1")
+	var cs: CardScreen = CardScreen.new()
+	add_child(cs)
+	await get_tree().process_frame
+	cs.show_cards([{"type": "gold", "amount": 10, "grade": "C"}], 1, {"first": true, "exp": 100, "bonus": b2})
+	_ok(_has_text(cs, tr("CARD_BONUS_PACK") % CardRewards.describe(b2)), "카드 화면에 '덤: 장비 경험치팩 (소)' 표시")
+	cs.show_cards([{"type": "gold", "amount": 10, "grade": "C"}], 1, {"first": false, "exp": 50})
+	await get_tree().process_frame
+	_ok(not _has_text(cs, tr("CARD_BONUS_PACK") % CardRewards.describe(b2)), "다시 깬 층은 덤 표시 없음")
+	cs.queue_free()
+	await get_tree().process_frame
+
+
+## 장비 카드 종류: 명단 직업·빈 칸 먼저 (2026-11-28 1~40층 테스트 뒤)
+func _equip_kind() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var cards: Dictionary = DataDB.get_tuning()["cards"]
+	var old: float = float(cards["equip_roster_chance"])
+	cards["equip_roster_chance"] = 1.0
+	var kinds: Dictionary = {}
+	for i: int in 200:
+		kinds[Collection.reward_item_kind()] = true
+	_ok(kinds.keys() == ["ring"], "확률 100%%: 시작 파이터 둘 다 반지 칸만 비어서 반지만 나옴 (%s)" % str(kinds.keys()))
+	var mage: Dictionary = Collection.add_char("mage", "B")
+	GameState.profile["roster"].append(int(mage["uid"]))
+	kinds = {}
+	for i: int in 300:
+		kinds[Collection.reward_item_kind()] = true
+	var ok: bool = kinds.has("arcane_staff") and kinds.has("silk_robe") and kinds.has("ring")
+	for k: Variant in kinds:
+		ok = ok and String(k) in ["arcane_staff", "silk_robe", "ring"]
+	_ok(ok, "빈 칸 먼저: 장비 없는 매직 유저를 넣으면 지팡이·로브·반지만 나옴 (%s)" % str(kinds.keys()))
+	cards["equip_roster_chance"] = 0.0
+	kinds = {}
+	for i: int in 600:
+		kinds[Collection.reward_item_kind()] = true
+	_ok(kinds.size() == Collection.item_kinds().size(), "확률 0%%: 13종 모두 나옴 (%d종)" % kinds.size())
+	cards["equip_roster_chance"] = old
+	var n: int = 0
+	for i: int in 2000:
+		if Collection.reward_item_kind() in ["arcane_staff", "silk_robe", "ring"]:
+			n += 1
+	_ok(n > 1400, "기본 %.0f%%: 2000번 중 명단 빈 칸 장비 %d번" % [old * 100.0, n])
 
 
 func _lobby() -> void:

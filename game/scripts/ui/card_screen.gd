@@ -62,6 +62,10 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	var s: Label = UiKit.label(sub, 8, UiKit.DIM)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
+	if info.has("bonus"):
+		var bl: Label = UiKit.label(tr("CARD_BONUS_PACK") % CardRewards.describe(info["bonus"]), 8, Color(0.6, 1, 0.7))
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(bl)
 	var h: HBoxContainer = UiKit.hbox(14)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(h)

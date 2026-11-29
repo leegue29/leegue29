@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 			if stage.in_ellipse(a.position, position, radius):
 				stage.enemy_attack(owner_monster, a, tick_coef, {"knockback": 0.0, "stagger": 0.0, "status": status, "no_flinch": true})
 				if extra_status.size() >= 2:
-					(a as Player).status.apply(extra_status[0], int(extra_status[1]))
+					(a as Player).try_apply_status(extra_status[0], int(extra_status[1]))
 	queue_redraw()
 
 
