@@ -238,3 +238,5 @@
 | 자료 (저장소 기준) | 쓰는 곳 | 종류 | 만든 도구 | 사람이 손본 내용 |
 | --- | --- | --- | --- | --- |
 | `웜스파이어_스토어문구.md` 1~4장 (짧은 소개·긴 소개 About This Game·앞서 해보기 질문과 답 6개·태그 후보, 한국어·영어·중국어 간체) | Steam 스토어 페이지, Steamworks 앞서 해보기 질문 | 문구 작성·번역 | Claude (Anthropic), 2026-11-30 | 개발자가 결정한 내용 반영 (정식 출시 때 가격 올림, 앞서 해보기 6~12개월, 어려움 포함, 중국어 이름 龙脊尖塔). 영어·중국어는 출시 전 원어민 검수 필요 |
+| `13_스팀스토어/원본_TopView/logo_en_a.png`, `logo_en_b.png` (영어 로고 후보 2장, b를 `logo_en.png`로 씀) | Steam 캡슐·라이브러리 로고 (영어) | 게임 로고 | TOPVIEW · GPT Image 2 (생성형 이미지, 2026-11-30) | 가공 스크립트 `game/tools/prepare_store.py`로 마젠타 배경 투명화·가장자리 번짐 정리·크기 맞춤 |
+| `13_스팀스토어/완성/<ko·en·zh_CN>/header_capsule·small_capsule·main_capsule·vertical_capsule·library_capsule.png`, `library_logo.png`, `완성/library_hero.png` | Steam 스토어 캡슐·라이브러리 그림 | 캡슐 그림 | 배경: `07_트레일러&스토어/capsule_main·capsule_vertical·capsule_library_banner.png` (TOPVIEW 생성형 이미지). 로고: 영어는 위 AI 로고, 한국어·중국어는 게임 픽셀 글꼴(fusion-pixel, AI 아님)로 그림 | `prepare_store.py`로 Steam 크기에 맞춰 자르기·로고 올리기 |
