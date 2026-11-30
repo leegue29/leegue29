@@ -2887,6 +2887,28 @@
       "equip": 3
     }
   },
+  "grade_fx": {
+    "_설명": "캐릭터 등급 필드 효과 (기획서 2-2). B 초록 점선 원, A 푸른 원, S 보라 오라, SS 주황 오라+불꽃, SSS 금빛 오라+입자. 색은 data/grade_visuals.csv(Grades.color), SSS 오라·입자만 아래 색. 밝기는 설정 grade_fx(0~10)를 곱함. 그림 단위는 화면 px",
+    "ring": {
+      "B": {"dashes": 12, "dash_fill": 0.55, "rx": 15.0, "ry": 5.0, "width": 1.0, "alpha": 1.0, "fill_alpha": 0.2},
+      "A": {"dashes": 0, "dash_fill": 1.0, "rx": 15.0, "ry": 5.0, "width": 1.0, "alpha": 1.0, "fill_alpha": 0.25}
+    },
+    "aura": {
+      "S": {"radius": 3.0, "alpha": 0.6},
+      "SS": {"radius": 3.5, "alpha": 0.7},
+      "SSS": {"radius": 3.5, "alpha": 0.75, "color": "#FFD54F"}
+    },
+    "aura_pulse_hz": 0.7,
+    "aura_pulse_amount": 0.3,
+    "flames": {"SS": 8},
+    "flame_color": "#FFAA28",
+    "flame_size": [3.0, 7.0],
+    "sparkles": {"SSS": 12},
+    "sparkle_color": "#FFEC96",
+    "rise_speed": 26.0,
+    "rise_height": 48.0,
+    "spread": 17.0
+  },
   "settings": {
     "_설명": "설정 메뉴 (기획서 9-5). 계정 데이터에 저장. type: choice(목록에서 고름) / bool / range(0~10 볼륨). 화면 글자는 SET_<항목>_<값> 번역 키",
     "tabs": [
@@ -2929,7 +2951,8 @@
         "items": [
           "screen_shake",
           "reduce_flash",
-          "telegraph_bold"
+          "telegraph_bold",
+          "grade_fx"
         ]
       }
     ],
@@ -3080,6 +3103,11 @@
       "telegraph_bold": {
         "type": "bool",
         "default": false
+      },
+      "grade_fx": {
+        "type": "range",
+        "options": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "default": 10
       },
       "keys": {
         "type": "keys",

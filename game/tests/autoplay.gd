@@ -16,6 +16,7 @@ extends Node
 ##   -- --unmet_shield=1 : 조건 미달 보호막을 켬/끔(0) (난이도 표 대신, 측정용)
 ##   -- --unmet_damage=0 :조건 미달일 때 받는 피해 증가를 바꿔 봄 (difficulty_combat under_requirement 대신, 측정용)
 ##   -- --tune=monsters.9.poison_touch=0.15 : tuning 값 하나를 이번 실행에서만 바꿈 (측정용)
+##   -- --locale=en : 화면 언어 (ko·en·zh_CN, 스토어 스크린샷용)
 ##   -- --set=jade:3 : 신화 세트를 무기·방어구·반지 순으로 3부위 끼고 출진 (세트 효과 측정용, plain:3 = 세트 없는 신화 등급 장비)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
@@ -47,6 +48,7 @@ var _opts: bool = false
 var _enh: int = 0
 var _roster: Array = []
 var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
+var _locale: String = ""      # --locale=en : 화면 언어 (스토어 스크린샷용)
 
 
 func _ready() -> void:
@@ -90,6 +92,8 @@ func _ready() -> void:
 			DifficultyRules.test_shield = int(arg.trim_prefix("--unmet_shield="))
 		elif arg.begins_with("--shield_mult="):
 			DataDB.get_tuning()["difficulty"]["shield_damage_mult"] = float(arg.trim_prefix("--shield_mult="))
+		elif arg.begins_with("--locale="):
+			_locale = arg.trim_prefix("--locale=")
 	if _repeat > 1:
 		var rep: Array[int] = []
 		for f: int in _floors:
@@ -146,6 +150,8 @@ func _start_floor() -> void:
 	_stage.fallback_enh = _enh
 	if not _roster.is_empty():
 		_stage.roster_override = _roster
+	if _locale != "":
+		TranslationServer.set_locale(_locale)   # 상태 화면이 만들어지기 전에
 	add_child(_stage)
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)

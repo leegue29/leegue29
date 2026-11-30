@@ -363,6 +363,7 @@ SET_GUARD_TOGGLE,가드 토글 (누를 때마다 켜기·끄기),Toggle guard (p
 SET_SCREEN_SHAKE,화면 흔들림,Screen shake,屏幕震动
 SET_REDUCE_FLASH,번쩍임 줄이기,Reduce flashing,减少闪烁
 SET_TELEGRAPH_BOLD,보스 공격 예고 강조,Bold boss attack warnings,强调首领攻击预警
+SET_GRADE_FX,등급 효과 밝기,Grade effect brightness,等级特效亮度
 SET_PRESS_KEY,[새 키를 누르세요 · Esc 취소],[Press a new key · Esc to cancel],[请按新按键 · Esc取消]
 SET_RESET_KEYS,키 기본값으로 되돌리기,Reset keys to default,恢复默认按键
 SET_KEYS_RESET,키를 기본값으로 되돌렸어요,Keys reset to default,已恢复默认按键

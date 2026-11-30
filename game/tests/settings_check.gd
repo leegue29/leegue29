@@ -25,8 +25,10 @@ func _ready() -> void:
 
 
 func _values() -> void:
-	_ok(GameSettings.get_value("language") == "ko" and GameSettings.get_value("window_scale") is int and GameSettings.get_value("window_scale") == 2,
-			"기본값: 언어 ko, 창 크기 ×2 (정수)")
+	# Steam이 켜져 있으면 언어 기본값은 Steam 언어 (시험 앱 480은 영어)
+	var lang: String = SteamService.steam_language() if SteamService.steam_language() != "" else "ko"
+	_ok(GameSettings.get_value("language") == lang and GameSettings.get_value("window_scale") is int and GameSettings.get_value("window_scale") == 2,
+			"기본값: 언어 %s, 창 크기 ×2 (정수)" % lang)
 	var seen: Array = []
 	for i: int in 3:
 		GameSettings.cycle("damage_numbers", 1)

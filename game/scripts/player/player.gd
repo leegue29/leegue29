@@ -60,6 +60,7 @@ var _cfg: Dictionary = {}
 var _attacks: Dictionary = {}
 var _combo_coefs: Array[float] = []
 var _sprite: AnimatedSprite2D
+var grade_fx: GradeFx   # 등급 필드 효과 (기획서 2-2)
 var _attack_name: String = ""
 var _attack_hit_done: bool = false
 var _combo_index: int = 0
@@ -153,6 +154,10 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	_sprite.frame_changed.connect(_on_frame_changed)
 	body.add_child(_sprite)
 	body.move_child(_sprite, 0)
+	grade_fx = GradeFx.new()
+	add_child(grade_fx)
+	move_child(grade_fx, 0)   # 그림자 위, 캐릭터 그림(body) 아래
+	grade_fx.setup(self, grade, _sprite)
 	brain = AiBrain.new(self)
 	_play("idle")
 	print("[Party] %s(%s) %s Lv%d HP %d MP %d 물리 %.0f 마법 %.0f 신성 %.0f 방어 %.0f 강인도 %.0f 반지 %s 스킬 %s" % [
@@ -952,6 +957,8 @@ func _process(delta: float) -> void:
 	if state == State.DODGE or (is_invulnerable() and state not in [State.DEAD, State.KNOCKDOWN]):
 		c.a = 0.55 if (Time.get_ticks_msec() / 60) % 2 == 0 else 1.0
 	_sprite.modulate = c
+	if grade_fx != null:
+		grade_fx.sync(_sprite, delta)
 
 
 func _draw() -> void:
