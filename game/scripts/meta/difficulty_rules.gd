@@ -62,7 +62,7 @@ static func under_requirement() -> Dictionary:
 	var t: String = text("under_requirement")
 	var m: RegExMatch = RegEx.create_from_string("\\+([0-9]+)%").search(t)
 	var taken: float = float(m.get_string(1)) / 100.0 if m != null else 0.0
-	# tuning difficulty.unmet_damage_override[난이도]가 있으면 표(xlsx) 값보다 먼저 (2026-11-27 플레이 테스트: 어려움 +100% → +50%)
+	# tuning difficulty.unmet_damage_override[난이도]가 있으면 표(xlsx) 값보다 먼저 (측정·임시 조정용, 평소엔 비어 있음)
 	var over: Dictionary = cfg().get("unmet_damage_override", {})
 	if over.has(str(int(GameState.difficulty))):
 		taken = float(over[str(int(GameState.difficulty))])
@@ -97,7 +97,7 @@ static func on_floor_cleared(floor_num: int) -> bool:
 
 ## 이 층의 조건 글자 (드래곤 층이 아니면 "")
 static func requirement_text(floor_num: int) -> String:
-	# tuning difficulty.requirement_override[층][난이도 키]가 있으면 표(xlsx) 값보다 먼저
+	# tuning difficulty.requirement_override[층][난이도 키]가 있으면 표(xlsx) 값보다 먼저 (측정·임시 조정용, 평소엔 비어 있음)
 	var over: Dictionary = cfg().get("requirement_override", {}).get(str(floor_num), {})
 	if over.has(key()):
 		return String(over[key()])
