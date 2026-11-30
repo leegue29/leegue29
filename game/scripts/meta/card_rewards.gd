@@ -168,6 +168,15 @@ static func char_draw(floor_num: int) -> Array:
 	var pool: Array = Collection.class_ids().duplicate()
 	var out: Array = []
 	var new_weight: float = float(cfg.get("new_class_weight", 2.0))
+	var rates: Array = cfg.get("grade_rates", {}).get(d, [])
+	# 조건 직업 보장: 다음 드래곤의 도전 조건 직업 칸을 아직 못 채웠으면 그 직업 1장을 먼저 넣음
+	var guarantee: Variant = cfg.get("guarantee_needed", false)
+	if bool(guarantee.get(d, false) if guarantee is Dictionary else guarantee):
+		var need: Array = _needed_classes(int(ceil(float(floor_num + 1) / 20.0)) * 20)
+		if not need.is_empty():
+			var id: String = String(need.pick_random())
+			pool.erase(id)
+			out.append({"type": "character", "id": id, "grade": _draw_grade(caps["sector_grade"], cap, rates), "count": 1, "draw": true})
 	while out.size() < n and not pool.is_empty():
 		var total: float = 0.0
 		for id: String in pool:
@@ -180,8 +189,38 @@ static func char_draw(floor_num: int) -> Array:
 				pick = id
 				break
 		pool.erase(pick)
-		out.append({"type": "character", "id": pick, "grade": _draw_grade(caps["sector_grade"], cap, cfg.get("grade_rates", {}).get(d, [])), "count": 1})
+		out.append({"type": "character", "id": pick, "grade": _draw_grade(caps["sector_grade"], cap, rates), "count": 1, "draw": true})
+	out.shuffle()
 	return out
+
+
+## 그 드래곤의 도전 조건에서 아직 못 채운 직업 칸의 직업 목록 (다 채웠거나 조건이 없으면 [])
+static func _needed_classes(dragon_floor: int) -> Array:
+	var c: Dictionary = DifficultyRules.check(dragon_floor, Shop._owned_members())
+	if not c["has_req"]:
+		return []
+	for s: Dictionary in c["slots"]:
+		if not s["met"] and not s["classes"].is_empty():
+			return s["classes"]
+	return []
+
+
+## 뽑은 캐릭터의 처음 레벨: 다른 캐릭터 중 레벨 높은 5명 평균 × level_ratio (등급 레벨 상한까지)
+static func _draw_level(c: Dictionary) -> void:
+	var levels: Array[int] = []
+	for o: Dictionary in GameState.profile.get("chars", []):
+		if o != c:
+			levels.append(int(o["level"]))
+	if levels.is_empty():
+		return
+	levels.sort()
+	levels.reverse()
+	var top: Array[int] = levels.slice(0, 5)
+	var total: int = 0
+	for l: int in top:
+		total += l
+	var target: int = roundi(float(total) / float(top.size()) * float(_draw_cfg().get("level_ratio", 0.0)))
+	c["level"] = clampi(target, 1, Grades.level_cap(c["grade"]))
 
 
 ## rates = [[기준에서 몇 단계, 확률], ...]
@@ -214,7 +253,9 @@ static func grant(card: Dictionary) -> int:
 				if Collection.inventory_full():
 					overflow_gold += Grades.dismantle_gold(card["grade"])
 				else:
-					Collection.add_char(card["id"], card["grade"])
+					var c: Dictionary = Collection.add_char(card["id"], card["grade"])
+					if bool(card.get("draw", false)):
+						_draw_level(c)
 		"equip":
 			if Collection.inventory_full():
 				overflow_gold += Grades.dismantle_gold(card["grade"])

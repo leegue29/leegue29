@@ -50,6 +50,23 @@ func _ready() -> void:
 			if c["id"] == "fighter":
 				fighter += 1
 	_ok(float(fighter) / 600.0 < 0.5, "이미 있는 직업(파이터)은 덜 나옴: %.0f%%" % (100.0 * fighter / 600.0))
+	GameState.new_profile(GameState.Difficulty.HARD, "fighter")
+	# 조건 직업 보장 (어려움): 파이터만 있으면 10층 뽑기에 20층 조건 직업(화염: 매직 유저·드워프)이 늘 1장 이상
+	var need: Array = CardRewards._needed_classes(20)
+	var always: bool = not need.is_empty()
+	for i: int in 200:
+		var has: bool = false
+		for c: Dictionary in CardRewards.char_draw(10):
+			has = has or need.has(String(c["id"]))
+		always = always and has
+	_ok(always, "조건 직업 보장: 10층 뽑기에 %s 중 1장 이상" % str(need))
+	# 뽑은 캐릭터 처음 레벨 = 레벨 높은 5명 평균 × level_ratio
+	for c: Dictionary in GameState.profile["chars"]:
+		c["level"] = 20
+	CardRewards.grant({"type": "character", "id": "mage", "grade": "B", "count": 1, "draw": true})
+	var drawn: Dictionary = GameState.profile["chars"][-1]
+	var want: int = mini(roundi(20.0 * float(cfg["level_ratio"])), Grades.level_cap("B"))
+	_ok(int(drawn["level"]) == want, "뽑은 캐릭터 레벨 %d (기대 %d)" % [int(drawn["level"]), want])
 	for k: String in ["DRAW_TITLE", "DRAW_SUB", "DRAW_PICK"]:
 		_ok(tr(k) != k, "번역 %s" % k)
 	GameState.profile = {}
