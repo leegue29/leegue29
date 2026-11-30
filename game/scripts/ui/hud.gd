@@ -64,6 +64,15 @@ var _center_label: Label
 var _sub_label: Label
 var _skill_label: Label
 var _skill_time: float = 0.0
+# 필살기 컷인 (2026-11-30): 싸움 화면을 가로지르는 띠 + 키아트 + 스킬 이름. 시간은 실제 시간(히트스톱과 상관없이)
+var _cut: Control
+var _cut_band: ColorRect
+var _cut_edge_top: ColorRect
+var _cut_edge_bottom: ColorRect
+var _cut_art: TextureRect
+var _cut_name: Label
+var _cut_who: Label
+var _cut_start: int = -1
 var _go_blink: float = 0.35
 var _go_time: float = 0.0
 var _boss: Boss
@@ -120,6 +129,7 @@ func _build_field() -> void:
 	_boss_groggy = _bar(Vector2(mid - 140.0, 27), 280, 2, Color(1.0, 0.9, 0.4))
 	_boss_phase = _label(Vector2(mid + 144.0, 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	set_boss(null, "")
+	_build_cutin()
 	_banner = _label(Vector2(FIELD_X, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.size.x = FIELD_W
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -382,6 +392,92 @@ func set_boss(b: Boss, boss_name: String) -> void:
 
 
 ## tint: 스킬 속성 색
+func _build_cutin() -> void:
+	_cut = Control.new()
+	_cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cut.position = Vector2(FIELD_X, 118)
+	_cut.size = Vector2(FIELD_W, 76)
+	_cut.clip_contents = true
+	_cut.visible = false
+	_root.add_child(_cut)
+	_cut_band = ColorRect.new()
+	_cut_band.color = Color(0.03, 0.02, 0.06, 0.82)
+	_cut_band.size = _cut.size
+	_cut_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cut.add_child(_cut_band)
+	_cut_art = TextureRect.new()
+	_cut_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_cut_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_cut_art.size = Vector2(150, 76)
+	_cut_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cut.add_child(_cut_art)
+	for i: int in 2:
+		var e: ColorRect = ColorRect.new()
+		e.size = Vector2(FIELD_W, 2)
+		e.position = Vector2(0, 0 if i == 0 else 74)
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cut.add_child(e)
+		if i == 0:
+			_cut_edge_top = e
+		else:
+			_cut_edge_bottom = e
+	_cut_name = Label.new()
+	var s: LabelSettings = LabelSettings.new()
+	s.font_size = GameFonts.px(20)
+	s.outline_size = 5
+	s.outline_color = Color(0, 0, 0)
+	_cut_name.label_settings = s
+	_cut_name.position = Vector2(150, 18)
+	_cut_name.size = Vector2(FIELD_W - 160, 34)
+	_cut_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cut.add_child(_cut_name)
+	_cut_who = Label.new()
+	var s2: LabelSettings = LabelSettings.new()
+	s2.font_size = GameFonts.px(9)
+	s2.outline_size = 3
+	s2.outline_color = Color(0, 0, 0)
+	_cut_who.label_settings = s2
+	_cut_who.position = Vector2(152, 6)
+	_cut_who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cut.add_child(_cut_who)
+
+
+## 필살기 컷인: 누가 쓰든 (리더·동료). 등급 색 테두리, 직업 키아트가 왼쪽에서 들어옴
+func ult_cutin(member: Player, skill_text: String, tint: Color) -> void:
+	var art: String = "res://assets/ui/keyart/%s.png" % member.class_id
+	var face: String = PORTRAIT_DIR + member.char_id + ".png"
+	_cut_art.texture = load(art) if ResourceLoader.exists(art) else (load(face) if ResourceLoader.exists(face) else null)
+	var gc: Color = Grades.color(member.grade)
+	_cut_edge_top.color = gc
+	_cut_edge_bottom.color = gc
+	_cut_name.text = skill_text
+	_cut_name.label_settings.font_color = tint.lightened(0.35)
+	_cut_who.text = "%s  %s" % [Collection.char_name(member.char_id), Grades.label(member.grade, false)]
+	_cut_who.label_settings.font_color = gc.lightened(0.2)
+	_cut_start = Time.get_ticks_msec()
+	_cut.visible = true
+	_update_cutin()
+
+
+func _update_cutin() -> void:
+	if _cut_start < 0:
+		return
+	var cfg: Dictionary = DataDB.get_tuning()["feel"]
+	var total: float = float(cfg.get("ult_cutin_time", 1.0))
+	var t: float = float(Time.get_ticks_msec() - _cut_start) / 1000.0
+	if t >= total:
+		_cut.visible = false
+		_cut_start = -1
+		return
+	var k_in: float = clampf(t / 0.15, 0.0, 1.0)
+	var k_out: float = clampf((total - t) / 0.2, 0.0, 1.0)
+	_cut.modulate.a = minf(k_in, k_out)
+	_cut.scale = Vector2(1.0, lerpf(0.2, 1.0, ease(k_in, 0.4)))
+	_cut.pivot_offset = _cut.size / 2.0
+	_cut_art.position.x = lerpf(-150.0, 0.0, ease(k_in, 0.3)) + t * 8.0
+	_cut_name.position.x = lerpf(FIELD_W, 150.0, ease(clampf((t - 0.05) / 0.2, 0.0, 1.0), 0.3))
+
+
 func popup_skill(text: String, tint: Color = Color(1, 1, 1)) -> void:
 	_skill_label.text = text
 	_skill_label.modulate = tint
@@ -413,6 +509,7 @@ func _process(delta: float) -> void:
 		_boss_phase.text = "%d/%d" % [_boss.phase + 1, _boss.phase_count] + (" !" if _boss.enraged else "") \
 				+ ("  " + tr("BOSS_SHIELD") if _boss.shield_active else "") \
 				+ ("  " + _boss.parts_text() if not _boss.parts.is_empty() else "")
+	_update_cutin()
 	if _skill_time > 0.0:
 		_skill_time -= delta
 		_skill_label.modulate.a = clampf(_skill_time * 2.0, 0.0, 1.0)

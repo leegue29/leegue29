@@ -1621,6 +1621,11 @@
     }
   },
   "feel": {
+    "ult_cutin_time": 1.0,
+    "ult_cutin_slow": 0.18,
+    "ult_shake": 4.0,
+    "ally_skill_label_time": 1.1,
+    "_ult_cutin": "필살기 컷인 (2026-11-30): 띠가 보이는 실제 시간(초), 쓰는 순간 느려지는 시간(히트스톱), 화면 흔들림. ally_skill_label_time = 동료 스킬 이름이 머리 위에 떠 있는 시간",
     "shake_decay": 18.0,
     "damage_number_rise": 18,
     "damage_number_time": 0.6,
@@ -2837,7 +2842,8 @@
       "char_pack": 15,
       "equip_pack": 15
     },
-    "class_char_chance": 0.35,
+    "class_char_chance": 0.0,
+    "_class_char_chance": "층 카드의 캐릭터가 직업 캐릭터일 확률. 기획서 3-1은 0.35였지만 2026-11-30 사용자 결정으로 0 — 층 카드는 하위 캐릭터만, 직업 캐릭터는 10층 단위 캐릭터 뽑기(char_draw)와 상점에서",
     "sub_copies": 2,
     "repeat_first_char_chance": 0.4,
     "first_clear_pack": ["char_pack", "equip_pack"],
@@ -2864,6 +2870,35 @@
         "L"
       ]
     ]
+  },
+  "skill_grade_fx": {
+    "_설명": "스킬 연출 등급 차이 (2026-11-30, Skills.fx): width = 선 굵기 배율, echo = 등급 색 잔상 고리(굵기 배율, 0이면 없음), sparks = 튀는 파편 수, glitter = 금빛 반짝이 수, color = 등급 색 대신 쓸 색. 범위 예고·구슬은 그대로. 설정 '등급 효과 밝기'가 0이면 모두 끔",
+    "B": {"width": 1.2},
+    "A": {"width": 1.35, "echo": 0.8},
+    "S": {"width": 1.5, "echo": 1.0, "sparks": 6},
+    "SS": {"width": 1.7, "echo": 1.2, "sparks": 10, "color": "#FF9A2E"},
+    "SSS": {"width": 1.9, "echo": 1.4, "sparks": 12, "glitter": 14, "color": "#FFD54F", "glitter_color": "#FFF2B0"}
+  },
+  "item_shine": {
+    "_설명": "장비 아이콘 등급 연출 (2026-11-30, scripts/ui/item_shine.gdshader). sweep = 대각선 빛줄기 밝기, sweep_speed = 1초에 지나가는 횟수, glow = 테두리 빛 색(#RRGGBBAA, AA = 세기), sparkle = 반짝이 세기. 없는 등급은 연출 없음",
+    "A": {"sweep": 0.18, "sweep_speed": 0.35},
+    "S": {"sweep": 0.3, "sweep_speed": 0.45, "glow": "#B060FF38"},
+    "SS": {"sweep": 0.4, "sweep_speed": 0.5, "glow": "#FF902080"},
+    "SSS": {"sweep": 0.45, "sweep_speed": 0.55, "glow": "#FFD54FA0", "sparkle": 0.9}
+  },
+  "char_draw": {
+    "_설명": "캐릭터 뽑기 (2026-11-30 사용자 결정): 10층 단위 층을 처음 깨면 층 카드를 고른 뒤 서로 다른 직업 캐릭터 카드 choices장이 뒤집혀 나오고 1장 고름. 등급 = 섹터 카드 등급 + grade_rates([기준에서 몇 단계, 확률]), 최고는 드래곤 층 dragon_max·다른 층 card_max. 키는 난이도 0 쉬움 · 1 보통 · 2 어려움",
+    "every": 10,
+    "choices": {"0": 4, "1": 3, "2": 2},
+    "grade_rates": {
+      "0": [[0, 0.55], [1, 0.45]],
+      "1": [[0, 0.7], [1, 0.3]],
+      "2": [[-1, 0.2], [0, 0.7], [1, 0.1]]
+    },
+    "new_class_weight": 2.0,
+    "_new_class_weight": "아직 없는 직업 캐릭터가 뽑기 카드에 나올 가중치 (있는 직업 = 1)",
+    "sub_copies": {"0": 3, "1": 2, "2": 2},
+    "_sub_copies": "하위 캐릭터 카드 1장에 든 장 수 (층 카드·상점). 기획서 2-5는 2장, 쉬움만 3장"
   },
   "shop": {
     "_설명": "상점 (기획서 3-3). 가격은 data/shop.csv. 10층 단위 보스를 처음 잡을 때마다 한 단계 열리고 진열이 바뀜.",

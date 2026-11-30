@@ -142,6 +142,9 @@ CARD_EXP,경험치 +%d,EXP +%d,经验 +%d
 CARD_LEVEL_UP,레벨 업 %d번!,%d level-up(s)!,升级 %d 次！
 CARD_FIRST_CLEAR,첫 클리어!,First clear!,首次通关！
 CARD_AUTO,자동으로 고르는 중…,Picking automatically…,正在自动选择……
+DRAW_TITLE,캐릭터 뽑기,Hero Draw,角色抽取
+DRAW_SUB,10층마다 직업 캐릭터 1명을 데려올 수 있어요,Every 10 floors you can recruit one class hero,每10层可以招募一名职业角色
+DRAW_PICK,데려갈 캐릭터 1명을 고르세요,Choose one hero to recruit,请选择一名要招募的角色
 CARD_PICK_MORE,%d장 더 고르세요,Pick %d more,再选 %d 张
 PACK_CHAR_S,캐릭터 경험치팩 (소),Char EXP Pack (S),角色经验包（小）
 PACK_CHAR_M,캐릭터 경험치팩 (중),Char EXP Pack (M),角色经验包（中）
@@ -682,3 +685,13 @@ OBJ_HINT_NEST,독침 둥지: 부수기 전까지 스콜피온이 계속 기어 �
 SNOW_AMBUSH,눈더미에서 프로스트 고블린이 튀어나왔다!,A frost goblin burst out of the snow!,冰霜哥布林从雪堆里跳了出来！
 SNOW_MOUND_BROKEN,숨어 있던 고블린을 먼저 쫓아냈다!,Flushed out the hidden goblin first!,抢先赶走了藏着的哥布林！
 NEST_BROKEN,독침 둥지를 부쉈다!,Smashed the scorpion nest!,砸毁了毒刺巢穴！
+UI_SHOWCASE_WEAPONS,무기 — 등급마다 장식이 늘어나요 (C → SSS),Weapons — more ornate at every grade (C → SSS),武器 — 等级越高装饰越华丽（C → SSS）
+UI_SHOWCASE_ARMOR,방어구 — 등급마다 장식이 늘어나요 (C → SSS),Armor — more ornate at every grade (C → SSS),防具 — 等级越高装饰越华丽（C → SSS）
+UI_SHOWCASE_NEXT,아무 키나 누르면 다음으로,Press any key for next,按任意键继续
+UI_SHOWCASE_GRADE,%s 파티 — %s,%s party — %s,%s 队伍 — %s
+GRADE_FX_C,효과 없음,No effect,无特效
+GRADE_FX_B,초록 발밑 원 · 스킬 선 굵게,Green ring · thicker skill lines,绿色脚下光环 · 技能线条加粗
+GRADE_FX_A,푸른 발밑 원 · 스킬 잔상 고리,Blue ring · skill echo ring,蓝色脚下光环 · 技能残影环
+GRADE_FX_S,보라 오라 · 스킬 파편,Purple aura · skill sparks,紫色光环 · 技能碎片
+GRADE_FX_SS,주황 오라와 불꽃 · 불꽃 파편,Orange aura and flames · flame sparks,橙色光环与火焰 · 火焰碎片
+GRADE_FX_SSS,금빛 오라와 입자 · 금빛 반짝이,Golden aura and motes · golden glitter,金色光环与粒子 · 金色闪光

@@ -62,7 +62,7 @@ static func refresh_stock() -> void:
 		stock.append({"type": "character", "id": classes[i % classes.size()], "grade": _grade_upto(top), "count": 1, "sold": false})
 	for i: int in int(slots["sub"]):
 		stock.append({"type": "character", "id": Collection.sub_of(classes.pick_random()), "grade": _grade_upto(top),
-				"count": int(DataDB.get_tuning()["cards"]["sub_copies"]), "sold": false})
+				"count": CardRewards.sub_copies(), "sold": false})
 	for i: int in int(slots["equip"]):
 		var kind: String = Collection.reward_item_kind()
 		var e: Dictionary = {"type": "equip", "kind": kind, "grade": _grade_upto(top), "count": 1, "sold": false}

@@ -69,7 +69,7 @@ func _start_floor() -> void:
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = f
 	add_child(_stage)
-	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "menu")
+	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "" if _stage._card_screen.drawing else "menu")   # 뽑기 화면이 이어지면 다시 고르기
 
 
 func _physics_process(_delta: float) -> void:
@@ -79,7 +79,7 @@ func _physics_process(_delta: float) -> void:
 	match _stage.phase:
 		FloorStage.Phase.CLEAR:
 			_release()
-			if _waiting == "" and _stage._card_screen._root.visible and not _stage._card_screen._buttons.is_empty():
+			if _waiting == "" and _stage._card_screen._root.visible and not _stage._card_screen._buttons.is_empty() and not _stage._card_screen._locked:
 				_waiting = "picking"
 				var cards: Array = _stage._card_screen._cards
 				for k: int in _stage._card_screen._picks:

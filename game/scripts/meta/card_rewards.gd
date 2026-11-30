@@ -5,6 +5,8 @@ extends RefCounted
 ## 등급 확률: data/card_grade_rates.csv / 최고 등급: data/card_grade_caps.csv / 종류 비율: tuning cards.
 ##
 ## 카드 = {type: character|equip|gold|char_pack|equip_pack, id, kind, element, grade, count, amount, size}
+## 캐릭터 얻는 방식 (2026-11-30 사용자 결정): 층 카드의 캐릭터는 하위 캐릭터만. 직업 캐릭터는
+## 10층 단위 층을 처음 깰 때 '캐릭터 뽑기'(char_draw)로 — 서로 다른 직업 카드 여러 장 중 1장. 장 수·등급은 난이도별 (tuning char_draw)
 
 
 static func _cfg() -> Dictionary:
@@ -120,7 +122,7 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 				c["id"] = cls
 			else:
 				c["id"] = Collection.sub_of(cls)
-				c["count"] = int(_cfg()["sub_copies"])
+				c["count"] = sub_copies()
 		"equip":
 			c["kind"] = Collection.reward_item_kind()
 			if c["kind"] == "ring":
@@ -134,6 +136,64 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 			c["size"] = pack_size(floor_num)
 			c["grade"] = "C"
 	return c
+
+
+## 하위 캐릭터 카드 1장에 들어 있는 장 수 (난이도별, tuning char_draw.sub_copies → 없으면 cards.sub_copies)
+static func sub_copies() -> int:
+	var by: Dictionary = DataDB.get_tuning().get("char_draw", {}).get("sub_copies", {})
+	return int(by.get(str(int(GameState.difficulty)), _cfg()["sub_copies"]))
+
+
+static func _draw_cfg() -> Dictionary:
+	return DataDB.get_tuning().get("char_draw", {})
+
+
+## 이 층을 처음 깨면 캐릭터 뽑기가 있는지 (10층 단위)
+static func has_char_draw(floor_num: int, first: bool) -> bool:
+	var every: int = int(_draw_cfg().get("every", 0))
+	return first and every > 0 and floor_num % every == 0
+
+
+## 캐릭터 뽑기 카드: 서로 다른 직업 캐릭터 n장 (아직 없는 직업이 먼저 나올 확률이 높음).
+## 등급 = 섹터 카드 등급 + 난이도별 확률표 (최고는 드래곤 층이면 dragon_max, 아니면 card_max)
+static func char_draw(floor_num: int) -> Array:
+	var cfg: Dictionary = _draw_cfg()
+	var d: String = str(int(GameState.difficulty))
+	var n: int = int(cfg.get("choices", {}).get(d, 3))
+	var caps: Dictionary = _caps(floor_num)
+	var cap: String = caps["dragon_max"] if FloorPlan.build(floor_num)["type"] == "dragon" else caps["card_max"]
+	var owned: Dictionary = {}
+	for c: Dictionary in GameState.profile.get("chars", []):
+		owned[String(c["id"])] = true
+	var pool: Array = Collection.class_ids().duplicate()
+	var out: Array = []
+	var new_weight: float = float(cfg.get("new_class_weight", 2.0))
+	while out.size() < n and not pool.is_empty():
+		var total: float = 0.0
+		for id: String in pool:
+			total += new_weight if not owned.has(id) else 1.0
+		var r: float = randf() * total
+		var pick: String = pool[0]
+		for id: String in pool:
+			r -= new_weight if not owned.has(id) else 1.0
+			if r <= 0.0:
+				pick = id
+				break
+		pool.erase(pick)
+		out.append({"type": "character", "id": pick, "grade": _draw_grade(caps["sector_grade"], cap, cfg.get("grade_rates", {}).get(d, [])), "count": 1})
+	return out
+
+
+## rates = [[기준에서 몇 단계, 확률], ...]
+static func _draw_grade(base: String, cap: String, rates: Array) -> String:
+	var r: float = randf()
+	var off: int = 0
+	for row: Array in rates:
+		r -= float(row[1])
+		off = int(row[0])
+		if r <= 0.0:
+			break
+	return Grades.from_step(clampi(Grades.step(base) + off, 0, Grades.step(cap)))
 
 
 static func pack_size(floor_num: int) -> String:

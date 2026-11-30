@@ -114,6 +114,10 @@ static func item_icon(item: Dictionary) -> String:
 	if kind == "ring":
 		return "res://assets/items/icon_ring_%s.png" % item.get("element", "fire")
 	var file_kind: String = kind
+	# 등급마다 장식이 늘어나는 v2 아이콘 (2026-11-30, tools/prepare_equip_icons.py)이 있으면 그것
+	var v2: String = "res://assets/items_v2/icon_%s_%s.png" % [file_kind, item["grade"]]
+	if ResourceLoader.exists(v2):
+		return v2
 	return "res://assets/items/icon_%s_%s.png" % [file_kind, item["grade"]]
 
 

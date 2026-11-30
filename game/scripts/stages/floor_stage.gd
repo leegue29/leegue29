@@ -91,6 +91,7 @@ var _textures: Dictionary = {}
 var _meta: Dictionary = {}
 var _hints: Array = []
 var _card_screen: CardScreen
+var _pending_draw: Array = []   # 층 카드 다음에 보여 줄 캐릭터 뽑기 (10층 단위 첫 클리어)
 var auto_battle: bool = false
 var _base_time_scale: float = 1.0
 var _clear_info: Dictionary = {}
@@ -1380,9 +1381,21 @@ func on_player_hit(target: BeltActor) -> void:
 
 
 func on_skill_cast(member: Player, row: Dictionary) -> void:
+	var is_ult: bool = member.skills.get("ultimate", {}).get("id", "") == row["id"]
+	var ec: Color = element_color(String(row.get("element", "physical")))
+	# 필살기: 누가 쓰든 화면을 가로지르는 이름 띠 + 잠깐 느리게 (2026-11-30 '스킬 쓰는 게 보이게')
+	if is_ult:
+		_hud.ult_cutin(member, tr("SKILL_" + String(row["id"]).to_upper()), ec)
+		_hitstop(float(_feel.get("ult_cutin_slow", 0.18)))
+		add_shake(float(_feel.get("ult_shake", 4.0)))
+	# 동료 스킬: 머리 위에 스킬 이름 (리더는 화면 가운데 큰 글씨)
+	if member != leader and not is_ult:
+		spawn_fx({"kind": "label", "pos": member.position, "follow": member, "text": tr("SKILL_" + String(row["id"]).to_upper()),
+				"color": ec.lightened(0.3), "life": float(_feel.get("ally_skill_label_time", 1.1))})
+		spawn_fx({"kind": "ring", "pos": member.position, "radius": float(_feel.get("cast_ring_radius", 44)) * 0.6, "color": ec, "life": 0.25})
 	if member == leader:
 		_hud.popup_skill(tr("SKILL_" + String(row["id"]).to_upper()), element_color(String(row.get("element", "physical"))))
-		AudioBus.sfx("ultimate" if member.skills.get("ultimate", {}).get("id", "") == row["id"] else "skill")
+		AudioBus.sfx("ultimate" if is_ult else "skill")
 		# 스킬을 썼다는 표시: 리더 발밑에서 속성 색 고리가 퍼짐
 		var c: Color = element_color(String(row.get("element", "physical")))
 		add_shake(float(_feel.get("cast_shake", 2.0)))
@@ -1569,6 +1582,7 @@ func _show_rewards() -> void:
 			CardRewards.grant(bonus)
 			GameState.run["results"].append(bonus)
 			_clear_info["bonus"] = bonus
+	_pending_draw = CardRewards.char_draw(floor_num) if CardRewards.has_char_draw(floor_num, bool(_clear_info["first"])) else []
 	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
 	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
 	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)
@@ -1581,6 +1595,13 @@ func _on_cards_finished(picked: Array) -> void:
 		GameState.run["results"].append(c)
 	if overflow_gold > 0:
 		_hud.show_banner(tr("BAG_FULL_TO_GOLD") % overflow_gold, 4.0)
+	# 10층 단위 첫 클리어: 층 카드 다음에 캐릭터 뽑기 (직업 캐릭터 1명)
+	if not _pending_draw.is_empty():
+		var draw: Array = _pending_draw
+		_pending_draw = []
+		AudioBus.sfx("level_up")
+		_card_screen.show_cards(draw, 1, _clear_info, "", true)
+		return
 	SaveManager.save_current()   # 층을 깨고 카드를 고른 뒤 자동 저장 (기획서 9-6)
 	# 자동 반복 (기획서 3-5): 반복 횟수가 남았고 가방이 안 찼으면 같은 층 다시
 	if auto_battle:

@@ -4,6 +4,38 @@ extends RefCounted
 ## cast()는 시전자가 묶여 있는 시간(초)을 돌려준다.
 
 
+## 스킬 연출을 시전자 등급에 맞춰 꺼냄 (2026-11-30): 선 굵기 + A부터 등급 색 잔상 고리, S부터 불꽃 파편, SSS 금빛 반짝이.
+## 범위를 알려 주는 예고·구슬·잔상 선은 크기를 바꾸지 않음 (판정 범위와 달라 보이지 않게). 수치는 tuning skill_grade_fx
+static func fx(m: Player, params: Dictionary) -> void:
+	var stage: FloorStage = m.stage
+	var g: Dictionary = DataDB.get_tuning().get("skill_grade_fx", {}).get(m.grade, {})
+	if g.is_empty() or GameSettings.get_value("grade_fx") == 0:
+		stage.spawn_fx(params)
+		return
+	var kind: String = String(params.get("kind", "ring"))
+	params["width"] = float(g.get("width", 1.0))
+	stage.spawn_fx(params)
+	if not kind in ["ring", "slash", "impact", "burst", "pillar", "cross"]:
+		return
+	var gc: Color = Color.html(String(g["color"])) if g.has("color") else Grades.color(m.grade)
+	var r: float = float(params.get("radius", 30.0))
+	var life: float = float(params.get("life", 0.3))
+	if float(g.get("echo", 0.0)) > 0.0:
+		var e: Dictionary = params.duplicate()
+		e["kind"] = "ring" if kind != "slash" else "slash"
+		e["radius"] = r * 1.15
+		e["color"] = gc
+		e["life"] = life * 1.4
+		e["width"] = float(g.get("width", 1.0)) * float(g["echo"])
+		stage.spawn_fx(e)
+	if int(g.get("sparks", 0)) > 0:
+		stage.spawn_fx({"kind": "spark", "pos": params.get("pos", m.position), "radius": maxf(r, 24.0), "color": gc,
+				"life": life * 1.6, "count": int(g["sparks"]), "follow": params.get("follow", null)})
+	if int(g.get("glitter", 0)) > 0:
+		stage.spawn_fx({"kind": "glitter", "pos": params.get("pos", m.position), "radius": maxf(r, 30.0),
+				"color": Color.html(String(g.get("glitter_color", "#FFEC96"))), "life": life * 2.5, "count": int(g["glitter"])})
+
+
 static func cfg(skill_id: String) -> Dictionary:
 	return DataDB.get_tuning()["skills"].get(skill_id, {})
 
@@ -67,9 +99,9 @@ static func cast(m: Player, row: Dictionary) -> float:
 						if c.has("pull"):
 							t.position.x = move_toward(t.position.x, m.position.x + 26.0 * m.facing, float(c["pull"]))
 					if c.has("steal_chance") and not targets.is_empty() and randf() < float(c["steal_chance"]):
-						stage.spawn_fx({"kind": "burst", "pos": targets[0].position, "radius": 14.0, "color": Color(1, 0.85, 0.3), "life": 0.4})
+						fx(m, {"kind": "burst", "pos": targets[0].position, "radius": 14.0, "color": Color(1, 0.85, 0.3), "life": 0.4})
 						print("[Skills] 플런더: 강탈 성공 (보상 시스템은 6단계)")
-					stage.spawn_fx({"kind": "slash", "pos": m.position + Vector2(18 * m.facing, 0), "radius": float(c.get("range", 50)) * 0.6, "color": color, "facing": m.facing, "life": 0.18}))
+					fx(m, {"kind": "slash", "pos": m.position + Vector2(18 * m.facing, 0), "radius": float(c.get("range", 50)) * 0.6, "color": color, "facing": m.facing, "life": 0.18}))
 			return hits * interval + 0.2
 		"circle":
 			for i: int in hits:
@@ -83,7 +115,7 @@ static func cast(m: Player, row: Dictionary) -> float:
 							t.status.apply(c["status"][0], int(c["status"][1]))
 						else:
 							stage.deal_hit(m, t, hit)
-					stage.spawn_fx({"kind": c.get("fx", "ring"), "pos": m.position, "radius": float(c["radius"]), "color": color, "facing": m.facing, "life": 0.25}))
+					fx(m, {"kind": c.get("fx", "ring"), "pos": m.position, "radius": float(c["radius"]), "color": color, "facing": m.facing, "life": 0.25}))
 			return hits * interval + 0.25
 		"dash":
 			var dist: float = float(c["distance"])
@@ -97,19 +129,19 @@ static func cast(m: Player, row: Dictionary) -> float:
 						if not already.has(t):
 							already.append(t)
 							stage.deal_hit(m, t, base)
-					stage.spawn_fx({"kind": "trail", "pos": m.position, "points": PackedVector2Array([Vector2(-30 * m.facing, -30), Vector2(0, -30)]), "color": color, "life": 0.2}))
+					fx(m, {"kind": "trail", "pos": m.position, "points": PackedVector2Array([Vector2(-30 * m.facing, -30), Vector2(0, -30)]), "color": color, "life": 0.2}))
 			stage.schedule(time, func() -> void: m.skill_velocity = Vector2.ZERO)
 			return time + 0.15
 		"target_area":
 			var center: Vector2 = m.position + Vector2(float(c.get("offset", 50)) * m.facing, 0)
 			var delay: float = float(c.get("delay", 0.0))
 			if c.get("telegraph", false):
-				stage.spawn_fx({"kind": "telegraph", "pos": center, "radius": float(c["radius"]), "color": color, "life": delay})
+				fx(m, {"kind": "telegraph", "pos": center, "radius": float(c["radius"]), "color": color, "life": delay})
 			for i: int in hits:
 				stage.schedule(delay + i * interval, func() -> void:
 					for t: Node2D in stage.enemies_in_circle(center, float(c["radius"])):
 						stage.deal_hit(m, t, base)
-					stage.spawn_fx({"kind": c.get("fx", "ring"), "pos": center, "radius": float(c["radius"]), "color": color, "life": 0.35})
+					fx(m, {"kind": c.get("fx", "ring"), "pos": center, "radius": float(c["radius"]), "color": color, "life": 0.35})
 					stage.add_shake(3.0))
 			return 0.45
 		"projectile":
@@ -137,25 +169,25 @@ static func cast(m: Player, row: Dictionary) -> float:
 			for t: Node2D in chain:
 				stage.deal_hit(m, t, base)
 				pts.append(t.position + Vector2(randf_range(-4, 4), -30))
-			stage.spawn_fx({"kind": "bolt", "pos": Vector2.ZERO, "points": pts, "color": color, "life": 0.3})
+			fx(m, {"kind": "bolt", "pos": Vector2.ZERO, "points": pts, "color": color, "life": 0.3})
 			return 0.35
 		"screen":
 			for i: int in hits:
 				stage.schedule(0.15 + i * interval, func() -> void:
 					for t: Node2D in stage.enemies_on_screen():
 						stage.deal_hit(m, t, base)
-						stage.spawn_fx({"kind": c.get("fx", "ring") if c.get("fx", "") != "bolt" else "bolt", "pos": t.position if c.get("fx", "") != "bolt" else Vector2.ZERO,
+						fx(m, {"kind": c.get("fx", "ring") if c.get("fx", "") != "bolt" else "bolt", "pos": t.position if c.get("fx", "") != "bolt" else Vector2.ZERO,
 								"points": PackedVector2Array([t.position + Vector2(8, -200), t.position + Vector2(-4, -60), t.position + Vector2(2, -20)]),
 								"radius": 40.0, "color": color, "life": 0.3})
 					if c.get("fx", "") == "cross":
-						stage.spawn_fx({"kind": "cross", "pos": stage.screen_center(), "radius": 120.0, "color": color, "life": 0.4})
+						fx(m, {"kind": "cross", "pos": stage.screen_center(), "radius": 120.0, "color": color, "life": 0.4})
 					stage.add_shake(4.0))
 			return 0.3 + hits * interval
 		"buff":
 			var targets: Array = [m] if c.get("self_only", false) else stage.allies()
 			for a: Player in targets:
 				a.add_buff(id, float(c["duration"]), c)
-				stage.spawn_fx({"kind": "ring", "pos": a.position, "radius": 24.0, "color": color, "life": 0.5})
+				fx(m, {"kind": "ring", "pos": a.position, "radius": 24.0, "color": color, "life": 0.5})
 			if c.has("cleanse_every"):
 				var every: float = float(c["cleanse_every"])
 				for k: int in int(float(c["duration"]) / every):
@@ -168,12 +200,12 @@ static func cast(m: Player, row: Dictionary) -> float:
 			for a: Player in stage.allies():
 				if a.position.distance_to(m.position) <= float(c["radius"]):
 					a.heal(roundi(a.max_hp * float(c["ratio"])))
-					stage.spawn_fx({"kind": "ring", "pos": a.position, "radius": 20.0, "color": color, "life": 0.5})
+					fx(m, {"kind": "ring", "pos": a.position, "radius": 20.0, "color": color, "life": 0.5})
 			return 0.4
 		"counter":
 			m.counter = {"until": m.clock + float(c["window"]), "coef": ph["coef"], "element": element,
 					"stun": c.get("stun", false), "skill": id}
-			stage.spawn_fx({"kind": "ring", "pos": m.position, "radius": 22.0, "color": color, "life": float(c["window"]), "follow": m})
+			fx(m, {"kind": "ring", "pos": m.position, "radius": 22.0, "color": color, "life": float(c["window"]), "follow": m})
 			return float(c["window"])
 		"teleport":
 			var target: Node2D = stage.nearest_enemy(m.position, float(c["range"]))
@@ -182,12 +214,12 @@ static func cast(m: Player, row: Dictionary) -> float:
 			var from: Vector2 = m.position
 			m.position = Vector2(target.position.x - float(c["behind"]) * target.facing, target.position.y)
 			m.set_facing(signi(roundi(target.position.x - m.position.x)))
-			stage.spawn_fx({"kind": "trail", "pos": Vector2.ZERO, "points": PackedVector2Array([from + Vector2(0, -30), m.position + Vector2(0, -30)]), "color": color, "life": 0.25})
+			fx(m, {"kind": "trail", "pos": Vector2.ZERO, "points": PackedVector2Array([from + Vector2(0, -30), m.position + Vector2(0, -30)]), "color": color, "life": 0.25})
 			stage.deal_hit(m, target, base)
 			return 0.3
 		"summon":
 			var duration: float = float(c["duration"])
-			stage.spawn_fx({"kind": "orb", "pos": m.position, "follow": m, "follow_offset": Vector2(-14 * m.facing, 0), "color": color, "life": duration})
+			fx(m, {"kind": "orb", "pos": m.position, "follow": m, "follow_offset": Vector2(-14 * m.facing, 0), "color": color, "life": duration})
 			for k: int in int(duration / float(c["interval"])):
 				stage.schedule(float(c["interval"]) * (k + 1), func() -> void:
 					if m.is_dead:

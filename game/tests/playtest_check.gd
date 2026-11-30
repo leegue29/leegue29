@@ -79,7 +79,7 @@ func _start_floor() -> void:
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = f
 	add_child(_stage)
-	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "menu")
+	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "" if _stage._card_screen.drawing else "menu")   # 뽑기 화면이 이어지면 다시 고르기
 	_potions_at_start = _stage.potions_left
 
 

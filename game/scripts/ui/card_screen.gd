@@ -14,6 +14,8 @@ var _picked: Array = []
 var _buttons: Array[Button] = []
 var _info: Label
 var _locked: bool = false   # 다 고른 뒤 결과를 보여 주는 동안 더 못 누름
+var _revealed: bool = false  # 뽑기: 카드가 모두 앞면
+var drawing: bool = false    # 지금 보이는 카드가 캐릭터 뽑기인지 (테스트가 화면 흐름을 따라갈 때)
 const REVEAL_WAIT: float = 0.9   # 마지막 카드를 뒤집고 넘어가기까지 (초)
 
 
@@ -36,18 +38,21 @@ func _clear() -> void:
 
 
 ## info = GameState.on_floor_cleared() 결과 {first, exp, levels}
-func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = "") -> void:
+## draw = true: 캐릭터 뽑기 (10층 단위) — 제목이 다르고, 카드가 하나씩 뒤집혀 다 보인 뒤 1장 고름
+func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = "", draw: bool = false) -> void:
 	_clear()
 	_cards = cards
 	_picks = picks
 	_picked = []
 	_buttons = []
 	_locked = false
+	_revealed = false
+	drawing = draw
 	var v: VBoxContainer = UiKit.vbox(6)
 	v.position = Vector2(110, 40)
 	v.custom_minimum_size = Vector2(420, 0)
 	_root.add_child(v)
-	var title: Label = UiKit.label(tr("CARD_TITLE") % picks, 12, UiKit.FOCUS)
+	var title: Label = UiKit.label(tr("DRAW_TITLE") if draw else tr("CARD_TITLE") % picks, 12, UiKit.FOCUS)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var lv_up: int = 0
@@ -59,10 +64,12 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 		AudioBus.sfx("level_up")
 	if info.get("first", false):
 		sub = tr("CARD_FIRST_CLEAR") + "  " + sub
+	if draw:
+		sub = tr("DRAW_SUB")
 	var s: Label = UiKit.label(sub, 8, UiKit.DIM)
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(s)
-	if info.has("bonus"):
+	if info.has("bonus") and not draw:
 		var bl: Label = UiKit.label(tr("CARD_BONUS_PACK") % CardRewards.describe(info["bonus"]), 8, Color(0.6, 1, 0.7))
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(bl)
@@ -77,6 +84,8 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_info)
 	_buttons[0].grab_focus()
+	if draw:
+		_reveal_all()
 	if auto_pick != "":
 		# 자동 반복: 정한 순서로 골라 바로 넘어감 (기획서 3-5)
 		_info.text = tr("CARD_AUTO")
@@ -101,12 +110,27 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 			_finish_after(minf(wait, REVEAL_WAIT)))
 
 
+## 뽑기: 카드를 왼쪽부터 하나씩 뒤집어 다 보여 줌 (고르기 전까지 잠금)
+func _reveal_all() -> void:
+	_locked = true
+	var gap: float = float(DataDB.get_tuning().get("char_draw", {}).get("reveal_gap", 0.35))
+	for i: int in _buttons.size():
+		get_tree().create_timer(gap * (i + 1), true, false, true).timeout.connect(func() -> void:
+			UiKit.flip_card(_buttons[i])
+			AudioBus.sfx("card_pick"))
+	get_tree().create_timer(gap * (_buttons.size() + 1), true, false, true).timeout.connect(func() -> void:
+		_locked = false
+		_revealed = true
+		_info.text = tr("DRAW_PICK"))
+
+
 func _on_card(i: int) -> void:
 	if _buttons[i].disabled or _locked:
 		return
 	_picked.append(_cards[i])
 	_buttons[i].disabled = true
-	UiKit.flip_card(_buttons[i])   # 고른 카드만 뒤집힘
+	if not _revealed:
+		UiKit.flip_card(_buttons[i])   # 고른 카드만 뒤집힘 (뽑기는 이미 다 뒤집혀 있음)
 	AudioBus.sfx("gold" if _cards[i].get("type", "") == "gold" else "card_pick")
 	if _picked.size() >= _picks:
 		_finish_after(REVEAL_WAIT)
@@ -126,6 +150,7 @@ func _finish_after(seconds: float) -> void:
 
 
 func _done() -> void:
+	drawing = false
 	_root.visible = false
 	finished.emit(_picked)
 

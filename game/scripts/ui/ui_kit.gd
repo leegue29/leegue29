@@ -92,6 +92,24 @@ static func char_icon(char_id: String, size: int = 32) -> TextureRect:
 	return r
 
 
+const SHINE: Shader = preload("res://scripts/ui/item_shine.gdshader")
+
+
+## 장비 아이콘 등급 연출 (tuning item_shine: S 빛줄기, SS 주황 테두리 빛, SSS 금빛 테두리 + 반짝이)
+static func _add_shine(r: TextureRect, grade: String) -> void:
+	var cfg: Dictionary = DataDB.get_tuning().get("item_shine", {}).get(grade, {})
+	if cfg.is_empty():
+		return
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHINE
+	mat.set_shader_parameter("sweep", float(cfg.get("sweep", 0.0)))
+	mat.set_shader_parameter("sweep_speed", float(cfg.get("sweep_speed", 0.5)))
+	var gc: Color = Color.html(String(cfg.get("glow", "#00000000")))
+	mat.set_shader_parameter("glow_color", gc)
+	mat.set_shader_parameter("sparkle", float(cfg.get("sparkle", 0.0)))
+	r.material = mat
+
+
 static func item_icon(item: Dictionary, size: int = 32) -> TextureRect:
 	var r: TextureRect = TextureRect.new()
 	var path: String = Collection.item_icon(item)
@@ -99,6 +117,8 @@ static func item_icon(item: Dictionary, size: int = 32) -> TextureRect:
 	r.custom_minimum_size = Vector2(size, size)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if item.get("kind", "") != "ring":
+		_add_shine(r, String(item.get("grade", "C")))
 	return r
 
 
