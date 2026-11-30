@@ -18,6 +18,7 @@ GameState="*res://autoload/game_state.gd"
 DataDB="*res://autoload/data_db.gd"
 SaveManager="*res://autoload/save_manager.gd"
 AudioBus="*res://autoload/audio_bus.gd"
+SteamService="*res://autoload/steam_service.gd"
 
 [display]
 

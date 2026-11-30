@@ -4,7 +4,7 @@ extends RefCounted
 ## 목록은 tuning achievements.list, 달성은 계정 데이터(SaveManager.account.achievements = {id: 달성 시각})에
 ## 저장해서 난이도 슬롯과 상관없이 유지 (9-6). 저장 데이터가 없는 테스트 전투(자동 플레이 등)에서는 달성하지 않음.
 ## 새로 달성하면 pending에 넣고, 화면(전투 HUD·로비)이 꺼내서 알림을 보여 줌.
-## 8단계에서 Steam 업적(GodotSteam)을 붙일 자리: _unlock.
+## Steam 업적: _unlock이 SteamService.unlock을 부름 (GodotSteam이 없으면 아무 일 없음, 시작할 때 sync_achievements로 다시 맞춤).
 
 static var pending: Array[String] = []
 
@@ -38,6 +38,7 @@ static func _unlock(id: String) -> bool:
 	_store()[id] = int(Time.get_unix_time_from_system())
 	pending.append(id)
 	SaveManager.save_account()
+	SteamService.unlock(id)
 	print("[Achievements] 달성: %s" % id)
 	return true
 

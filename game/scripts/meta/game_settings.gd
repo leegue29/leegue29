@@ -49,6 +49,9 @@ static func get_value(id: String) -> Variant:
 	var s: Dictionary = _store()
 	if s.has(id):
 		return _norm(s[id])
+	# 언어를 고른 적이 없으면 Steam 클라이언트 언어 (Steam이 없으면 "" → 기본값)
+	if id == "language" and SteamService.steam_language() != "":
+		return SteamService.steam_language()
 	# 스팀 덱은 기본값이 다름 (전체 화면 등, tuning settings.deck_defaults)
 	var deck: Dictionary = DataDB.get_tuning()["settings"].get("deck_defaults", {})
 	if GameInput.is_steam_deck() and deck.has(id):

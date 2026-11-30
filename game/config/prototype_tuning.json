@@ -9,6 +9,15 @@
     "_설명": "체험판(데모) 모드 (기획서 9-8 1~10층 체험판). 내보내기 설정 '데모'(기능 태그 demo) 또는 실행 인자 --demo일 때 floors.max_floor를 이 값으로. 어려움은 열리지 않음",
     "max_floor": 10
   },
+  "steam": {
+    "_설명": "Steam 연결 (로드맵 8단계, autoload/steam_service.gd). GodotSteam이 없으면 아무것도 안 함. app_id 480은 Valve 시험용 앱(Spacewar) — Steamworks에서 앱 번호를 받으면 바꿈. demo_app_id는 체험판(--demo) 앱 번호(0 = 본편 번호). achievement_api = 업적 id → Steamworks에 등록한 API 이름(없으면 ACH_ + id 대문자). languages = Steam 언어 → 게임 언어(설정에서 고른 적이 없을 때). pause_on_overlay = 오버레이가 열리면 전투 일시정지",
+    "enabled": true,
+    "app_id": 480,
+    "demo_app_id": 0,
+    "achievement_api": {},
+    "languages": {"koreana": "ko", "english": "en", "schinese": "zh_CN"},
+    "pause_on_overlay": true
+  },
   "achievements": {
     "_설명": "업적 (기획서 9-8). 앞서 해보기는 40층까지의 업적만. kind: boss_kill(match boss), floor_clear(match floor·difficulty 0 쉬움·1 보통·2 어려움), fusion, awaken, char_grade(match grade), sortie(match members), collect(match kinds = 보유 캐릭터 종류 수). '난이도별 120층'은 지금 마지막 층인 40층으로. 이름·설명은 번역 키 ACH_<ID>, ACH_<ID>_DESC",
     "list": [
