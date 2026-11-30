@@ -672,6 +672,8 @@
           34
         ]
       },
+      "snow_mound": {"hits": 2, "size": [28, 16], "gold_base": 20, "gold_per_floor": 2, "broken_text": "SNOW_MOUND_BROKEN"},
+      "nest": {"hits": 4, "size": [30, 18], "gold_base": 30, "gold_per_floor": 3, "broken_text": "NEST_BROKEN"},
       "cart": {
         "hits": 4,
         "size": [
@@ -760,14 +762,14 @@
   "ai": {
     "_lanes": "lane_offsets = 동료마다 비켜 서는 깊이(px, 파티 순서별). 멈추는 오차(3px)를 더해도 line_tolerance 안, line_tolerance는 공격 판정 depth_tolerance(12)보다 작게 (7-13)",
     "lane_offsets": [0, -4, 4, -7, 7],
-    "_field": "7-20 AI 동료·자동 전투 리더의 필드 행동 (임시값). 빙결 campfire_freeze_stacks 이상이고 campfire_seek px 안에 모닥불이 있으면 가서 녹임. break_enemy_clear px 안에 적이 없으면 화면 안 break_seek px 안의 break_kinds(감옥 우리·상자, 화약통은 적 근처에서 써야 해서 제외)를 부숨",
+    "_field": "7-20 AI 동료·자동 전투 리더의 필드 행동 (임시값). 빙결 campfire_freeze_stacks 이상이고 campfire_seek px 안에 모닥불이 있으면 가서 녹임. break_enemy_clear px 안에 적이 없으면 화면 안 break_seek px 안의 break_kinds(독침 둥지·감옥 우리·상자, 둥지가 먼저, 화약통은 적 근처에서 써야 해서 제외)를 부숨",
     "hazard_escape": true,
     "_hazard_escape": "11-29: true면 AI 동료가 적 장판 위에 서 있을 때 장판 밖으로 걸어 나감 (40층 은빛 드래곤 얼음 장판이 받은 피해의 50~60%였음). 보통 Lv21 B 조건 충족 40판 승률 약 14% → 30%, freeze_guard_after 2초까지 켜면 42%",
     "campfire_freeze_stacks": 4,
     "campfire_seek": 240,
     "break_enemy_clear": 160,
     "break_seek": 220,
-    "break_kinds": ["cage", "crate", "crate_iron", "crate_gold", "cart"],
+    "break_kinds": ["nest", "cage", "crate", "crate_iron", "crate_gold", "cart"],
     "line_tolerance": 10,
     "melee_distance": 26,
     "ranged_distance": 110,
@@ -1860,9 +1862,11 @@
       "2": [{"kind": "cart", "per_zone": 1}],
       "8": [{"kind": "trace", "zone": 1, "x": 300, "depth": 0.4, "radius": 40, "flag": "trace_f8"}],
       "11": [{"kind": "poison_pool", "per_zone": 2, "radius": 26, "tick": 1.0, "stack_cap": 2}],
-      "12": [{"kind": "trap", "per_zone": 3, "radius": 12, "damage": 0.1, "thief_gold": 60}]
+      "12": [{"kind": "trap", "per_zone": 3, "radius": 12, "damage": 0.1, "thief_gold": 60}],
+      "28": [{"kind": "snow_mound", "per_zone": 2, "trigger_radius": 30, "ambush_id": "28", "ambush_count": 1}],
+      "36": [{"kind": "nest", "per_zone": 1, "spawn_id": "36", "first_delay": 3.0, "every": [6.0, 8.0], "max_spawns": 3}, {"kind": "crate", "per_zone": 2, "hint": false}, {"kind": "crate_iron", "per_zone": 1, "hint": false}]
     },
-    "_objects": "층 전용 오브젝트 (기획서 5-2 섹터 1 핵심 내용, 수치는 임시값). 자리는 per_zone개를 전투 구역마다 breakables.x_range·depth 안에 층마다 같은 자리로, 또는 zone·x·depth로 하나. cart(2층 불타는 수레) = breakables.types.cart: 부수기 전까지 radius 안의 아군·적에게 tick초마다 화상, 부수면 금화. trace(8층 실종 주민의 흔적) = 리더가 radius 안에 오면 이야기 한 줄 + flag. poison_pool(11층 독 지대) = 곁에 서면 tick초마다 독 1중첩(stack_cap까지). trap(12층 함정) = 밟으면 최대 HP damage 물리 피해(한 번), 파티에 씨프가 있으면 층 시작 때 모두 해체하고 1개당 금화 thief_gold",
+    "_objects": "층 전용 오브젝트 (기획서 5-2 섹터 1 핵심 내용, 수치는 임시값). 자리는 per_zone개를 전투 구역마다 breakables.x_range·depth 안에 층마다 같은 자리로, 또는 zone·x·depth로 하나. cart(2층 불타는 수레) = breakables.types.cart: 부수기 전까지 radius 안의 아군·적에게 tick초마다 화상, 부수면 금화. trace(8층 실종 주민의 흔적) = 리더가 radius 안에 오면 이야기 한 줄 + flag. poison_pool(11층 독 지대) = 곁에 서면 tick초마다 독 1중첩(stack_cap까지). trap(12층 함정) = 밟으면 최대 HP damage 물리 피해(한 번), 파티에 씨프가 있으면 층 시작 때 모두 해체하고 1개당 금화 thief_gold. 섹터 2 (5-3, 2026-11-30 임시값): snow_mound(28층 설원 위장 기습) = 아군이 trigger_radius 안에 오면 ambush_id 몬스터 ambush_count마리가 튀어나옴, 먼저 부수면 금화. nest(36층 독침 둥지) = 전투 중 화면 안이면 first_delay초 뒤부터 every초마다 spawn_id 1마리(max_spawns까지), 부수면 멈추고 금화. kind가 breakables.types에 있으면 칠 수 있는 오브젝트로 놓음(36층 창고 상자 crate·crate_iron), hint false면 층 시작 안내 없음",
     "gimmicks": {
       "_설명": "층 기믹 (기획서 5-2 섹터 2 내용). 전투 중(웨이브가 있을 때)만 동작. 피해는 최대 HP 비율. blizzard: 시야 제한(리더 주변만 밝음), slippery: 미끄러운 바닥(가속 px/s²), avalanche: 깊이 한 줄을 휩쓰는 눈사태, icicles: 아군 머리 위 고드름 낙하, wind: 강풍이 한쪽으로 밀어냄. every = [최소, 최대] 간격(초)",
       "22": {

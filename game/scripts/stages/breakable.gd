@@ -7,12 +7,17 @@ extends BeltActor
 ##  - barrel(화약통): 부수면 터져서 주변 적에게 화염 피해
 ##  - cage(감옥 우리, 34층 포로 해방): 부수면 포로가 풀려나 파티 회복 (tuning floors.events)
 ##  - cart(불타는 수레, 2층): 부수기 전까지 곁의 아군·적에게 화상, 부수면 금화 (tuning floors.objects)
+##  - snow_mound(눈더미, 28층 설원 위장 기습): 아군이 가까이 오면 숨은 몬스터가 튀어나옴, 먼저 부수면 금화
+##  - nest(독침 둥지, 36층): 부수기 전까지 몇 초마다 몬스터가 기어 나옴, 부수면 금화
 ## 층에 들어갈 때 미리 만들어 두고, 부서지면 숨기기만 함 (전투 중 만들거나 지우지 않음, CLAUDE.md 성능 규칙).
 
 signal smashed(b: Breakable, attacker: Node2D)
 
 var kind: String = "crate"
 var cfg: Dictionary = {}
+var extra: Dictionary = {}   # 층 오브젝트 설정 (tuning floors.objects의 그 줄): 눈더미·둥지의 거리·간격
+var spawned: int = 0         # 둥지: 지금까지 기어 나온 수
+var next_at: float = -1.0    # 둥지: 다음에 기어 나올 게임 시간 (-1 = 아직 안 정함)
 var _shake: float = 0.0
 var _stage: FloorStage
 var _tex: Texture2D = null
@@ -45,6 +50,15 @@ func take_hit(attacker: Node2D) -> bool:
 	visible = false
 	smashed.emit(self, attacker)
 	return true
+
+
+## 맞지 않고 스스로 사라짐 (눈더미에서 몬스터가 튀어나옴). 보상 신호는 안 보냄
+func burst() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	hurtbox.set_deferred("monitorable", false)
+	visible = false
 
 
 func _process(delta: float) -> void:
@@ -84,6 +98,21 @@ func _draw() -> void:
 			draw_line(Vector2(bx, -h), Vector2(bx, 0), Color(0.55, 0.58, 0.62), 2.0)
 		draw_rect(Rect2(-w / 2.0, -h, w, 3), Color(0.4, 0.42, 0.46))
 		draw_rect(Rect2(-w / 2.0, -3, w, 3), Color(0.4, 0.42, 0.46))
+	elif kind == "snow_mound":   # 눈더미 (그림이 없어 도형): 둥근 눈 더미 + 가끔 깜빡이는 눈 두 개
+		draw_set_transform(off, 0.0, Vector2(1.0, h / w * 1.6))
+		draw_circle(Vector2(0, -w * 0.18), w * 0.5, Color(0.88, 0.92, 0.98))
+		draw_set_transform(off, 0.0, Vector2.ONE)
+		draw_circle(Vector2(-w * 0.18, -h * 0.75), 3.0, Color(1, 1, 1))
+		if fmod(clock + position.x * 0.01, 3.0) > 2.6:   # 숨은 몬스터의 눈
+			for ex: float in [-3.0, 3.0]:
+				draw_circle(Vector2(ex + w * 0.08, -h * 0.45), 1.2, Color(0.9, 0.2, 0.2))
+	elif kind == "nest":   # 독침 둥지 (그림이 없어 도형): 흙더미 + 구멍 3개
+		draw_set_transform(off, 0.0, Vector2(1.0, h / w * 1.6))
+		draw_circle(Vector2(0, -w * 0.18), w * 0.5, Color(0.42, 0.33, 0.22))
+		draw_set_transform(off, 0.0, Vector2.ONE)
+		for i: int in 3:
+			draw_circle(Vector2((-0.25 + 0.25 * i) * w, -h * (0.5 + 0.15 * float(i % 2))), 2.5, Color(0.1, 0.07, 0.05))
+		draw_circle(Vector2(0, -h * 0.9), 2.0 + sin(clock * 4.0), Color(0.55, 0.8, 0.3, 0.6))   # 독 기운
 	elif kind == "barrel":
 		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.55, 0.22, 0.12))
 		draw_rect(Rect2(-w / 2.0, -h * 0.8, w, 3), Color(0.25, 0.2, 0.18))

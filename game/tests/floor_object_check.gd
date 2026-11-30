@@ -1,5 +1,5 @@
 extends Node
-## 층 전용 오브젝트 점검 (기획서 5-2 섹터 1): 2층 불타는 수레, 8층 실종 주민의 흔적, 11층 독 웅덩이, 12층 함정(씨프 보너스).
+## 층 전용 오브젝트 점검 (기획서 5-2 섹터 1, 5-3 섹터 2): 2층 불타는 수레, 8층 실종 주민의 흔적, 11층 독 웅덩이, 12층 함정(씨프 보너스), 28층 눈더미 기습, 36층 독침 둥지·창고 상자.
 ## 실행 (game 폴더에서):
 ##   godot --headless --path . --fixed-fps 60 res://tests/floor_object_check.tscn
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
@@ -20,6 +20,8 @@ func _ready() -> void:
 	await _trace()
 	await _pool()
 	await _traps()
+	await _snow()
+	await _nest()
 	GameState.profile = {}
 	print("[FloorObjectCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -150,5 +152,91 @@ func _traps() -> void:
 		any_armed = any_armed or o.armed
 	var want: int = traps.size() * int((traps[0] as FloorObject).cfg["thief_gold"])
 	_ok(not any_armed and int(GameState.profile["gold"]) == gold + want, "씨프가 있으면 함정 %d개 해체 + 금화 %d" % [traps.size(), want])
+
+
+func _kind(st: FloorStage, kind: String) -> Array:
+	var out: Array = []
+	for b: Breakable in st.breakables:
+		if b.kind == kind:
+			out.append(b)
+	return out
+
+
+func _monsters(st: FloorStage, id: String) -> int:
+	var n: int = 0
+	for m: Node in st._monster_pool.active_nodes():
+		if (m as Monster).monster_id == id and not (m as Monster).is_dead:
+			n += 1
+	return n
+
+
+## 파티를 화면 왼쪽 끝으로 (오브젝트에서 멀리)
+func _park(st: FloorStage) -> void:
+	for p: Player in st.party:
+		p.position = Vector2(st.screen_x_range().x + 4.0, p.position.y)
+
+
+## 화면 안(0구역)의 첫 번째 것 (층에 막 들어오면 카메라가 아직 안 잡혀 있어 몇 프레임 기다림)
+func _first_on_screen(st: FloorStage, list: Array) -> Breakable:
+	await _wait(5)
+	var xr: Vector2 = st.screen_x_range()
+	for b: Breakable in list:
+		if b.position.x > xr.x + 60.0 and b.position.x < xr.y:
+			return b
+	return null
+
+
+func _snow() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var st: FloorStage = _make(28)
+	var mounds: Array = _kind(st, "snow_mound")
+	_ok(mounds.size() == 2 * _fight_zones(st), "28층 눈더미 구역마다 2개 (%d개)" % mounds.size())
+	_park(st)
+	var b: Breakable = await _first_on_screen(st, mounds)
+	_ok(b != null and not b.is_dead and _monsters(st, "28") == 0, "멀리 있으면 아무 일 없음")
+	st.party[1].position = b.position + Vector2(10, 0)
+	await _wait(10)
+	_ok(b.is_dead and _monsters(st, "28") == int(b.extra["ambush_count"]), "아군이 다가가면 프로스트 고블린 %d마리가 튀어나옴" % _monsters(st, "28"))
+	# 먼저 부수면 기습 없이 금화
+	st = _make(28)
+	_park(st)
+	b = await _first_on_screen(st, _kind(st, "snow_mound"))
+	var gold: int = int(GameState.profile["gold"])
+	for i: int in int(b.cfg["hits"]):
+		st.deal_hit(st.leader, b, {"coef": 1.0})
+	await _wait(10)
+	var want: int = int(b.cfg["gold_base"]) + int(b.cfg["gold_per_floor"]) * 28
+	_ok(b.is_dead and int(GameState.profile["gold"]) == gold + want and _monsters(st, "28") == 0,
+			"%d번 쳐서 먼저 부수면 기습 없음 + 금화 %d" % [int(b.cfg["hits"]), want])
+
+
+func _nest() -> void:
+	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	var st: FloorStage = _make(36)
+	var nests: Array = _kind(st, "nest")
+	_ok(nests.size() == _fight_zones(st), "36층 독침 둥지 구역마다 1개 (%d개)" % nests.size())
+	_ok(_kind(st, "crate").size() >= 2 * _fight_zones(st) and _kind(st, "crate_iron").size() >= _fight_zones(st),
+			"창고 상자: 구역마다 나무 상자 2개 + 철테 상자 1개 이상 (%d·%d개)" % [_kind(st, "crate").size(), _kind(st, "crate_iron").size()])
+	_park(st)
+	var b: Breakable = await _first_on_screen(st, nests)
+	await _wait(int((float(b.extra["first_delay"]) + 0.5) * 60.0))
+	_ok(b.spawned == 1 and _monsters(st, "36") >= 1, "%.0f초 뒤 스콜피온이 기어 나옴" % float(b.extra["first_delay"]))
+	var cap: int = int(b.extra["max_spawns"])
+	for i: int in cap + 1:   # 간격을 기다리지 않고 바로 다음 차례로
+		b.next_at = st._game_time
+		await _wait(8)
+	_ok(b.spawned == cap, "최대 %d마리까지만 (%d)" % [cap, b.spawned])
+	# 부수면 금화 + 멈춤
+	st = _make(36)
+	_park(st)
+	b = await _first_on_screen(st, _kind(st, "nest"))
+	var gold: int = int(GameState.profile["gold"])
+	for i: int in int(b.cfg["hits"]):
+		st.deal_hit(st.leader, b, {"coef": 1.0})
+	b.next_at = st._game_time
+	await _wait(10)
+	var want: int = int(b.cfg["gold_base"]) + int(b.cfg["gold_per_floor"]) * 36
+	_ok(b.is_dead and b.spawned == 0 and int(GameState.profile["gold"]) == gold + want, "%d번 쳐서 부수면 멈춤 + 금화 %d" % [int(b.cfg["hits"]), want])
+	_ok(Array(DataDB.get_tuning()["ai"]["break_kinds"]).find("nest") == 0, "AI 동료는 적이 없으면 둥지부터 부숨 (break_kinds 맨 앞)")
 	_stage.free()
 	_stage = null

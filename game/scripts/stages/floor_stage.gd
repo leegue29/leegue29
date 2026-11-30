@@ -43,6 +43,7 @@ var _pause_menu: PauseMenu
 var _campfires: Array[Campfire] = []
 var _campfire_timer: float = 0.0
 var _campfire_hinted: bool = false
+var _ambush_hinted: bool = false   # 28층 눈더미 기습 안내는 한 번만
 var _recruits: Array = []          # 23층 용병 후보 [{id, grade}]
 var _event_gift: Dictionary = {}   # 3층 대장장이가 주는 장비 카드
 var cages_freed: int = 0           # 34층 이번 판에 푼 포로 수
@@ -943,14 +944,14 @@ func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 		AudioBus.sfx("potion")
 		print("[FloorStage] 포로 해방 %d/%d" % [cages_freed, cage_count()])
 		return
-	if b.kind == "cart":
+	if b.kind in ["cart", "snow_mound", "nest"]:   # 층 오브젝트: 부수면 금화 + 안내 (수레 불·숨은 몬스터·둥지가 멈춤)
 		var cg: int = int(c["gold_base"]) + int(c["gold_per_floor"]) * floor_num
 		if GameState.has_profile():
 			GameState.profile["gold"] = int(GameState.profile["gold"]) + cg
 		show_number(b, cg, "gold")
-		_hud.show_hint(tr("CART_BROKEN"))
-		AudioBus.sfx("explosion")
-		print("[FloorStage] 불타는 수레 부숨 → 금화 %d" % cg)
+		_hud.show_hint(tr(String(c.get("broken_text", "CART_BROKEN"))))
+		AudioBus.sfx("explosion" if b.kind == "cart" else "gold")
+		print("[FloorStage] %s 부숨 → 금화 %d" % [b.kind, cg])
 		return
 	if b.kind == "barrel":
 		var r: float = float(c["radius"])
@@ -1039,7 +1040,7 @@ func _update_campfires(delta: float) -> void:
 					_hud.show_hint(tr("CAMPFIRE_WARM"))
 
 
-# ---------------------------------------------------------------- 층 전용 오브젝트 (섹터 1: 수레·흔적·독 웅덩이·함정)
+# ---------------------------------------------------------------- 층 전용 오브젝트 (섹터 1: 수레·흔적·독 웅덩이·함정, 섹터 2: 눈더미·독침 둥지·창고 상자)
 
 ## 전투 구역마다 n개 자리 (층마다 같은 자리, 파괴 오브젝트와 같은 범위)
 func _object_spots(n: int, salt: int) -> Array[Vector2]:
@@ -1069,9 +1070,10 @@ func _setup_floor_objects() -> void:
 			var z: int = mini(int(e.get("zone", 0)), _zones.size() - 1)
 			spots = [Vector2(_zone_left(z) + float(e.get("x", 300)), lerpf(band.x, band.y, float(e.get("depth", 0.5))))]
 		for pos: Vector2 in spots:
-			if kind == "cart":
+			if _tuning["breakables"]["types"].has(kind):   # 칠 수 있는 것 (수레·눈더미·둥지·창고 상자)
 				var b: Breakable = Breakable.new()
-				b.setup(self, "cart", pos)
+				b.setup(self, kind, pos)
+				b.extra = e
 				_actors.add_child(b)
 				b.smashed.connect(_on_smashed)
 				breakables.append(b)
@@ -1088,7 +1090,8 @@ func _setup_floor_objects() -> void:
 			for o: FloorObject in floor_objects:
 				if o.kind == "trace":
 					o.armed = false   # 이미 읽은 흔적
-		_hud.show_hint(tr("OBJ_HINT_" + kind.to_upper()))
+		if bool(e.get("hint", true)):
+			_hud.show_hint(tr("OBJ_HINT_" + kind.to_upper()))
 	# 12층 함정 해체 (씨프 보너스): 파티에 씨프(하위 캐릭터 포함)가 있으면 층 시작 때 모두 해체
 	var traps: Array[FloorObject] = []
 	for o: FloorObject in floor_objects:
@@ -1140,6 +1143,7 @@ func _update_floor_objects(delta: float) -> void:
 	if _object_timer > 0.0:
 		return
 	_object_timer = 0.1
+	_update_lurkers()
 	for o: FloorObject in floor_objects:
 		match o.kind:
 			"trap":
@@ -1159,6 +1163,57 @@ func _update_floor_objects(delta: float) -> void:
 					GameState.set_flag(String(o.cfg.get("flag", "trace")), "found")
 					_hud.show_banner(tr("TRACE_F%d" % floor_num), 5.0)
 					AudioBus.sfx("ui_select")
+
+
+## 28층 눈더미·36층 독침 둥지 (섹터 2 층 오브젝트): 전투 중이고 화면 안에 있을 때만
+##  - snow_mound: 아군이 trigger_radius 안에 오면 ambush_id 몬스터 ambush_count마리가 튀어나오고 눈더미는 사라짐
+##  - nest: first_delay초 뒤부터 every[최소, 최대]초마다 spawn_id 몬스터 1마리 (max_spawns까지)
+func _update_lurkers() -> void:
+	if phase != Phase.FIGHT and phase != Phase.WAVE_BREAK:
+		return
+	var xr: Vector2 = screen_x_range()
+	for b: Breakable in breakables:
+		if b.is_dead or b.position.x < xr.x or b.position.x > xr.y:
+			continue
+		match b.kind:
+			"snow_mound":
+				for p: Player in allies():
+					if in_ellipse(p.position, b.position, float(b.extra.get("trigger_radius", 30))):
+						_snow_ambush(b)
+						break
+			"nest":
+				if b.spawned >= int(b.extra.get("max_spawns", 3)):
+					continue
+				if b.next_at < 0.0:
+					b.next_at = _game_time + float(b.extra.get("first_delay", 3.0))
+				elif _game_time >= b.next_at:
+					var ev: Array = b.extra.get("every", [6.0, 8.0])
+					b.next_at = _game_time + randf_range(float(ev[0]), float(ev[1]))
+					var m: Monster = _monster_pool.acquire() as Monster
+					if m == null:
+						continue   # 동시 상한이면 다음 차례에
+					b.spawned += 1
+					m.spawn(String(b.extra.get("spawn_id", "36")), b.position + Vector2(randf_range(-10, 10), 4), floor_num)
+					spawn_fx({"kind": "burst", "pos": b.position, "radius": 16.0, "color": Color(0.55, 0.8, 0.3), "life": 0.3})
+					print("[FloorStage] 둥지에서 #%s 기어 나옴 (%d/%d)" % [String(b.extra.get("spawn_id", "36")), b.spawned, int(b.extra.get("max_spawns", 3))])
+
+
+func _snow_ambush(b: Breakable) -> void:
+	b.burst()
+	spawn_fx({"kind": "burst", "pos": b.position, "radius": 24.0, "color": Color(0.92, 0.95, 1.0), "life": 0.35})
+	add_shake(2.0)
+	AudioBus.sfx("hit_heavy")
+	var n: int = 0
+	for i: int in int(b.extra.get("ambush_count", 1)):
+		var m: Monster = _monster_pool.acquire() as Monster
+		if m == null:
+			break
+		m.spawn(String(b.extra.get("ambush_id", "28")), b.position + Vector2((i * 2 - 1) * 12.0, randf_range(-4, 4)), floor_num)
+		n += 1
+	if not _ambush_hinted:
+		_ambush_hinted = true
+		_hud.show_hint(tr("SNOW_AMBUSH"))
+	print("[FloorStage] 눈더미 기습: %d마리" % n)
 
 
 ## AI용: 가장 가까운 모닥불 (max_dist 안, 없으면 null)
