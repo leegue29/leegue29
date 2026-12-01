@@ -3,6 +3,7 @@ extends Node
 ## 게임 저장은 건드리지 않음 (test_saves). 창 모드로 실행해야 그림이 찍힘.
 ## 실행 (game 폴더에서):
 ##   godot --path . --resolution 640x360 --fixed-fps 60 res://tools/store_shots.tscn -- --mode=battle --floor=40 --grade=SSS --boss=1 --secs=14 --every=0.25 --out=C:/shots/f40
+##   --lang=en : 화면 언어 (en, zh_CN)
 ##   --mode=draw : 같은 전투 뒤에 캐릭터 뽑기 화면(카드가 다 뒤집힌 뒤)을 띄움
 
 const ROSTER: Array = ["fighter", "paladin", "elf", "dwarf", "mage"]
@@ -28,6 +29,8 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_arg("out", "user://store_shots"))
 	var f: int = int(_arg("floor", "40"))
 	GameState.current_floor = f
+	if _arg("lang", "") != "":
+		TranslationServer.set_locale(_arg("lang", ""))   # 스토어 언어별 스크린샷 (en, zh_CN)
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = f
 	_stage.auto_waves = false
