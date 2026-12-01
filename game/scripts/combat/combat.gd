@@ -119,6 +119,15 @@ static func balance_hp_mult(kind: String, floor_num: int) -> float:
 	return float(arr[-1][1])
 
 
+## 난이도·층 구간 배율 (tuning balance.<key>: {난이도: [[이 층까지, 배율], ...]}, 해당 없으면 1)
+static func difficulty_floor_mult(key: String, floor_num: int) -> float:
+	var rows: Array = DataDB.get_tuning()["balance"].get(key, {}).get(str(int(GameState.difficulty)), [])
+	for r: Array in rows:
+		if floor_num <= int(r[0]):
+			return float(r[1])
+	return 1.0
+
+
 ## 층별 몬스터 HP (기획서 4-2)
 static func monster_hp(base_hp: float, floor_num: int) -> int:
 	var f: float = float(floor_num - 1)

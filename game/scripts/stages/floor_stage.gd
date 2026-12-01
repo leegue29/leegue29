@@ -556,8 +556,8 @@ func _apply_challenge() -> void:
 	var c: Dictionary = challenge["check"]
 	print("[FloorStage] 드래곤 도전 조건 (%s): %s → %s, 보호막 %s, 받는 피해 ×%.2f" % [DifficultyRules.key(),
 			DifficultyRules.requirement_text(floor_num), "충족" if c["all_ok"] else "미달", str(boss.shield_active), incoming_damage_mult])
-	if not c["class_ok"] and GameState.has_profile():
-		Shop.ensure_needed(floor_num)   # 직업 칸 미달: 상점에 그 직업을 진열 (운에 막히지 않게)
+	if not c["all_ok"] and GameState.has_profile():
+		Shop.ensure_needed(floor_num)   # 조건 미달: 상점에 그 직업·등급을 진열 (운에 막히지 않게)
 	if not c["all_ok"]:
 		var text: String = tr("REQ_UNMET_DAMAGE") % roundi(float(challenge["damage_taken"]) * 100.0)
 		if boss.shield_active:

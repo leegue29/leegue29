@@ -8,6 +8,8 @@ extends Node
 ##   -- --farm=3 : (7단계 마무리) 같은 층에서 두 번 지면 직전 층을 farm번 반복(카드·경험치로 성장)한 뒤 다시 도전.
 ##                 기획서 8-3처럼 드래곤 층은 반복이 필요해서. 섹터별 반복 횟수를 끝에 출력 (기획서 8-3 평균 반복과 비교)
 ##   -- --max_runs=120 : 전체 판 수 상한 (40층까지면 400 정도)
+##   -- --detail : 판마다 [Detail] 줄 (2026-12-01 밸런스 세부 점검) — 남은 HP·포션·처치 수, 로비 정리(합성 횟수·등급 상승·금화 사용·
+##                 상점·경험치팩), 명단의 무기·방어구 등급+강화
 ##   -- --demo_strip : 체험판처럼 (Demo.forced + 내보내기와 같은 규칙으로 11층 이후 데이터를 뺌, DemoStrip). --to=10과 같이
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
@@ -30,6 +32,10 @@ var _max_runs: int = 120
 var _runs: int = 0
 var _farm_left: int = 0        # 남은 반복 판 수 (반복 중이면 _floor - 1을 돎)
 var _repeats: Dictionary = {}  # 섹터 → 반복 판 수
+var _detail: bool = false
+var _kills: int = 0
+var _pot_start: int = 0
+var _stat: Dictionary = {}     # 이번 로비 정리에서 한 일 (--detail)
 
 
 func _ready() -> void:
@@ -44,6 +50,8 @@ func _ready() -> void:
 			_farm = int(arg.trim_prefix("--farm="))
 		elif arg.begins_with("--max_runs="):
 			_max_runs = int(arg.trim_prefix("--max_runs="))
+		elif arg == "--detail":
+			_detail = true
 		elif arg == "--demo_strip":
 			Demo.forced = true
 			DataDB.get_tuning()["floors"]["max_floor"] = DemoStrip.demo_max_floor(DataDB.get_tuning())
@@ -69,6 +77,10 @@ func _start_floor() -> void:
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = f
 	add_child(_stage)
+	_kills = 0
+	_pot_start = _stage.potions_left
+	for m: Node in _stage._monster_pool._free:
+		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
 	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "" if _stage._card_screen.drawing else "menu")   # 뽑기 화면이 이어지면 다시 고르기
 
 
@@ -126,7 +138,28 @@ func _after_clear(ok: bool) -> void:
 		int(p["gold"]), p["chars"].size() + p["items"].size(), ", ".join(members)]
 	print("[Campaign] " + line)
 	_log.append(line)
+	var hp: float = 0.0
+	var hp_max: float = 0.0
+	for m: Player in _stage.party:
+		hp += maxf(0.0, float(m.hp))
+		hp_max += float(m.max_hp)
+	var fight: String = "hp=%.0f pot=%d kills=%d" % [100.0 * hp / maxf(hp_max, 1.0),
+			_pot_start - _stage.potions_left, _kills]
+	var gold_before: int = int(p["gold"])
+	_stat = {"fc": 0, "fi": 0, "uc": 0, "ui": 0, "spent": 0, "shop": 0, "pack": 0}
 	_manage()
+	if _detail:
+		var gear: Array[String] = []
+		for uid: Variant in p["roster"]:
+			var c: Dictionary = Collection.char_by_uid(int(uid))
+			var g: Array[String] = []
+			for it: Dictionary in p["items"]:
+				if int(it.get("owner", 0)) == int(uid):
+					g.append("%s%s+%d" % [String(it["kind"]).left(4), it["grade"], int(it["enh"])])
+			gear.append("%s:%s" % [c["id"], "/".join(g)])
+		print("[Detail] f=%d ok=%d t=%.1f %s | fuseC=%d upC=%d fuseI=%d upI=%d shop=%d pack=%d gold=%d->%d | %s" % [
+			_stage.floor_num, 1 if ok else 0, _time, fight, _stat["fc"], _stat["uc"], _stat["fi"], _stat["ui"],
+			_stat["shop"], _stat["pack"], gold_before, int(p["gold"]), " ".join(gear)])
 	_runs += 1
 	if _runs >= _max_runs:
 		_fails += 1
@@ -162,9 +195,10 @@ func _after_clear(ok: bool) -> void:
 func _manage() -> void:
 	var p: Dictionary = GameState.profile
 	_shop()
+	var saving: bool = _buy_guarantee()
 	_set_roster()
 	_equip_best()
-	for i: int in 3:   # 합성으로 등급이 오르면 명단·장비가 바뀌니 몇 번 되풀이
+	for i: int in (0 if saving else 3):   # 합성으로 등급이 오르면 명단·장비가 바뀌니 몇 번 되풀이 (보장 캐릭터를 사려고 모으는 중이면 안 함)
 		var did_c: bool = _fuse_all(true)
 		var did: bool = _fuse_all(false) or did_c
 		_set_roster()
@@ -183,11 +217,40 @@ func _manage() -> void:
 					low = c
 			if Fusion.use_pack(low, true, "char_" + size) < 0:
 				break
+			_stat["pack"] = int(_stat.get("pack", 0)) + 1
 		while int(p["packs"].get("equip_" + size, 0)) > 0:
 			var it: Dictionary = _lowest_equipped()
 			if it.is_empty() or Fusion.use_pack(it, false, "equip_" + size) < 0:
 				break
+			_stat["pack"] = int(_stat.get("pack", 0)) + 1
 	_tidy_bag()
+
+
+## 상점 등급 조건 보장 (2026-12-01): 다음 드래곤 조건을 못 채웠고, 사면 채워지는 캐릭터가 진열돼 있으면 삼.
+## 금화가 모자라면 true (모으는 중 → 합성에 금화를 안 씀). 사람도 로비 상점에서 그 칸을 보고 모으는 것과 같게
+func _buy_guarantee() -> bool:
+	if not Shop.is_open():
+		return false
+	var nd: int = Shop.next_dragon_floor()
+	var owned: Array = Shop._owned_members()
+	if DifficultyRules.check(nd, owned)["all_ok"]:
+		return false
+	var st: Array = Shop.stock()
+	for i: int in st.size():
+		var s: Dictionary = st[i]
+		if s.get("sold", false) or String(s.get("type", "")) != "character" or Collection.is_sub(String(s["id"])):
+			continue
+		var more: Array = owned.duplicate()
+		more.append({"class": Collection.class_of(String(s["id"])), "grade": s["grade"], "sub": false})
+		if not DifficultyRules.check(nd, more)["all_ok"]:
+			continue
+		if int(GameState.profile["gold"]) < int(s["price"]):
+			return true
+		if Shop.buy(i) == "":
+			_stat["shop"] = int(_stat.get("shop", 0)) + 1
+			print("[Campaign] 상점(조건 보장): %s %s (금화 %d)" % [s["id"], s["grade"], int(s["price"])])
+		return false
+	return false
 
 
 ## 다음 드래곤 층(이 섹터 끝)의 도전 조건 칸 [{classes, grade, count}]
@@ -258,9 +321,14 @@ func _fuse_all(is_char: bool) -> bool:
 					best_m = m
 		if best_t.is_empty() or best_v < 0.24:
 			break
-		if not Fusion.apply(best_t, best_m, is_char)["ok"]:
+		var res: Dictionary = Fusion.apply(best_t, best_m, is_char)
+		if not res["ok"]:
 			break
 		did = true
+		var k: String = "c" if is_char else "i"
+		_stat["f" + k] = int(_stat.get("f" + k, 0)) + 1
+		if res.get("grade_up", false):
+			_stat["u" + k] = int(_stat.get("u" + k, 0)) + 1
 	return did
 
 
@@ -283,6 +351,7 @@ func _shop() -> void:
 		var id: String = String(s.get("id", ""))
 		if (need.has(Collection.class_of(id)) or have.has(id)) and int(p["gold"]) - int(s["price"]) >= 300:
 			if Shop.buy(i) == "":
+				_stat["shop"] = int(_stat.get("shop", 0)) + 1
 				print("[Campaign] 상점: %s %s (금화 %d)" % [id, s["grade"], int(s["price"])])
 
 
@@ -327,6 +396,8 @@ func _pick_card(cards: Array, buttons: Array) -> int:
 				var cls: String = Collection.class_of(String(c["id"]))
 				if need.has(cls) and not Collection.is_sub(String(c["id"])):
 					v = 100.0 + g
+				elif p["chars"].size() < int(DataDB.get_tuning()["party"].get("max_members", 5)):
+					v = 80.0 + g   # 출진 명단을 아직 못 채움 (2026-12-01: 어려움 5·10층에서 3명 파티로 전멸) — 사람도 먼저 채움
 				elif roster_ids.has(String(c["id"])):
 					v = 50.0 + g
 				else:

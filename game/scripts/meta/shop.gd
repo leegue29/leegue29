@@ -89,35 +89,78 @@ static func _owned_members() -> Array:
 	return out
 
 
-## 그 드래곤의 도전 조건 직업 칸을 가진 캐릭터로 못 채우면 진열의 직업 캐릭터 한 칸을 그 직업으로. 바꿨으면 true
+## 그 드래곤의 도전 조건을 가진 캐릭터로 못 채우면 진열의 직업 캐릭터 한 칸을 바꿈. 바꿨으면 true
+##   - 직업 칸 미달: 그 직업 (섹터 카드 등급). 그 직업은 가졌는데 등급이 모자라면 (guarantee_grade) 그 직업을 조건 등급으로
+##   - 직업 칸은 채웠고 등급 칸(예: "A 2명")만 미달 (tuning shop.guarantee_grade, 2026-12-01 어려움 40층 막힘):
+##     가진 직업 캐릭터 중 그 등급에 가장 가까운 캐릭터와 같은 직업을 조건 등급으로 (드래곤 카드 최고 등급까지)
 static func ensure_needed(dragon_floor: int) -> bool:
 	if not is_open() or not GameState.profile.has("shop"):
 		return false
 	var c: Dictionary = DifficultyRules.check(dragon_floor, _owned_members())
-	if not c["has_req"] or c["class_ok"]:
+	if not c["has_req"] or c["all_ok"]:
 		return false
-	var need: Array = []
-	for s: Dictionary in c["slots"]:
-		if not s["met"] and not s["classes"].is_empty():
-			need = s["classes"]
-			break
+	var top: String = CardRewards.sector_grade(maxi(1, int(GameState.profile.get("highest", 1))))
+	var want: Dictionary = {}   # {ids: 진열할 직업 후보, grade}
+	if not c["class_ok"]:
+		for s: Dictionary in c["slots"]:
+			if not s["met"] and not s["classes"].is_empty():
+				want = {"ids": s["classes"], "grade": top, "min": "C"}
+				# 그 직업은 있는데 등급이 모자라면(예: 어려움 20층 '화염 직업 A'에 매직 유저 B) 그 직업을 조건 등급으로
+				var g_need: int = mini(Grades.step(s["grade"]) if Grades.ORDER.has(String(s["grade"])) else -1,
+						Grades.step(CardRewards._caps(dragon_floor)["dragon_max"]))
+				if _guarantee_grade() and g_need > Grades.step(top):
+					var owned_ids: Array = []
+					for ch: Dictionary in GameState.profile.get("chars", []):
+						if s["classes"].has(String(ch["id"])) and not owned_ids.has(String(ch["id"])):
+							owned_ids.append(String(ch["id"]))
+					if not owned_ids.is_empty():
+						want = {"ids": owned_ids, "grade": Grades.from_step(g_need)}
+				break
+	elif _guarantee_grade():
+		want = _grade_want(c["slots"], dragon_floor)
+	if want.is_empty():
+		return false
 	var st: Array = stock()
 	var slot: int = -1
 	for i: int in st.size():
 		var e: Dictionary = st[i]
 		if e["type"] != "character" or Collection.is_sub(String(e["id"])):
 			continue
-		if not e["sold"] and need.has(String(e["id"])):
+		if not e["sold"] and want["ids"].has(String(e["id"])) and Grades.step(e["grade"]) >= Grades.step(String(want.get("min", want["grade"]))):
 			return false   # 이미 진열돼 있음
 		if slot < 0:
 			slot = i
 	if slot < 0:
 		return false
-	var top: String = CardRewards.sector_grade(maxi(1, int(GameState.profile.get("highest", 1))))
-	var id: String = String(need.pick_random())
-	st[slot] = {"type": "character", "id": id, "grade": top, "count": 1, "sold": false, "price": direct_price(top, false)}
-	print("[Shop] 도전 조건 보장: %s %s 진열 (%d층)" % [id, top, dragon_floor])
+	var id: String = String(want["ids"].pick_random())
+	var g: String = String(want["grade"])
+	st[slot] = {"type": "character", "id": id, "grade": g, "count": 1, "sold": false, "price": direct_price(g, false)}
+	print("[Shop] 도전 조건 보장: %s %s 진열 (%d층)" % [id, g, dragon_floor])
 	return true
+
+
+static func _guarantee_grade() -> bool:
+	var by: Variant = DataDB.get_tuning()["shop"].get("guarantee_grade", false)
+	return bool(by.get(str(int(GameState.difficulty)), false) if by is Dictionary else by)
+
+
+## 등급 칸 미달일 때 진열할 것: 못 채운 칸 중 가장 높은 등급, 그 등급 아래인 직업 캐릭터 중 가장 높은 캐릭터의 직업
+static func _grade_want(slots: Array, dragon_floor: int) -> Dictionary:
+	var need_step: int = -1
+	for s: Dictionary in slots:
+		if not s["met"] and s["classes"].is_empty() and String(s["grade"]) != "" and Grades.ORDER.has(String(s["grade"])):
+			need_step = maxi(need_step, Grades.step(s["grade"]))
+	if need_step < 0:
+		return {}
+	need_step = mini(need_step, Grades.step(CardRewards._caps(dragon_floor)["dragon_max"]))
+	var best: Dictionary = {}
+	for ch: Dictionary in GameState.profile.get("chars", []):
+		if Collection.is_sub(String(ch["id"])) or Grades.step(ch["grade"]) >= need_step:
+			continue
+		if best.is_empty() or Grades.step(ch["grade"]) > Grades.step(best["grade"]):
+			best = ch
+	var ids: Array = [String(best["id"])] if not best.is_empty() else Collection.class_ids()
+	return {"ids": ids, "grade": Grades.from_step(need_step)}
 
 
 static func _grade_upto(top: String) -> String:
@@ -157,7 +200,10 @@ static func draw(times: int) -> Dictionary:
 	var cards: Array = []
 	for i: int in times:
 		var type: String = "character" if randf() < 0.5 else "equip"
-		cards.append(CardRewards._make(type, floor_num, CardRewards.roll_grade("normal", base, cap)))
+		var card: Dictionary = CardRewards._make(type, floor_num, CardRewards.roll_grade("normal", base, cap))
+		if type == "equip":
+			card["count"] = 1   # 장비 여러 장(equip_copies)은 층 카드만
+		cards.append(card)
 	if times == 10:
 		# 섹터 카드 등급 이상 1장 확정
 		var ok: bool = false

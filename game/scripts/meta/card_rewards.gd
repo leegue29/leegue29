@@ -127,6 +127,7 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 			c["kind"] = Collection.reward_item_kind()
 			if c["kind"] == "ring":
 				c["element"] = DataDB.get_tuning()["ring"]["elements"].pick_random()
+			c["count"] = equip_copies()
 		"gold":
 			var plan_type: String = FloorPlan.build(floor_num)["type"]
 			var mult: float = float(_cfg()["boss_gold_mult"]) if plan_type in ["elite_boss", "midboss", "dragon_sub", "dragon"] else 1.0
@@ -142,6 +143,12 @@ static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
 static func sub_copies() -> int:
 	var by: Dictionary = DataDB.get_tuning().get("char_draw", {}).get("sub_copies", {})
 	return int(by.get(str(int(GameState.difficulty)), _cfg()["sub_copies"]))
+
+
+## 장비 카드 1장에 들어 있는 같은 장비 장 수 (난이도별, tuning cards.equip_copies → 없으면 1)
+static func equip_copies() -> int:
+	var by: Variant = _cfg().get("equip_copies", 1)
+	return maxi(1, int(by.get(str(int(GameState.difficulty)), 1)) if by is Dictionary else int(by))
 
 
 static func _draw_cfg() -> Dictionary:
@@ -257,10 +264,11 @@ static func grant(card: Dictionary) -> int:
 					if bool(card.get("draw", false)):
 						_draw_level(c)
 		"equip":
-			if Collection.inventory_full():
-				overflow_gold += Grades.dismantle_gold(card["grade"])
-			else:
-				Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
+			for i: int in int(card.get("count", 1)):
+				if Collection.inventory_full():
+					overflow_gold += Grades.dismantle_gold(card["grade"])
+				else:
+					Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
 		"gold":
 			p["gold"] = int(p["gold"]) + int(card["amount"])
 		"char_pack":
@@ -294,7 +302,8 @@ static func describe(card: Dictionary) -> String:
 			var s: String = Collection.char_name(card["id"])
 			return s + (" ×%d" % int(card["count"]) if int(card["count"]) > 1 else "")
 		"equip":
-			return Collection.item_name({"kind": card["kind"], "element": card.get("element", "")})
+			var s: String = Collection.item_name({"kind": card["kind"], "element": card.get("element", "")})
+			return s + (" ×%d" % int(card["count"]) if int(card.get("count", 1)) > 1 else "")
 		"gold":
 			return TranslationServer.translate("UI_GOLD_AMOUNT") % int(card["amount"])
 		"char_pack":

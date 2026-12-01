@@ -182,7 +182,11 @@ func _stage_checks() -> void:
 			_ok(not st.boss.shield_active and _near(st.incoming_damage_mult, 1.25), "쉬움 20층 C등급 → 보호막 없이 받는 피해 ×1.25")
 		st.free()
 	_ok(_near(float(hp[D.EASY]) / float(hp[D.NORMAL]), 0.7) or absf(float(hp[D.EASY]) / float(hp[D.NORMAL]) - 0.7) < 0.01, "보스 HP 쉬움/보통 = %.2f" % (float(hp[D.EASY]) / hp[D.NORMAL]))
-	_ok(absf(float(hp[D.HARD]) / float(hp[D.NORMAL]) - 1.8) < 0.01, "보스 HP 어려움/보통 = %.2f" % (float(hp[D.HARD]) / hp[D.NORMAL]))
+	# 어려움 = 표 ×1.8 × 층 구간 배율 (tuning balance.boss_hp_by_difficulty, 2026-12-01 섹터 1 약하게)
+	_use(D.HARD)
+	var hard_want: float = 1.8 * Combat.difficulty_floor_mult("boss_hp_by_difficulty", 20)
+	_ok(absf(float(hp[D.HARD]) / float(hp[D.NORMAL]) - hard_want) < 0.01, "보스 HP 어려움/보통 = %.2f (기대 %.2f)" % [float(hp[D.HARD]) / hp[D.NORMAL], hard_want])
+	_ok(is_equal_approx(Combat.difficulty_floor_mult("boss_hp_by_difficulty", 21), 1.0), "어려움 21층부터는 층 구간 배율 없음")
 	_ok(_near(tel[D.EASY].x - tel[D.NORMAL].x, 0.3) and _near(tel[D.HARD].x - tel[D.NORMAL].x, -0.2),
 			"드래곤 예고: 쉬움 %.1f / 보통 %.1f / 어려움 %.1f초" % [tel[D.EASY].x, tel[D.NORMAL].x, tel[D.HARD].x])
 	_use(D.NORMAL)
@@ -218,6 +222,39 @@ func _shop_guarantee() -> void:
 	_ok(true, "화염 직업이 없으면 상점 진열에 늘 화염 직업 C (20번 새로 진열)")
 	Collection.add_char("dwarf", "B")
 	_ok(not Shop.ensure_needed(20), "이미 조건을 채웠으면 진열을 안 바꿈")
+	# 등급 조건 보장 (2026-12-01): 어려움 40층 "화염 직업 A + A 2명"에서 직업 칸은 채웠는데 A가 모자라면
+	# 가진 직업 캐릭터 중 A에 가장 가까운 캐릭터의 직업을 A로 진열
+	GameState.new_profile(D.HARD, "fighter")
+	p = GameState.profile
+	p["highest"] = 30
+	p["shop"]["tier"] = 3
+	Shop.refresh_stock()
+	Collection.add_char("mage", "A")
+	Collection.add_char("elf", "A")
+	var dwarf: Dictionary = Collection.add_char("dwarf", "B")
+	for c: Dictionary in p["chars"]:
+		if c["id"] == "fighter":
+			c["grade"] = "C"
+	_ok(Shop.ensure_needed(40), "등급 칸 미달이면 진열을 바꿈")
+	var stocked: bool = false
+	for e: Dictionary in Shop.stock():
+		stocked = stocked or (e["type"] == "character" and e["id"] == "dwarf" and e["grade"] == "A" and not e["sold"])
+	_ok(stocked, "A에 가장 가까운 드워프 B와 같은 드워프 A를 진열")
+	_ok(not Shop.ensure_needed(40), "이미 진열돼 있으면 다시 안 바꿈")
+	dwarf["grade"] = "A"
+	_ok(not Shop.ensure_needed(40), "조건을 채우면 진열을 안 바꿈")
+	# 직업은 있는데 직업 칸 등급이 모자람: 어려움 20층 '화염 직업 A + B 1명'에 매직 유저 B → 매직 유저 A 진열
+	GameState.new_profile(D.HARD, "fighter")
+	p = GameState.profile
+	p["highest"] = 15
+	p["shop"]["tier"] = 1
+	Shop.refresh_stock()
+	Collection.add_char("mage", "B")
+	_ok(Shop.ensure_needed(20), "화염 직업이 B뿐이면 진열을 바꿈")
+	var mage_a: bool = false
+	for e: Dictionary in Shop.stock():
+		mage_a = mage_a or (e["type"] == "character" and e["id"] == "mage" and e["grade"] == "A" and not e["sold"])
+	_ok(mage_a, "가진 화염 직업(매직 유저)을 조건 등급 A로 진열")
 	GameState.profile = {}
 
 
