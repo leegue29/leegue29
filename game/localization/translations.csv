@@ -689,6 +689,8 @@ UI_SHOWCASE_WEAPONS,무기 — 등급마다 장식이 늘어나요 (C → SSS),W
 UI_SHOWCASE_ARMOR,방어구 — 등급마다 장식이 늘어나요 (C → SSS),Armor — more ornate at every grade (C → SSS),防具 — 等级越高装饰越华丽（C → SSS）
 UI_SHOWCASE_NEXT,아무 키나 누르면 다음으로,Press any key for next,按任意键继续
 UI_SHOWCASE_GRADE,%s 파티 — %s,%s party — %s,%s 队伍 — %s
+UI_SHOWCASE_CLASS_GEAR,%s 장비 — 무기·방어구 등급별 모습 (C → SSS),%s gear — weapon and armor by grade (C → SSS),%s 装备 — 各等级武器与防具（C → SSS）
+UI_SHOWCASE_CLASS_GRADE,%s %s — %s,%s %s — %s,%s %s — %s
 GRADE_FX_C,효과 없음,No effect,无特效
 GRADE_FX_B,초록 발밑 원 · 스킬 선 굵게,Green ring · thicker skill lines,绿色脚下光环 · 技能线条加粗
 GRADE_FX_A,푸른 발밑 원 · 스킬 잔상 고리,Blue ring · skill echo ring,蓝色脚下光环 · 技能残影环
