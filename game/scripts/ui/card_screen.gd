@@ -15,6 +15,7 @@ var _buttons: Array[Button] = []
 var _info: Label
 var _locked: bool = false   # 다 고른 뒤 결과를 보여 주는 동안 더 못 누름
 var _revealed: bool = false  # 뽑기: 카드가 모두 앞면
+var _opening: bool = false   # 팩 열기: 다 뒤집힌 뒤 누르면 전부 받고 닫음
 var drawing: bool = false    # 지금 보이는 카드가 캐릭터 뽑기인지 (테스트가 화면 흐름을 따라갈 때)
 const REVEAL_WAIT: float = 0.9   # 마지막 카드를 뒤집고 넘어가기까지 (초)
 
@@ -47,6 +48,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	_buttons = []
 	_locked = false
 	_revealed = false
+	_opening = false
 	drawing = draw
 	var v: VBoxContainer = UiKit.vbox(6)
 	v.position = Vector2(110, 40)
@@ -110,6 +112,16 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 			_finish_after(minf(wait, REVEAL_WAIT)))
 
 
+## 팩 열기 (초보팩): 카드가 하나씩 뒤집혀 모두 받음. 다 보이면 아무 카드나 눌러 닫음 → finished(전부)
+func show_pack(cards: Array, title: String, sub: String) -> void:
+	show_cards(cards, cards.size(), {}, "", true)
+	_opening = true
+	var v: VBoxContainer = _root.get_child(_root.get_child_count() - 1)
+	(v.get_child(0) as Label).text = title
+	(v.get_child(1) as Label).text = sub
+
+
+
 ## 뽑기: 카드를 왼쪽부터 하나씩 뒤집어 다 보여 줌 (고르기 전까지 잠금)
 func _reveal_all() -> void:
 	_locked = true
@@ -121,11 +133,17 @@ func _reveal_all() -> void:
 	get_tree().create_timer(gap * (_buttons.size() + 1), true, false, true).timeout.connect(func() -> void:
 		_locked = false
 		_revealed = true
-		_info.text = tr("DRAW_PICK"))
+		_info.text = tr("STARTER_CLOSE") if _opening else tr("DRAW_PICK"))
 
 
 func _on_card(i: int) -> void:
 	if _buttons[i].disabled or _locked:
+		return
+	if _opening:
+		_opening = false
+		_picked = _cards.duplicate()
+		AudioBus.sfx("card_pick")
+		_finish_after(0.1)
 		return
 	_picked.append(_cards[i])
 	_buttons[i].disabled = true

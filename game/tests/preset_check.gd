@@ -104,7 +104,7 @@ func _lobby() -> void:
 	GameState.profile["roster"] = [int(GameState.profile["roster"][0])]
 	lobby.call("_press_preset", 1)
 	await get_tree().process_frame   # 화면 다시 그리기는 한 프레임에 한 번 (실제 입력처럼)
-	_ok(GameState.profile["roster"].size() == 2, "로비에서 프리셋 2번 불러오기")
+	_ok(GameState.profile["roster"].size() == (Collection.presets()[1] as Array).size() and GameState.profile["roster"].size() > 1, "로비에서 프리셋 2번 불러오기")
 	await get_tree().process_frame   # 미뤄 둔 포커스가 끝난 뒤 지움
 	lobby.free()
 

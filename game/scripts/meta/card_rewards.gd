@@ -201,6 +201,41 @@ static func char_draw(floor_num: int) -> Array:
 	return out
 
 
+## 초보팩 (tuning starter_pack): 새 게임 튜토리얼 뒤 처음 로비에서 엶 (플래그 starter_pack = pending)
+static func starter_pack_pending() -> bool:
+	return bool(DataDB.get_tuning().get("starter_pack", {}).get("enabled", false)) \
+			and GameState.get_flag("starter_pack") == "pending"
+
+
+## 초보팩을 열어 바로 지급. 돌려줌: 보여 줄 카드 2장 [직업 캐릭터, 그 직업 무기 또는 방어구] (이미 열었으면 [])
+##   직업 = 아직 없는 직업 중 무작위, 등급 = 1층 섹터 카드 등급. 캐릭터는 명단에 자리가 있으면 넣고 장비를 끼움
+static func open_starter_pack() -> Array:
+	if not starter_pack_pending():
+		return []
+	GameState.set_flag("starter_pack", "done")
+	var cfg: Dictionary = DataDB.get_tuning()["starter_pack"]
+	var tuning: Dictionary = DataDB.get_tuning()
+	var owned: Array = []
+	for c: Dictionary in GameState.profile.get("chars", []):
+		owned.append(Collection.class_of(String(c["id"])))
+	var pool: Array = Collection.class_ids().filter(func(id: String) -> bool: return not owned.has(id))
+	if pool.is_empty():
+		pool = Collection.class_ids().duplicate()
+	var cls: String = String(pool.pick_random())
+	var grade: String = sector_grade(1)
+	var slot: String = String(cfg.get("slots", ["weapon", "armor"]).pick_random())
+	var kind: String = String(tuning["class_" + slot][cls])
+	var ch: Dictionary = Collection.add_char(cls, grade)
+	var it: Dictionary = Collection.add_item(kind, grade)
+	var roster: Array = GameState.profile["roster"]
+	if bool(cfg.get("join_roster", true)) and roster.size() < int(tuning["party"]["max_members"]):
+		roster.append(ch["uid"])
+	Collection.equip(int(ch["uid"]), int(it["uid"]))
+	print("[CardRewards] 초보팩: %s %s + %s %s" % [cls, grade, kind, grade])
+	return [{"type": "character", "id": cls, "grade": grade, "count": 1},
+			{"type": "equip", "kind": kind, "grade": grade, "count": 1}]
+
+
 ## 그 드래곤의 도전 조건에서 아직 못 채운 직업 칸의 직업 목록 (다 채웠거나 조건이 없으면 [])
 static func _needed_classes(dragon_floor: int) -> Array:
 	var c: Dictionary = DifficultyRules.check(dragon_floor, Shop._owned_members())

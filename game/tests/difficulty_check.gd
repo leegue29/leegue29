@@ -181,12 +181,18 @@ func _stage_checks() -> void:
 		if d == D.EASY:
 			_ok(not st.boss.shield_active and _near(st.incoming_damage_mult, 1.25), "쉬움 20층 C등급 → 보호막 없이 받는 피해 ×1.25")
 		st.free()
-	_ok(_near(float(hp[D.EASY]) / float(hp[D.NORMAL]), 0.7) or absf(float(hp[D.EASY]) / float(hp[D.NORMAL]) - 0.7) < 0.01, "보스 HP 쉬움/보통 = %.2f" % (float(hp[D.EASY]) / hp[D.NORMAL]))
-	# 어려움 = 표 ×1.8 × 층 구간 배율 (tuning balance.boss_hp_by_difficulty, 2026-12-01 섹터 1 약하게)
-	_use(D.HARD)
-	var hard_want: float = 1.8 * Combat.difficulty_floor_mult("boss_hp_by_difficulty", 20)
+	# 보스 HP = 표 배율(쉬움 ×0.7, 어려움 ×1.8) × 난이도·층 구간 배율 (tuning balance.boss_hp_by_difficulty)
+	var fm: Dictionary = {}
+	for d: int in [D.EASY, D.NORMAL, D.HARD]:
+		_use(d)
+		fm[d] = Combat.difficulty_floor_mult("boss_hp_by_difficulty", 20)
+	var easy_want: float = 0.7 * float(fm[D.EASY]) / float(fm[D.NORMAL])
+	_ok(absf(float(hp[D.EASY]) / float(hp[D.NORMAL]) - easy_want) < 0.01, "보스 HP 쉬움/보통 = %.2f (기대 %.2f)" % [float(hp[D.EASY]) / hp[D.NORMAL], easy_want])
+	var hard_want: float = 1.8 * float(fm[D.HARD]) / float(fm[D.NORMAL])
 	_ok(absf(float(hp[D.HARD]) / float(hp[D.NORMAL]) - hard_want) < 0.01, "보스 HP 어려움/보통 = %.2f (기대 %.2f)" % [float(hp[D.HARD]) / hp[D.NORMAL], hard_want])
-	_ok(is_equal_approx(Combat.difficulty_floor_mult("boss_hp_by_difficulty", 21), 1.0), "어려움 21층부터는 층 구간 배율 없음")
+	_use(D.EASY)
+	_ok(is_equal_approx(Combat.difficulty_floor_mult("boss_hp_by_difficulty", 21), 1.0), "쉬움은 층 구간 배율 없음")
+	_use(D.HARD)
 	_ok(_near(tel[D.EASY].x - tel[D.NORMAL].x, 0.3) and _near(tel[D.HARD].x - tel[D.NORMAL].x, -0.2),
 			"드래곤 예고: 쉬움 %.1f / 보통 %.1f / 어려움 %.1f초" % [tel[D.EASY].x, tel[D.NORMAL].x, tel[D.HARD].x])
 	_use(D.NORMAL)

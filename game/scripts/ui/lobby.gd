@@ -97,6 +97,23 @@ func _ready() -> void:
 		_set_tab("fusion")   # 화면은 한 번만 그림
 	else:
 		_set_tab("sortie")
+	# 새 게임 튜토리얼 영상 뒤 첫 로비: 초보팩 (직업 캐릭터 1 + 그 직업 무기·방어구 1)
+	if CardRewards.starter_pack_pending():
+		_open_starter_pack()
+
+
+func _open_starter_pack() -> void:
+	var cards: Array = CardRewards.open_starter_pack()
+	if cards.is_empty():
+		return
+	SaveManager.save_current()
+	var cs: CardScreen = CardScreen.new()
+	add_child(cs)
+	cs.show_pack(cards, tr("STARTER_TITLE"), tr("STARTER_SUB"))
+	cs.finished.connect(func(_picked: Array) -> void:
+		cs.queue_free()
+		_msg.text = tr("STARTER_DONE") % Collection.char_name(String(cards[0]["id"]))
+		_set_tab("sortie"))
 
 
 func _max_floor() -> int:

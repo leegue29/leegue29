@@ -61,7 +61,8 @@ func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.delete_slot(_difficulty)
 	GameState.new_profile(_difficulty as GameState.Difficulty, _class)
-	GameState.run = {"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 1, "pick": "character", "results": []}
+	CardRewards.open_starter_pack()   # 실제 게임은 튜토리얼 영상 뒤 첫 로비에서 엶
+	GameState.run ={"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 1, "pick": "character", "results": []}
 	_start_floor()
 
 

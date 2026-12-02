@@ -55,6 +55,7 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_weapon"][start_class], start["grade"])["uid"]))
 			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_armor"][start_class], start["grade"])["uid"]))
 	current_floor = 1
+	set_flag("starter_pack", "pending")   # 튜토리얼 영상 뒤 첫 로비에서 초보팩 (CardRewards.open_starter_pack)
 	print("[GameState] 새로 시작: %s, 난이도 %d" % [start_class, int(diff)])
 
 

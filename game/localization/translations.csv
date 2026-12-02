@@ -145,6 +145,10 @@ CARD_AUTO,자동으로 고르는 중…,Picking automatically…,正在自动选
 DRAW_TITLE,캐릭터 뽑기,Hero Draw,角色抽取
 DRAW_SUB,10층마다 직업 캐릭터 1명을 데려올 수 있어요,Every 10 floors you can recruit one class hero,每10层可以招募一名职业角色
 DRAW_PICK,데려갈 캐릭터 1명을 고르세요,Choose one hero to recruit,请选择一名要招募的角色
+STARTER_TITLE,초보팩,Starter Pack,新手礼包
+STARTER_SUB,직업 캐릭터 1명과 그 직업의 장비 1개가 들어 있어요,Contains one class hero and one piece of gear for that class,内含一名职业角色和一件该职业的装备
+STARTER_CLOSE,카드를 눌러 받기,Press a card to claim,点击卡牌领取
+STARTER_DONE,%s이(가) 장비를 끼고 출진 명단에 들어왔어요,%s joined the party with the new gear equipped,%s已装备新装备并加入出战名单
 CARD_PICK_MORE,%d장 더 고르세요,Pick %d more,再选 %d 张
 PACK_CHAR_S,캐릭터 경험치팩 (소),Char EXP Pack (S),角色经验包（小）
 PACK_CHAR_M,캐릭터 경험치팩 (중),Char EXP Pack (M),角色经验包（中）

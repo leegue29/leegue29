@@ -181,7 +181,11 @@ static func buy(index: int) -> String:
 	if Collection.inventory_full():
 		return "SHOP_BAG_FULL"
 	GameState.profile["gold"] = int(GameState.profile["gold"]) - int(s[index]["price"])
-	CardRewards.grant(s[index])
+	var card: Dictionary = s[index].duplicate()
+	# 직업 캐릭터는 캐릭터 뽑기처럼 처음 레벨을 파티에 맞춤 (tuning shop.level_match)
+	if card["type"] == "character" and not Collection.is_sub(String(card["id"])) and bool(DataDB.get_tuning()["shop"].get("level_match", false)):
+		card["draw"] = true
+	CardRewards.grant(card)
 	s[index]["sold"] = true
 	return ""
 
