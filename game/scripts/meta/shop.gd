@@ -41,14 +41,13 @@ static func random10_price() -> int:
 
 static func on_floor_first_clear(floor_num: int) -> void:
 	# JSON 숫자는 실수로 읽혀서 정수와 직접 비교
-	var unlock: bool = false
-	for f: Variant in DataDB.get_tuning()["shop"]["unlock_floors"]:
-		if int(f) == floor_num:
-			unlock = true
-	if unlock:
-		GameState.profile["shop"]["tier"] = tier() + 1
-		refresh_stock()
-		print("[Shop] %d단계 열림" % tier())
+	# 단계 = unlock_floors에서 몇 번째 층인지 (어려움은 처음부터 1단계라 10층에서는 진열만 새로 바뀜)
+	var floors: Array = DataDB.get_tuning()["shop"]["unlock_floors"]
+	for i: int in floors.size():
+		if int(floors[i]) == floor_num:
+			GameState.profile["shop"]["tier"] = maxi(tier(), i + 1)
+			refresh_stock()
+			print("[Shop] %d단계 열림" % tier())
 
 
 ## 진열 새로 만들기 (등급은 섹터 카드 등급 이하)

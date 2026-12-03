@@ -43,6 +43,7 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 		var bonus: Dictionary = DataDB.get_tuning().get("difficulty", {}).get("hard_start", {})
 		main_grade = String(bonus.get("grade", main_grade))
 		profile["gold"] = int(profile["gold"]) + int(bonus.get("bonus_gold", 0))
+		profile["shop"]["tier"] = int(bonus.get("shop_tier", 0))   # 금화를 1~10층에도 쓰게 상점을 처음부터 엶
 	var main: Dictionary = Collection.add_char(start_class, main_grade)
 	var sub_id: String = Collection.sub_of(start_class)
 	var subs: Array = []
@@ -55,6 +56,8 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_weapon"][start_class], start["grade"])["uid"]))
 			Collection.equip(int(c["uid"]), int(Collection.add_item(tuning["class_armor"][start_class], start["grade"])["uid"]))
 	current_floor = 1
+	if Shop.is_open():
+		Shop.refresh_stock()
 	set_flag("starter_pack", "pending")   # 튜토리얼 영상 뒤 첫 로비에서 초보팩 (CardRewards.open_starter_pack)
 	print("[GameState] 새로 시작: %s, 난이도 %d" % [start_class, int(diff)])
 
