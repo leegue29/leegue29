@@ -146,7 +146,7 @@ func _stage_checks() -> void:
 	GameSettings.set_value("screen_shake", false)
 	st.add_shake(8.0)
 	st._update_camera(0.016)
-	var off_ok: bool = st._camera.offset == Vector2(-Hud.PANEL_W / 2.0, 0.0)   # 상태 화면 몫만큼만 밀림
+	var off_ok: bool = st._camera.offset == Vector2(0.0, Hud.FIELD_SHIFT_Y)   # 아래 띠 몫만큼만 밀림
 	GameSettings.set_value("screen_shake", true)
 	_ok(off_ok, "화면 흔들림 끄기 → 카메라 그대로")
 	# 일시정지
@@ -165,8 +165,24 @@ func _stage_checks() -> void:
 	_ok(tabs_ok and menu._settings == null, "일시정지 → 설정 화면 탭 5개 그림 → 닫기")
 	menu._ask("lobby")
 	_ok(menu._confirm == "lobby" and get_tree().paused, "로비로 돌아가기는 한 번 더 눌러야 나감")
+	# 파티 정보 (2026-12-03 UI 2단계): 일시정지 메뉴 → 정보 창, 닫으면 메뉴로 (아직 멈춤)
+	menu._confirm = ""
+	menu._build()
+	menu._open_info()
+	var info: MemberInfo = menu._info
+	var info_ok: bool = info != null and info.party.size() == st.party.size() and get_tree().paused
+	info._step(1)
+	info_ok = info_ok and info.index == 1 % st.party.size()
+	info.close()
+	_ok(info_ok and menu._info == null and get_tree().paused and menu._root.visible, "일시정지 → 파티 정보 창 (좌우로 동료 바꿈) → 닫으면 메뉴, 계속 멈춤")
 	menu.resume()
 	_ok(not get_tree().paused and st._pause_menu == null, "계속하기 → 게임 다시 움직임")
+	# 아래 띠 동료 칸을 누르면 그 동료 정보 창, 닫으면 게임 다시 움직임
+	st._hud.member_clicked.emit(st.party.size() - 1)
+	var info2: MemberInfo = st._member_info
+	_ok(info2 != null and info2.index == st.party.size() - 1 and get_tree().paused, "아래 띠 동료 칸 → 그 동료 정보 창, 게임 멈춤")
+	info2.close()
+	_ok(not get_tree().paused and st._member_info == null, "정보 창 닫기 → 게임 다시 움직임")
 	st.phase = FloorStage.Phase.CLEAR
 	st.open_pause()
 	_ok(st._pause_menu == null, "클리어 화면에서는 일시정지 메뉴를 열지 않음")

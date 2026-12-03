@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## 일시정지 메뉴 (기획서 9-5 Esc). 여는 동안 게임 트리를 멈춤.
-## 계속하기 / 설정 / 로비로 돌아가기 / 타이틀로 — 돌아가기는 한 번 더 눌러 확인 (이 층 진행은 사라짐, 9-6 전투 중 저장 안 함).
+## 계속하기 / 파티 정보 / 설정 / 로비로 돌아가기 / 타이틀로 — 돌아가기는 한 번 더 눌러 확인 (이 층 진행은 사라짐, 9-6 전투 중 저장 안 함).
 
 signal closed
 signal retreat(to_title: bool)
@@ -10,6 +10,8 @@ var _root: Control
 var _box: VBoxContainer
 var _confirm: String = ""
 var _settings: SettingsMenu
+var _info: MemberInfo
+var party: Array[Player] = []   # 파티 정보 창에 보여 줄 출전 파티 (FloorStage가 넣음, 비면 버튼 없음)
 var _was_paused: bool = false
 
 
@@ -41,6 +43,8 @@ func _build(focus: int = 0) -> void:
 	_box.add_child(title)
 	var buttons: Array[Button] = []
 	buttons.append(UiKit.button(tr("PAUSE_RESUME"), resume, Vector2(200, 20)))
+	if not party.is_empty():
+		buttons.append(UiKit.button(tr("PAUSE_PARTY"), _open_info, Vector2(200, 20)))
 	buttons.append(UiKit.button(tr("PAUSE_SETTINGS"), _open_settings, Vector2(200, 20)))
 	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "lobby" else tr("PAUSE_LOBBY"), _ask.bind("lobby"), Vector2(200, 20)))
 	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "title" else tr("PAUSE_TITLE_SCREEN"), _ask.bind("title"), Vector2(200, 20)))
@@ -66,7 +70,28 @@ func _open_settings() -> void:
 	_settings.closed.connect(func() -> void:
 		_settings = null
 		_root.visible = true
-		_build(1))
+		_build(_index_of("settings")))
+
+
+## 파티 정보 창 (직업 정보·장비). 닫으면 메뉴로 돌아옴
+func _open_info() -> void:
+	_info = MemberInfo.new()
+	_info.setup(party, 0)
+	add_child(_info)
+	_root.visible = false
+	_info.closed.connect(func() -> void:
+		_info = null
+		_root.visible = true
+		_build(_index_of("party")))
+
+
+## 버튼 순서 (파티 정보 버튼은 파티가 있을 때만)
+func _index_of(what: String) -> int:
+	var order: Array[String] = ["resume"]
+	if not party.is_empty():
+		order.append("party")
+	order.append_array(["settings", "lobby", "title"])
+	return order.find(what)
 
 
 ## 돌아가기: 처음 누르면 확인 문구, 한 번 더 누르면 나감
@@ -77,11 +102,11 @@ func _ask(where: String) -> void:
 		queue_free()
 		return
 	_confirm = where
-	_build(2 if where == "lobby" else 3)
+	_build(_index_of(where))
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _settings != null:
+	if _settings != null or _info != null:
 		return
 	if UiKit.accept_with_attack(event, get_viewport()):
 		get_viewport().set_input_as_handled()

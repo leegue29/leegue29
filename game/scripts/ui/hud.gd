@@ -1,48 +1,51 @@
 class_name Hud
 extends CanvasLayer
 ## 화면 고정 UI. 글은 모두 번역 키로 씀 (localization/translations.csv).
-## 화면 왼쪽 PANEL_W(128px, 640의 1/5)는 상태 화면으로 떼어 냄 (2026-11-27 요청 ⑤, 같은 날 오른쪽→왼쪽). 싸움 화면은 오른쪽 512px.
-## - 상태 화면 위: 층·구역/웨이브·빠름/자동·교체 대기
-## - 상태 화면 가운데: 조작 중인 캐릭터 상태 (얼굴·이름·줄/성향, HP·MP·필살기·가드, 스킬 칸 5개, 포션·상태 이상, 공격·방어 수치)
-## - 상태 화면 아래: 파티 5명 (얼굴·이름·줄·HP·MP, 조작 중이면 금색 테두리)
-## - 싸움 화면: 보스 이름·HP·페이즈·그로기 (위쪽 가운데), GO →, 스킬 이름, 결과 문구, 배너, 튜토리얼 힌트
+## 2026-12-03 사용자 요청 '전투 화면 UI 1단계': 왼쪽 상태 화면(128px)을 없애고 위·아래 띠로. 싸움 화면은 640px 전체.
+## - 위 띠: 층 · 구역/웨이브 · 금화 · 출전 인원(살아 있는/전체) · 빠름/자동 · 교체 대기
+## - 아래 띠 왼쪽: 조작 중인 캐릭터 (얼굴·이름·HP·MP·필살기·가드, 스킬 칸 5개, 포션, 상태 이상)
+## - 아래 띠 오른쪽: 출전 5명 (얼굴·줄·HP·MP, 조작 중이면 금색 테두리). 누르면 member_clicked → 직업 정보·장비 창 (MemberInfo)
+## - 싸움 화면: 보스 이름·HP·페이즈·그로기 (위 띠 아래 가운데), GO →, 스킬 이름, 결과 문구, 배너, 튜토리얼 힌트
+## 띠 테두리는 코드로 그린 임시 픽셀 테두리 (3단계에서 그림으로 바꿈)
 
-const PANEL_W: float = 128.0          # 상태 화면 너비 (FloorStage.VIEW_W = 640 - PANEL_W)
-const FIELD_W: float = 640.0 - PANEL_W
-const FIELD_X: float = PANEL_W       # 싸움 화면이 시작하는 화면 x
-const PAD: float = 5.0                # 상태 화면 안쪽 여백
-const INNER_W: float = PANEL_W - PAD * 2.0
+signal member_clicked(index: int)
+
+const FIELD_W: float = 640.0
+const FIELD_X: float = 0.0            # 싸움 화면이 시작하는 화면 x (FloorStage 날씨 좌표용)
+const TOP_H: float = 18.0             # 위 띠 높이
+const BOTTOM_H: float = 32.0          # 아래 띠 높이
+const FIELD_SHIFT_Y: float = 16.0     # 바닥(258~344)이 아래 띠에 가리지 않게 카메라를 아래로 (그림이 16px 위로)
+const PAD: float = 4.0
 const SLOT_KEYS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
 const SLOT_W: float = 22.0            # 스킬 칸(아이콘) 한 변
 const SLOT_GAP: float = 2.0
 const PORTRAIT_SIZE: float = 28.0     # 얼굴 (tools/prepare_portraits.py가 28×28로 자름)
+const MEMBER_W: float = 54.0          # 아래 띠 오른쪽 파티원 한 칸
 const ICON_DIR: String = "res://assets/ui/skills/"
 const POTION_ICON: String = "res://assets/ui/potion.png"
+const GOLD_ICON: String = "res://assets/ui/gold.png"
 const PORTRAIT_DIR: String = "res://assets/ui/portraits/"
 const GOLD: Color = Color(0.85, 0.68, 0.3)
-const PANEL_BG: Color = Color(0.06, 0.05, 0.09)
-const LINE: Color = Color(0.3, 0.24, 0.16)
 const DIM: Color = Color(0.62, 0.6, 0.68)
-# 상태 화면 안의 세로 자리 (px)
-const Y_INFO: float = 3.0
-const Y_LEADER: float = 52.0
-const Y_PARTY: float = 202.0
-const PARTY_ROW_H: float = 31.0
+# 픽셀 테두리 색 (어두운 갈색·보라 바탕 + 금색 강조)
+const FRAME_OUT: Color = Color(0.03, 0.02, 0.03)
+const FRAME_WOOD: Color = Color(0.36, 0.24, 0.14)
+const FRAME_LIGHT: Color = Color(0.62, 0.45, 0.24)
+const FRAME_BG: Color = Color(0.11, 0.08, 0.1, 0.94)
+const SLOT_BG: Color = Color(0.07, 0.05, 0.07)
 
 var _party: Array[Player] = []
 var _leader: Player
-var _panel: Control
-var _root: Node                      # 그리기 도우미가 붙일 부모 (상태 화면 또는 이 레이어)
+var _top: Control                    # 위 띠
+var _bottom: Control                 # 아래 띠 (화면 아래 끝에 붙음)
+var _root: Node                      # 그리기 도우미가 붙일 부모
 # 조작 캐릭터
 var _hp: Array[ColorRect] = []
 var _mp: Array[ColorRect] = []
 var _ult: Array[ColorRect] = []
 var _guard: Array[ColorRect] = []
 var _name_label: Label
-var _role_label: Label
 var _hp_text: Label
-var _stat_atk: Label
-var _stat_def: Label
 var _status_label: Label
 var _portrait: TextureRect
 var _portrait_frame: ColorRect
@@ -52,10 +55,13 @@ var _potion_label: Label        # 개수 (×3)
 var _potion_key: Label
 var _potion_icon: TextureRect
 # 파티
-var _party_rows: Array = []      # [테두리, 얼굴, 이름, HP 막대, MP 막대, 줄 글자]
-# 정보
+var _party_rows: Array = []      # [테두리, 얼굴, 줄 글자, HP 막대, MP 막대]
+# 위 띠 정보
 var _floor_label: Label
 var _wave_label: Label
+var _gold_label: Label
+var _gold_shown: float = -1.0    # 금화 숫자가 올라가는 연출
+var _members_label: Label
 var _run_label: Label
 var _swap_label: Label
 # 싸움 화면
@@ -90,29 +96,53 @@ func _ready() -> void:
 	layer = 10
 	_root = self
 	_build_field()
-	_panel = Control.new()
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_panel)
-	_root = _panel
-	_build_panel()
+	_top = _layer_control()
+	_root = _top
+	_build_top()
+	_bottom = _layer_control()
+	_root = _bottom
+	_build_bottom()
 	_root = self
-	_fit_panel()
-	get_viewport().size_changed.connect(_fit_panel)
+	_fit_bars()
+	get_viewport().size_changed.connect(_fit_bars)
 	GameState.input_device_changed.connect(_on_device_changed)
 
 
-## 상태 화면은 늘 화면 왼쪽 끝·위아래 끝까지 (16:10이면 아래로 늘어난 화면에 맞춤)
-func _fit_panel() -> void:
+func _layer_control() -> Control:
+	var c: Control = Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	return c
+
+
+## 위 띠는 화면 위 끝, 아래 띠는 화면 아래 끝 (16:10이면 늘어난 화면 끝에 붙음). 힌트도 아래 띠 바로 위
+func _fit_bars() -> void:
 	var vis: Vector2 = get_viewport().get_visible_rect().size
-	_panel.position = Vector2.ZERO
-	_panel.size = Vector2(PANEL_W, maxf(vis.y, 360.0))
-	(_panel.get_child(0) as ColorRect).size = _panel.size
-	(_panel.get_child(1) as ColorRect).size.y = _panel.size.y
+	var h: float = maxf(vis.y, 360.0)
+	_top.position = Vector2.ZERO
+	_bottom.position = Vector2(0.0, h - BOTTOM_H)
+	_hint.position.y = h - BOTTOM_H - 16.0
 
 
-## 싸움 화면(오른쪽 512px) 위에 겹치는 글: 가운데 정렬은 싸움 화면 가운데 기준
+## 픽셀 테두리 판: 바깥 검은 줄 · 나무색 2px · 안쪽 밝은 줄(위·왼쪽) · 바탕
+func _frame(pos: Vector2, frame_size: Vector2, bg: Color = FRAME_BG) -> void:
+	_rect(pos, frame_size, FRAME_OUT)
+	_rect(pos + Vector2(1, 1), frame_size - Vector2(2, 2), FRAME_WOOD)
+	_rect(pos + Vector2(1, 1), Vector2(frame_size.x - 2, 1), FRAME_LIGHT)
+	_rect(pos + Vector2(3, 3), frame_size - Vector2(6, 6), FRAME_OUT)
+	_rect(pos + Vector2(4, 4), frame_size - Vector2(8, 8), bg)
+
+
+## 금색 테두리 작은 칸 (얼굴·스킬 칸)
+func _slot_box(pos: Vector2, box_size: Vector2, border: Color) -> ColorRect:
+	var b: ColorRect = _rect(pos - Vector2(1, 1), box_size + Vector2(2, 2), border)
+	_rect(pos, box_size, SLOT_BG)
+	return b
+
+
+## 싸움 화면(640px) 위에 겹치는 글
 func _build_field() -> void:
-	_go_label = _label(Vector2(FIELD_X + FIELD_W - 100.0, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
+	_go_label = _label(Vector2(FIELD_W - 100.0, 160), 20, HORIZONTAL_ALIGNMENT_LEFT)
 	_go_label.text = tr("UI_GO")
 	_go_label.visible = false
 	_center_label = _label(Vector2(FIELD_X, 140), 24, HORIZONTAL_ALIGNMENT_CENTER)
@@ -123,78 +153,98 @@ func _build_field() -> void:
 	_skill_label.label_settings.outline_size = 4
 	_skill_label.size.x = FIELD_W
 	var mid: float = FIELD_X + FIELD_W / 2.0
-	_boss_name = _label(Vector2(mid - 150.0, 4), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	var y: float = TOP_H + 3.0
+	_boss_name = _label(Vector2(mid - 150.0, y), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_name.size.x = 300
-	_boss_hp = _bar(Vector2(mid - 140.0, 18), 280, 6, Color(0.8, 0.15, 0.25))
-	_boss_groggy = _bar(Vector2(mid - 140.0, 27), 280, 2, Color(1.0, 0.9, 0.4))
-	_boss_phase = _label(Vector2(mid + 144.0, 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_boss_hp = _bar(Vector2(mid - 140.0, y + 14), 280, 6, Color(0.8, 0.15, 0.25))
+	_boss_groggy = _bar(Vector2(mid - 140.0, y + 23), 280, 2, Color(1.0, 0.9, 0.4))
+	_boss_phase = _label(Vector2(mid + 144.0, y + 10), 7, HORIZONTAL_ALIGNMENT_LEFT)
 	set_boss(null, "")
 	_build_cutin()
 	_banner = _label(Vector2(FIELD_X, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
 	_banner.size.x = FIELD_W
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = _label(Vector2(FIELD_X, 330), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint = _label(Vector2(FIELD_X, 360.0 - BOTTOM_H - 16.0), 9, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint.size.x = FIELD_W
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _build_panel() -> void:
-	_rect(Vector2.ZERO, Vector2(PANEL_W, 360), PANEL_BG)        # 바탕 (child 0)
-	_rect(Vector2(PANEL_W - 1.0, 0), Vector2(1, 360), GOLD)    # 싸움 화면과의 경계선 (child 1)
-	# 정보
-	_floor_label = _label(Vector2(PAD, Y_INFO), 9, HORIZONTAL_ALIGNMENT_LEFT)
-	_wave_label = _label(Vector2(PAD, Y_INFO + 14), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_run_label = _label(Vector2(PAD, Y_INFO + 25), 7, HORIZONTAL_ALIGNMENT_LEFT)
+## 위 띠: [층] 구역·웨이브 | 금화 | 출전 인원 | 빠름·자동 · 교체 대기
+func _build_top() -> void:
+	_rect(Vector2.ZERO, Vector2(FIELD_W, TOP_H), FRAME_BG)
+	_rect(Vector2(0, TOP_H - 2), Vector2(FIELD_W, 1), FRAME_WOOD)
+	_rect(Vector2(0, TOP_H - 1), Vector2(FIELD_W, 1), FRAME_OUT)
+	# 층 배지 (금색 테두리)
+	_slot_box(Vector2(PAD, 2), Vector2(40, TOP_H - 6), GOLD)
+	_floor_label = _label(Vector2(PAD, 1), 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_floor_label.size.x = 40
+	_floor_label.label_settings.font_color = GOLD.lightened(0.3)
+	_wave_label = _label(Vector2(PAD + 48, 3), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	# 가운데: 금화 · 출전 인원
+	var gold_icon: TextureRect = _icon(Vector2(232, 2), 13.0)
+	gold_icon.texture = load(GOLD_ICON) if ResourceLoader.exists(GOLD_ICON) else null
+	_gold_label = _label(Vector2(247, 3), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_gold_label.label_settings.font_color = GOLD.lightened(0.35)
+	_person_icon(Vector2(318, 4))
+	_members_label = _label(Vector2(328, 3), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	# 오른쪽: 빠름·자동, 교체 대기
+	_run_label = _label(Vector2(FIELD_W - PAD - 160, 3), 7, HORIZONTAL_ALIGNMENT_RIGHT)
+	_run_label.size.x = 160
 	_run_label.modulate = Color(0.6, 1.0, 0.7)
-	_swap_label = _label(Vector2(PAD, Y_INFO + 35), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_swap_label = _label(Vector2(FIELD_W - PAD - 260, 3), 7, HORIZONTAL_ALIGNMENT_RIGHT)
+	_swap_label.size.x = 95
 	_swap_label.modulate = DIM
-	_rect(Vector2(PAD, Y_LEADER - 3), Vector2(INNER_W, 1), LINE)
-	# 조작 캐릭터 상태: 금색 테두리 얼굴 + 이름·줄/성향
-	var y: float = Y_LEADER
-	_portrait_frame = _rect(Vector2(PAD - 1, y), Vector2(PORTRAIT_SIZE + 2, PORTRAIT_SIZE + 2), GOLD)
-	_rect(Vector2(PAD, y + 1), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), Color(0.1, 0.08, 0.14))
-	_portrait = _face(Vector2(PAD, y + 1))
-	_name_label = _label(Vector2(PAD + PORTRAIT_SIZE + 5, y + 1), 8, HORIZONTAL_ALIGNMENT_LEFT)
-	_name_label.size.x = INNER_W - PORTRAIT_SIZE - 5
+
+
+## 사람 모양 작은 아이콘 (머리 + 몸, 픽셀)
+func _person_icon(pos: Vector2) -> void:
+	_rect(pos + Vector2(2, 0), Vector2(4, 4), Color(0.85, 0.85, 0.9))
+	_rect(pos + Vector2(0, 5), Vector2(8, 5), Color(0.85, 0.85, 0.9))
+
+
+## 아래 띠: 리더(얼굴·이름·막대) · 스킬 5칸 · 포션 · 상태 이상 | 파티 5명
+func _build_bottom() -> void:
+	_frame(Vector2.ZERO, Vector2(FIELD_W, BOTTOM_H + 4))   # 아래 테두리는 화면 밖으로
+	var y: float = 4.0
+	# 조작 캐릭터: 금색 테두리 얼굴 + 이름·HP·MP·필살기·가드
+	_portrait_frame = _slot_box(Vector2(6, 2), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), GOLD)
+	_portrait = _face(Vector2(6, 2))
+	var x: float = 6.0 + PORTRAIT_SIZE + 4.0
+	var w: float = 100.0
+	_name_label = _label(Vector2(x, 1), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_name_label.size.x = w - 34.0   # 오른쪽은 HP 숫자 자리
 	_name_label.clip_text = true
-	_role_label = _label(Vector2(PAD + PORTRAIT_SIZE + 5, y + 15), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_role_label.modulate = DIM
-	y += PORTRAIT_SIZE + 5
-	_hp_text = _label(Vector2(PAD, y - 3), 7, HORIZONTAL_ALIGNMENT_RIGHT)
-	_hp_text.size.x = INNER_W
-	y += 9
-	_hp = _bar(Vector2(PAD, y), INNER_W, 5, Color(0.85, 0.2, 0.2))
-	_mp = _bar(Vector2(PAD, y + 7), INNER_W, 3, Color(0.3, 0.5, 1.0))
-	_ult = _bar(Vector2(PAD, y + 12), INNER_W, 3, Color(1.0, 0.8, 0.2))
-	_guard = _bar(Vector2(PAD, y + 17), INNER_W / 2.0, 2, Color(0.7, 0.85, 1.0))
-	y += 23
+	_hp_text = _label(Vector2(x, 1), 6, HORIZONTAL_ALIGNMENT_RIGHT)
+	_hp_text.size.x = w
+	_hp = _bar(Vector2(x, y + 9), w, 4, Color(0.85, 0.2, 0.2))
+	_mp = _bar(Vector2(x, y + 15), w, 2, Color(0.3, 0.5, 1.0))
+	_ult = _bar(Vector2(x, y + 19), w, 2, Color(1.0, 0.8, 0.2))
+	_guard = _bar(Vector2(x, y + 23), w / 2.0, 1, Color(0.7, 0.85, 1.0))
 	# 스킬 칸: 아이콘 위에 쿨타임 덮개, 왼쪽 아래에 작은 키 글자
+	x += w + 6.0
 	for i: int in SLOT_KEYS.size():
-		var x: float = PAD + i * (SLOT_W + SLOT_GAP)
-		var bg: ColorRect = _rect(Vector2(x - 1, y - 1), Vector2(SLOT_W + 2, SLOT_W + 2), Color(0.14, 0.11, 0.17))
-		var icon: TextureRect = _icon(Vector2(x, y))
-		var cover: ColorRect = _rect(Vector2(x, y), Vector2(SLOT_W, SLOT_W), Color(0, 0, 0, 0.6))
-		var key: Label = _key_label(Vector2(x, y))
+		var sx: float = x + i * (SLOT_W + SLOT_GAP)
+		var bg: ColorRect = _slot_box(Vector2(sx, y), Vector2(SLOT_W, SLOT_W), FRAME_LIGHT if i < 4 else GOLD)
+		var icon: TextureRect = _icon(Vector2(sx, y))
+		var cover: ColorRect = _rect(Vector2(sx, y), Vector2(SLOT_W, SLOT_W), Color(0, 0, 0, 0.6))
+		var key: Label = _key_label(Vector2(sx, y))
 		key.text = _key_name(SLOT_KEYS[i])
 		_slots.append([bg, cover, key, icon])
-	y += SLOT_W + 4
-	# 포션: 아이콘 + 왼쪽 아래 키 + 오른쪽 개수, 그 옆에 상태 이상
-	_potion_icon = _icon(Vector2(PAD, y))
+	x += SLOT_KEYS.size() * (SLOT_W + SLOT_GAP) + 4.0
+	# 포션: 아이콘 + 왼쪽 아래 키 + 오른쪽 개수
+	_slot_box(Vector2(x, y), Vector2(SLOT_W, SLOT_W), FRAME_LIGHT)
+	_potion_icon = _icon(Vector2(x, y))
 	if ResourceLoader.exists(POTION_ICON):
 		_potion_icon.texture = load(POTION_ICON)
-	_potion_key = _key_label(Vector2(PAD, y))
-	_potion_label = _label(Vector2(PAD + SLOT_W + 1, y + 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_status_label = _label(Vector2(PAD + SLOT_W + 22, y + 6), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_status_label.size.x = INNER_W - SLOT_W - 22
+	_potion_key = _key_label(Vector2(x, y))
+	_potion_label = _label(Vector2(x + SLOT_W + 2, y + 7), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	# 상태 이상 (화상 2 · 독 1 …): 포션 오른쪽, 파티 칸 앞까지
+	var party_x: float = FIELD_W - 6.0 - MEMBER_W * 5.0
+	_status_label = _label(Vector2(x + SLOT_W + 22, y + 7), 6, HORIZONTAL_ALIGNMENT_LEFT)
+	_status_label.size.x = party_x - (x + SLOT_W + 22) - 4.0
 	_status_label.clip_text = true
 	_status_label.modulate = Color(1.0, 0.7, 0.5)
-	y += SLOT_W + 2
-	# 공격·방어 수치
-	_stat_atk = _label(Vector2(PAD, y), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	_stat_def = _label(Vector2(PAD, y + 10), 7, HORIZONTAL_ALIGNMENT_LEFT)
-	for l: Label in [_stat_atk, _stat_def]:
-		l.modulate = DIM
-	_rect(Vector2(PAD, Y_PARTY - 4), Vector2(INNER_W, 1), LINE)
+	_rect(Vector2(party_x - 4.0, 4), Vector2(1, BOTTOM_H - 8), FRAME_WOOD)
 
 
 func _face(pos: Vector2) -> TextureRect:
@@ -237,10 +287,10 @@ func _set_bar(bar: Array[ColorRect], ratio: float) -> void:
 	bar[1].size.x = roundf(float(bar[1].get_meta("full")) * clampf(ratio, 0.0, 1.0))
 
 
-func _icon(pos: Vector2) -> TextureRect:
+func _icon(pos: Vector2, icon_size: float = SLOT_W) -> TextureRect:
 	var t: TextureRect = TextureRect.new()
 	t.position = pos
-	t.size = Vector2(SLOT_W, SLOT_W)
+	t.size = Vector2(icon_size, icon_size)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # 아이콘은 크게 그려 줄인 것이라 부드럽게
@@ -271,27 +321,32 @@ func _label(pos: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
 
 func bind_party(members: Array[Player]) -> void:
 	_party = members
-	_root = _panel
+	_root = _bottom
+	var party_x: float = FIELD_W - 6.0 - MEMBER_W * 5.0
 	for i: int in members.size():
-		var y: float = Y_PARTY + i * PARTY_ROW_H
-		var frame: ColorRect = _rect(Vector2(PAD - 1, y - 1), Vector2(PORTRAIT_SIZE + 2, PORTRAIT_SIZE + 2), LINE)
-		_rect(Vector2(PAD, y), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), Color(0.1, 0.08, 0.14))
-		var face: TextureRect = _face(Vector2(PAD, y))
+		var x: float = party_x + i * MEMBER_W
+		var frame: ColorRect = _slot_box(Vector2(x, 2), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), FRAME_LIGHT)
+		var face: TextureRect = _face(Vector2(x, 2))
 		var path: String = PORTRAIT_DIR + members[i].char_id + ".png"
 		face.texture = load(path) if ResourceLoader.exists(path) else null
-		var x: float = PAD + PORTRAIT_SIZE + 4
-		var w: float = INNER_W - PORTRAIT_SIZE - 4
-		var name_l: Label = _label(Vector2(x, y), 7, HORIZONTAL_ALIGNMENT_LEFT)
-		name_l.text = Collection.char_name(members[i].char_id)
-		name_l.size.x = w - 18   # 긴 이름(영어 등)이 줄 글자를 덮지 않게 자름
-		name_l.clip_text = true
-		var row_l: Label = _label(Vector2(x, y), 7, HORIZONTAL_ALIGNMENT_RIGHT)
-		row_l.size.x = w
+		var bx: float = x + PORTRAIT_SIZE + 3.0
+		var bw: float = MEMBER_W - PORTRAIT_SIZE - 7.0
+		var row_l: Label = _label(Vector2(bx, 2), 6, HORIZONTAL_ALIGNMENT_LEFT)
 		row_l.text = tr("ROW_%d" % members[i].row)
 		row_l.modulate = DIM
-		var hp: Array[ColorRect] = _bar(Vector2(x, y + 15), w, 4, Color(0.85, 0.25, 0.25))
-		var mp: Array[ColorRect] = _bar(Vector2(x, y + 22), w, 2, Color(0.3, 0.5, 1.0))
-		_party_rows.append([frame, face, name_l, hp, mp, row_l])
+		var hp: Array[ColorRect] = _bar(Vector2(bx, 17), bw, 4, Color(0.85, 0.25, 0.25))
+		var mp: Array[ColorRect] = _bar(Vector2(bx, 24), bw, 2, Color(0.3, 0.5, 1.0))
+		_party_rows.append([frame, face, row_l, hp, mp])
+		# 칸 전체를 누르면 그 동료의 정보·장비 창 (2단계). 키보드·패드는 일시정지 메뉴 '파티 정보'
+		var hit: Button = Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.position = Vector2(x - 1, 1)
+		hit.size = Vector2(MEMBER_W - 2, BOTTOM_H - 2)
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.tooltip_text = tr("INFO_TITLE")
+		hit.pressed.connect(func() -> void: member_clicked.emit(i))
+		_bottom.add_child(hit)
 	_root = self
 
 
@@ -301,13 +356,10 @@ func set_leader(p: Player) -> void:
 		for i: int in SLOT_KEYS.size():
 			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
 			(_slots[i][3] as TextureRect).texture = load(path) if path != "" and ResourceLoader.exists(path) else null
-		_name_label.text = "%s  Lv%d" % [Collection.char_name(p.char_id), p.level]
-		_role_label.text = "%s · %s" % [tr("ROW_%d" % p.row), tr("STANCE_" + p.stance.to_upper())]
+		_name_label.text = "%s Lv%d" % [Collection.char_name(p.char_id), p.level]
 		var face: String = PORTRAIT_DIR + p.char_id + ".png"   # 하위 캐릭터(견습 검사 등)도 자기 얼굴
 		_portrait.texture = load(face) if ResourceLoader.exists(face) else null
 		_portrait_flash = 0.25   # 바뀐 순간 테두리가 잠깐 밝게
-		_stat_atk.text = tr("PANEL_ATK") % [roundi(float(p.stats["phys_attack"])), roundi(float(p.stats["magic_attack"]))]
-		_stat_def.text = tr("PANEL_DEF") % [roundi(float(p.stats["holy_attack"])), roundi(p.defense)]
 
 
 func set_go_blink(seconds: float) -> void:
@@ -354,7 +406,7 @@ func show_center(key: String, sub_key: String = "", args: Array = []) -> void:
 	_sub_label.text = tr(sub_key) if sub_key != "" else ""
 
 
-## 상태 화면 위: 빠름(×2)·자동 전투 표시
+## 위 띠 오른쪽: 빠름(×2)·자동 전투 표시
 func set_run_state(fast: bool, auto: bool) -> void:
 	var parts: Array[String] = []
 	if fast:
@@ -494,6 +546,7 @@ func _status_text(p: Player) -> String:
 
 
 func _process(delta: float) -> void:
+	_update_top(delta)
 	if _go_label.visible:
 		_go_time += delta
 		_go_label.modulate.a = 1.0 if int(_go_time / _go_blink) % 2 == 0 else 0.25
@@ -520,7 +573,7 @@ func _process(delta: float) -> void:
 		var p: Player = _leader
 		_portrait.modulate = Color(0.45, 0.45, 0.45) if p.is_dead else Color.WHITE
 		_set_bar(_hp, float(p.hp) / float(p.max_hp))
-		_hp_text.text = "HP %d / %d" % [p.hp, p.max_hp]
+		_hp_text.text = "%d/%d" % [p.hp, p.max_hp]
 		_set_bar(_mp, p.mp / float(p.max_mp))
 		_set_bar(_ult, p.ult / 100.0)
 		_set_bar(_guard, p.guard_gauge / 100.0)
@@ -544,7 +597,20 @@ func _process(delta: float) -> void:
 		var r: Array = _party_rows[i]
 		_set_bar(r[3], float(m.hp) / float(m.max_hp))
 		_set_bar(r[4], m.mp / float(m.max_mp))
-		(r[0] as ColorRect).color = GOLD if m == _leader else LINE
-		var shade: Color = Color(0.45, 0.45, 0.45) if m.is_dead else Color.WHITE
-		(r[1] as TextureRect).modulate = shade
-		(r[2] as Label).modulate = shade
+		(r[0] as ColorRect).color = GOLD if m == _leader else FRAME_LIGHT
+		(r[1] as TextureRect).modulate = Color(0.35, 0.35, 0.35) if m.is_dead else Color.WHITE
+
+
+## 위 띠: 금화(늘면 숫자가 올라감) · 출전 인원 (살아 있는/전체)
+func _update_top(delta: float) -> void:
+	var gold: float = float(GameState.profile.get("gold", 0)) if GameState.profile is Dictionary else 0.0
+	if _gold_shown < 0.0 or gold < _gold_shown:
+		_gold_shown = gold
+	elif gold > _gold_shown:
+		_gold_shown = minf(gold, _gold_shown + maxf(1.0, (gold - _gold_shown) * minf(1.0, delta * 8.0)))
+	_gold_label.text = UiKit.num(roundi(_gold_shown))
+	var alive: int = 0
+	for m: Player in _party:
+		if not m.is_dead:
+			alive += 1
+	_members_label.text = "%d/%d" % [alive, _party.size()]

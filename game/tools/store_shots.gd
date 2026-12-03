@@ -5,6 +5,7 @@ extends Node
 ##   godot --path . --resolution 640x360 --fixed-fps 60 res://tools/store_shots.tscn -- --mode=battle --floor=40 --grade=SSS --boss=1 --secs=14 --every=0.25 --out=C:/shots/f40
 ##   --lang=en : 화면 언어 (en, zh_CN)
 ##   --mode=draw : 같은 전투 뒤에 캐릭터 뽑기 화면(카드가 다 뒤집힌 뒤)을 띄움
+##   --mode=info --member=2 : 같은 전투 뒤에 직업 정보·장비 창(MemberInfo)을 띄움 (게임이 멈춰도 촬영은 계속)
 
 const ROSTER: Array = ["fighter", "paladin", "elf", "dwarf", "mage"]
 
@@ -74,6 +75,10 @@ func _process(delta: float) -> void:
 		_drawn = true
 		var f: int = int(_arg("floor", "20"))
 		_stage._card_screen.show_cards(CardRewards.char_draw(f), 1, {"first": true}, "", true)
+	if _arg("mode", "battle") == "info" and not _drawn and _time > float(_arg("draw_at", "3")):
+		_drawn = true
+		process_mode = Node.PROCESS_MODE_ALWAYS   # 정보 창이 게임을 멈춰도 이 촬영 노드는 돌아감
+		_stage.open_member_info(int(_arg("member", "0")))
 	if not _drawn:
 		_cast()
 	_shot_timer -= delta

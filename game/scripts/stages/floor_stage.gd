@@ -9,7 +9,7 @@ extends Node2D
 
 enum Phase { FIGHT, WAVE_BREAK, GO, CLEAR, OVER }
 
-const VIEW_W: float = 640.0 - Hud.PANEL_W   # 싸움 화면 너비 (왼쪽 128px은 상태 화면, 2026-11-27)
+const VIEW_W: float = Hud.FIELD_W   # 싸움 화면 너비 (2026-12-03 상태 화면을 위·아래 띠로 바꿔 다시 640px 전체)
 const EDGE: float = 12.0
 const MAX_MONSTERS: int = 7          # 기획서 9-4 (보스 1은 따로)
 const MAX_DAMAGE_NUMBERS: int = 30
@@ -172,6 +172,7 @@ func _ready() -> void:
 	add_child(_hud)
 	_hud.set_go_blink(float(_feel["go_blink"]))
 	_hud.bind_party(party)
+	_hud.member_clicked.connect(open_member_info)
 	_hud.set_leader(leader)
 	_hud.set_floor(floor_num)
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
@@ -313,7 +314,7 @@ func _next_gimmick_delay() -> float:
 
 func _update_gimmick(delta: float) -> void:
 	if _weather != null and leader != null and _camera != null:
-		_weather.center = leader.position - Vector2(_camera.position.x - VIEW_W / 2.0 - Hud.FIELD_X, 0.0) + Vector2(0, -24.0 - leader.z)   # 화면 좌표 (싸움 화면은 상태 화면 오른쪽)
+		_weather.center = leader.position - Vector2(_camera.position.x - VIEW_W / 2.0 - Hud.FIELD_X, Hud.FIELD_SHIFT_Y) + Vector2(0, -24.0 - leader.z)   # 화면 좌표 (카메라가 아래로 FIELD_SHIFT_Y)
 	if _wind_left > 0.0:
 		_wind_left -= delta
 		for p: Player in allies():
@@ -652,6 +653,7 @@ func open_pause() -> void:
 	if _pause_menu != null or phase not in [Phase.FIGHT, Phase.WAVE_BREAK, Phase.GO]:
 		return
 	_pause_menu = PauseMenu.new()
+	_pause_menu.party = party
 	add_child(_pause_menu)
 	AudioBus.sfx("pause")
 	_hud.set_banner_hidden(true)   # 긴 배너(영어 두 줄)가 일시정지 메뉴와 겹치지 않게
@@ -660,6 +662,22 @@ func open_pause() -> void:
 		_hud.set_banner_hidden(false)
 		_hud.refresh_keys())
 	_pause_menu.retreat.connect(_retreat)
+
+
+## 직업 정보·장비 창 (2026-12-03 UI 2단계): 아래 띠의 동료 칸을 누르면. 일시정지와 같은 때만, 여는 동안 멈춤
+var _member_info: MemberInfo
+
+
+func open_member_info(i: int) -> void:
+	if _member_info != null or _pause_menu != null or phase not in [Phase.FIGHT, Phase.WAVE_BREAK, Phase.GO]:
+		return
+	_member_info = MemberInfo.new()
+	_member_info.setup(party, i)
+	add_child(_member_info)
+	_hud.set_banner_hidden(true)
+	_member_info.closed.connect(func() -> void:
+		_member_info = null
+		_hud.set_banner_hidden(false))
 
 
 ## 일시정지 메뉴에서 '로비로 돌아가기': 이 층 진행은 사라짐 (전투 중에는 저장하지 않으니 남는 것 없음)
@@ -1525,8 +1543,8 @@ func _update_camera(delta: float) -> void:
 		p.move_bounds = bounds
 	if boss != null and boss.state != Monster.State.INACTIVE:
 		boss.position.x = clampf(boss.position.x, cam_x - VIEW_W / 2.0 + 40.0, cam_x + VIEW_W / 2.0 - 40.0)
-	# 카메라 위치 = 싸움 화면 가운데. 상태 화면 절반만큼 왼쪽을 비추면 싸움 화면이 오른쪽 512px에 옴 (상태 화면은 왼쪽)
-	var base: Vector2 = Vector2(-Hud.PANEL_W / 2.0, 0.0)
+	# 카메라 위치 = 싸움 화면 가운데. 아래 띠에 바닥이 가리지 않게 FIELD_SHIFT_Y만큼 아래를 비춤 (그림이 위로)
+	var base: Vector2 = Vector2(0.0, Hud.FIELD_SHIFT_Y)
 	if _shake > 0.0:
 		var amp: float = _shake if GameSettings.get_bool("screen_shake") else 0.0   # 접근성: 화면 흔들림 끄기
 		_camera.offset = base + Vector2(randf_range(-amp, amp), randf_range(-amp, amp)).round()
