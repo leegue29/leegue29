@@ -7,6 +7,9 @@ extends Node
 ## - 저장할 때마다 이전 파일 2개를 .bak1 / .bak2 로 돌려가며 보관. 깨졌으면 가장 최근의 정상 파일로 되돌림
 ## - 전투 중에는 저장하지 않음. 파일을 고친 것을 막지는 않고, 검사값만 확인함
 ## - 버전이 바뀌면 migrate()에서 자동 변환 (앞서 해보기 저장이 정식 출시까지 이어지게)
+## - Steam 클라우드 (2026-12-04): Steam Auto-Cloud가 saves/ 폴더의 account.json·slot_*.json(+.bak)만 올림 (웜스파이어_스팀준비.md 6장).
+##   서명 키가 모든 컴퓨터에서 같아서 다른 컴퓨터의 저장도 그대로 읽힘. 창 크기·수직 동기화처럼 그 컴퓨터에만 맞는 설정은
+##   device.json(saves/ 밖, 클라우드에 안 올림)에 따로 둠 — 스팀 덱과 PC가 창 설정을 서로 덮어쓰지 않게
 
 const SAVE_VERSION: int = 1
 const SLOT_COUNT: int = 3
@@ -18,6 +21,7 @@ const _K1: Array[int] = [15, 92, 140, 122, 62, 217, 215, 6, 14, 84, 136, 159, 84
 const _K2: Array[int] = [53, 17, 124, 169, 2, 208, 8, 209, 104, 35, 223, 161, 202, 216, 117, 213, 120, 250, 33, 0, 159, 123, 133, 127, 77, 139, 130, 83, 209, 163, 105, 80]
 
 var account: Dictionary = {}
+var device: Dictionary = {}       # 이 컴퓨터에만 맞는 설정 {settings: {...}} (GameSettings.is_device_local)
 var save_dir: String = SAVE_DIR   # 테스트는 다른 폴더를 써서 실제 저장을 건드리지 않음
 
 
@@ -37,12 +41,19 @@ func _notification(what: int) -> void:
 ## 계정 데이터만 저장 (설정 바꾼 뒤). 전투 중에도 됨 — 슬롯(진행)은 건드리지 않음
 func save_account() -> void:
 	_write(save_dir + "account.json", account)
+	_write(device_path(), device)
+
+
+## 기기 설정 파일: 실제 저장은 saves/ 바깥(user://device.json)이라 클라우드에 안 올라감. 테스트 폴더면 그 안에
+func device_path() -> String:
+	return "user://device.json" if save_dir == SAVE_DIR else save_dir + "device.json"
 
 
 func use_dir(dir: String) -> void:
 	save_dir = dir
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	account = _read_valid(save_dir + "account.json")
+	device = _read_valid(device_path())   # 예전 저장의 기기 설정 옮기기는 GameSettings.move_device_settings (apply_all)
 
 
 func slot_path(slot: int) -> String:
@@ -61,7 +72,7 @@ func save_current() -> bool:
 	if not GameState.has_profile():
 		return false
 	var ok: bool = _write(slot_path(int(GameState.difficulty)), GameState.profile)
-	_write(save_dir + "account.json", account)
+	save_account()
 	return ok
 
 

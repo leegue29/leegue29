@@ -27,6 +27,7 @@ func _ready() -> void:
 		_args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.new_profile(int(_arg("diff", "1")) as GameState.Difficulty, "fighter")
 	DirAccess.make_dir_recursive_absolute(_arg("out", "user://store_shots"))
 	var f: int = int(_arg("floor", "40"))

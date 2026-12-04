@@ -25,6 +25,12 @@ class FakeSteam:
 		return true
 	func getCurrentGameLanguage() -> String:
 		return lang
+	var cloud_account: bool = true
+	var cloud_app: bool = false
+	func isCloudEnabledForAccount() -> bool:
+		return cloud_account
+	func isCloudEnabledForApp() -> bool:
+		return cloud_app
 
 
 func _ok(cond: bool, text: String) -> void:
@@ -36,12 +42,14 @@ func _ok(cond: bool, text: String) -> void:
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
 	_without_plugin()
 	_with_fake()
 	SteamService._steam = null
 	SteamService.ready_ok = false
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.profile = {}
 	print("[SteamCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -89,5 +97,11 @@ func _with_fake() -> void:
 		if Achievements.title(id) == "ACH_" + id.to_upper() or Achievements.desc(id) == "ACH_" + id.to_upper() + "_DESC":
 			missing.append(id)
 	_ok(missing.is_empty(), "업적 %d개 이름·설명 번역 있음 %s" % [Achievements.list().size(), str(missing)])
+	# 클라우드 상태 (Auto-Cloud 확인용)
+	var c1: String = SteamService.cloud_status()
+	fake.cloud_app = true
+	var c2: String = SteamService.cloud_status()
+	fake.cloud_account = false
+	_ok(c1 == "앱에서 꺼짐" and c2 == "켜짐" and SteamService.cloud_status() == "계정에서 꺼짐", "클라우드 상태: %s → %s → %s" % [c1, c2, SteamService.cloud_status()])
 	SteamService._steam = null
 	fake.free()

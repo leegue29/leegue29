@@ -30,6 +30,7 @@ var _total: float = 0.0
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.profile = {}
 	_layer = CanvasLayer.new()
 	_layer.layer = 30

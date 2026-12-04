@@ -18,6 +18,7 @@ func _ok(cond: bool, text: String) -> void:
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameSettings.apply_all()
 	GameState.input_device_changed.connect(func(d: String) -> void: _device_signal = d)
 	_labels()
@@ -72,6 +73,7 @@ func _rebind() -> void:
 	_ok(GameInput.prompt("dodge", "xbox") == "LT" and GameInput.prompt("swap_prev", "xbox") == "B", "회피에 LT → 리더 교체(이전)는 B로")
 	SaveManager.save_account()
 	SaveManager.account = {}
+	SaveManager.device = {}
 	SaveManager.use_dir("user://test_saves/")
 	GameSettings.apply_all()
 	_ok(GameInput.prompt("dodge", "xbox") == "LT", "컨트롤러 버튼 바꾼 것도 저장됨")
@@ -154,6 +156,7 @@ func _run() -> void:
 	_ok(leader.skills_cast > before, "층에서 LB+X → 리더(%s) 스킬 사용 %d번" % [leader.class_id, leader.skills_cast - before])
 	st.queue_free()
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameSettings.apply_all()
 	print("[PadCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)

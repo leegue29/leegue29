@@ -2963,6 +2963,8 @@
     "spread": 17.0
   },
   "settings": {
+    "device_local": ["window_mode", "window_scale", "vsync", "fps_limit"],
+    "_device_local": "2026-12-04 Steam 클라우드: 이 설정들은 그 컴퓨터에만 맞아서 계정 데이터가 아니라 user://device.json에 둠 (클라우드에 안 올림 — 스팀 덱과 PC가 창 설정을 덮어쓰지 않게)",
     "_설명": "설정 메뉴 (기획서 9-5). 계정 데이터에 저장. type: choice(목록에서 고름) / bool / range(0~10 볼륨). 화면 글자는 SET_<항목>_<값> 번역 키",
     "tabs": [
       {

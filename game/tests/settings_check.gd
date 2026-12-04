@@ -17,6 +17,7 @@ func _ok(cond: bool, text: String) -> void:
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameSettings.apply_all()
 	_values()
 	_keys()
@@ -92,9 +93,29 @@ func _save_load() -> void:
 	GameSettings.bind_key("jump", KEY_K)
 	SaveManager.save_account()
 	SaveManager.account = {}
+	SaveManager.device = {}
 	SaveManager.use_dir("user://test_saves/")
 	GameSettings.apply_all()
 	_ok(GameSettings.get_bool("reduce_flash") and GameSettings.key_of_map("jump") == KEY_K, "설정이 계정 데이터에 저장되고 다시 읽힘")
+	# Steam 클라우드 (2026-12-04): 창 설정은 기기 파일(device.json)에만, 계정 데이터(클라우드)에는 없음
+	GameSettings.set_value("window_scale", 3)
+	GameSettings.set_value("damage_numbers", "reduced")
+	SaveManager.save_account()
+	var acc_s: Dictionary = SaveManager.account["settings"]
+	_ok(not acc_s.has("window_scale") and acc_s.get("damage_numbers") == "reduced" and SaveManager.device["settings"].get("window_scale") == 3,
+			"창 크기는 기기 파일, 피해 숫자는 계정 데이터(클라우드)에")
+	SaveManager.account = {}
+	SaveManager.device = {}
+	SaveManager.use_dir("user://test_saves/")
+	_ok(GameSettings.get_value("window_scale") == 3 and GameSettings.get_value("damage_numbers") == "reduced", "기기 설정·계정 설정 다시 읽힘")
+	# 다른 컴퓨터에서 클라우드로 온 계정 데이터: 기기 파일이 없으면 창 설정은 이 컴퓨터 기본값
+	SaveManager.device = {}
+	_ok(GameSettings.get_value("window_scale") == int(GameSettings.items()["window_scale"]["default"]), "기기 파일이 없으면 창 크기는 기본값 (클라우드로 덮이지 않음)")
+	# 예전 저장: 계정 데이터에 있던 창 설정은 기기 파일로 옮김
+	SaveManager.account["settings"]["window_mode"] = "borderless"
+	GameSettings.move_device_settings()
+	_ok(not SaveManager.account["settings"].has("window_mode") and SaveManager.device["settings"].get("window_mode") == "borderless",
+			"예전 계정 데이터의 창 모드 → 기기 파일로 옮김")
 	GameSettings.reset_all()
 	_ok(not GameSettings.get_bool("reduce_flash") and GameSettings.key_of_map("jump") == GameSettings.default_key("jump"), "설정 전부 기본값")
 
@@ -188,6 +209,7 @@ func _stage_checks() -> void:
 	_ok(st._pause_menu == null, "클리어 화면에서는 일시정지 메뉴를 열지 않음")
 	st.free()
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameSettings.apply_all()
 	print("[SettingsCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)

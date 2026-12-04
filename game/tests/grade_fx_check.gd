@@ -16,6 +16,7 @@ func _ok(cond: bool, text: String) -> void:
 func _ready() -> void:
 	SaveManager.use_dir("user://test_saves/")
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.profile = {}
 	var cfg: Dictionary = DataDB.get_tuning()["grade_fx"]
 	_ok(GameSettings.items().has("grade_fx") and int(GameSettings.get_value("grade_fx")) == 10, "설정 grade_fx 기본 10")
@@ -47,6 +48,7 @@ func _ready() -> void:
 		_ok(fx.visible == (g != "C"), "%s: 밝기 10이면 다시 보임" % g)
 		stage.free()
 	SaveManager.account = {}
+	SaveManager.device = {}
 	print("[GradeFxCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
 

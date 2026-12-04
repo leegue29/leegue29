@@ -125,6 +125,7 @@ func _requirements() -> void:
 
 func _profiles() -> void:
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.new_profile(D.HARD, "fighter")
 	var main: Dictionary = Collection.char_by_uid(int(GameState.profile["roster"][0]))
 	var start_gold: int = int(DataDB.get_tuning()["start"]["gold"])
@@ -147,10 +148,12 @@ func _profiles() -> void:
 	var r: Dictionary = GameState.on_floor_cleared(last, [])
 	_ok(DifficultyRules.is_hard_unlocked() and r["hard_unlocked"], "보통 %d층 클리어 → 어려움 열림" % last)
 	SaveManager.account = {}
+	SaveManager.device = {}
 	GameState.new_profile(D.EASY, "fighter")
 	GameState.on_floor_cleared(last, [])
 	_ok(not DifficultyRules.is_hard_unlocked(), "쉬움으로 깨면 어려움이 열리지 않음")
 	SaveManager.account = {}
+	SaveManager.device = {}
 
 
 func _make_stage(floor_num: int, grade: String) -> FloorStage:

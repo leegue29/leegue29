@@ -38,6 +38,34 @@ static func _store() -> Dictionary:
 	return SaveManager.account["settings"]
 
 
+## 이 컴퓨터에만 맞는 설정인지 (창 모드·창 크기·수직 동기화·프레임 제한 — tuning settings.device_local).
+## 이런 값은 클라우드로 옮겨 다니지 않게 SaveManager.device에 둠
+static func is_device_local(id: String) -> bool:
+	return Array(DataDB.get_tuning()["settings"].get("device_local", [])).has(id)
+
+
+## 예전 저장: 계정 데이터에 들어 있던 기기 설정을 기기 파일로 옮김 (기기 파일에 아직 없을 때만). 옮겼으면 true
+static func move_device_settings() -> bool:
+	var acc: Dictionary = _store()
+	var moved: bool = false
+	for id: String in DataDB.get_tuning()["settings"].get("device_local", []):
+		if acc.has(id):
+			var dev: Dictionary = _store_for(id)
+			if not dev.has(id):
+				dev[id] = acc[id]
+			acc.erase(id)
+			moved = true
+	return moved
+
+
+static func _store_for(id: String) -> Dictionary:
+	if not is_device_local(id):
+		return _store()
+	if not SaveManager.device.has("settings") or not SaveManager.device["settings"] is Dictionary:
+		SaveManager.device["settings"] = {}
+	return SaveManager.device["settings"]
+
+
 ## JSON에서 읽은 숫자는 실수(2.0)라서 정수면 정수로 맞춤
 static func _norm(v: Variant) -> Variant:
 	if v is float and is_equal_approx(v, roundf(v)):
@@ -46,7 +74,7 @@ static func _norm(v: Variant) -> Variant:
 
 
 static func get_value(id: String) -> Variant:
-	var s: Dictionary = _store()
+	var s: Dictionary = _store_for(id)
 	if s.has(id):
 		return _norm(s[id])
 	# 언어를 고른 적이 없으면 Steam 클라이언트 언어 (Steam이 없으면 "" → 기본값)
@@ -65,7 +93,7 @@ static func get_bool(id: String) -> bool:
 
 ## 값 바꾸고 바로 적용 (저장은 부른 쪽에서 SaveManager.save_account())
 static func set_value(id: String, value: Variant) -> void:
-	_store()[id] = value
+	_store_for(id)[id] = value
 	apply(id)
 
 
@@ -106,12 +134,15 @@ static func value_label(id: String) -> String:
 
 static func reset_all() -> void:
 	SaveManager.account["settings"] = {}
+	SaveManager.device["settings"] = {}
 	apply_all()
 
 
 # ---------------------------------------------------------------- 적용
 
 static func apply_all() -> void:
+	if move_device_settings():
+		SaveManager.save_account()
 	_save_default_keys()
 	for id: String in items():
 		if not id.begins_with("_"):

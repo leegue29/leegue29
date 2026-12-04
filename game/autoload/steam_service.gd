@@ -39,7 +39,7 @@ func _ready() -> void:
 		return
 	ready_ok = true
 	status_text = "연결됨 (앱 %d)" % app_id
-	print("[Steam] 연결됨: 앱 %d, 언어 %s" % [app_id, steam_language()])
+	print("[Steam] 연결됨: 앱 %d, 언어 %s, 클라우드 %s" % [app_id, steam_language(), cloud_status()])
 	if _steam.has_signal("overlay_toggled"):
 		_steam.connect("overlay_toggled", _on_overlay_toggled)
 	sync_achievements.call_deferred()
@@ -87,6 +87,18 @@ func sync_achievements() -> int:
 	if n > 0:
 		print("[Steam] 업적 %d개를 Steam에 맞춤" % n)
 	return n
+
+
+## Steam 클라우드 상태 (2026-12-04). 저장 동기화는 Steam Auto-Cloud가 파일로 함(웜스파이어_스팀준비.md 6장) — 코드는 확인용.
+## "켜짐" / "계정에서 꺼짐" / "앱에서 꺼짐"(Steamworks 설정 전) / "" (Steam 없음)
+func cloud_status() -> String:
+	if not ready_ok or not _has("isCloudEnabledForAccount") or not _has("isCloudEnabledForApp"):
+		return ""
+	if not bool(_steam.call("isCloudEnabledForAccount")):
+		return "계정에서 꺼짐"
+	if not bool(_steam.call("isCloudEnabledForApp")):
+		return "앱에서 꺼짐"
+	return "켜짐"
 
 
 ## Steam 클라이언트 언어 → 게임 언어 (ko·en·zh_CN). Steam이 없거나 모르는 언어면 ""
