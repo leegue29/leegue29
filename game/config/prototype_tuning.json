@@ -1654,7 +1654,14 @@
       "poison": "#8cf06a",
       "dark": "#c08bff"
     },
-    "_element_colors": "스킬 타격 효과·스킬 피해 숫자의 속성 색"
+    "_element_colors": "스킬 타격 효과·스킬 피해 숫자의 속성 색",
+    "edge_flash_ratio": 0.15,
+    "edge_flash_time": 0.45,
+    "_edge_flash": "UI 3단계 (2026-12-04): 리더가 최대 HP의 edge_flash_ratio 이상을 한 번에 맞으면 화면 가장자리가 edge_flash_time초 빨갛게",
+    "ribbon_time": 1.6,
+    "_ribbon_time": "카드 화면 첫 클리어·레벨 업 리본이 보이는 시간(초)",
+    "rare_glow_grade": "S",
+    "_rare_glow_grade": "카드를 뒤집었을 때 이 등급 이상이면 카드 뒤에 등급 색 빛 + 등급 글자가 튀어 오름"
   },
   "monster_defaults": {
     "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진), bomber(포물선 폭약: 바닥 예고 후 범위 폭발). 섹터 2 특성: super_armor(이 값보다 약한 경직은 무시), berserk([HP 비율, 속도 배율]), buff(주변 몬 공격 강화), stealth(반투명 + 뒤로 순간이동 기습), dormant(석상으로 대기, 받는 피해 감소), death_blast(죽으면 예고 후 자폭), regen(초당 최대 HP 비율 회복, block_element에 맞으면 block_time초 멈춤), front_guard(앞에서 온 가벼운 공격 피해 배율), tint(그림 색), row(데이터 표에 없는 몬스터의 이름·속성).",

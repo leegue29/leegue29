@@ -222,6 +222,8 @@ static func card_widget(card: Dictionary) -> VBoxContainer:
 static func card_button(card: Dictionary, on_press: Callable, size: Vector2 = Vector2(110, 120), face_down: bool = false) -> Button:
 	var b: Button = button("", on_press, size)
 	var col: Color = Grades.color(card.get("grade", "C")) if card["type"] in ["character", "equip"] else BORDER
+	if card["type"] in ["character", "equip"]:
+		b.set_meta("grade", String(card.get("grade", "C")))   # 뒤집을 때 높은 등급이면 빛 연출
 	b.add_theme_stylebox_override("normal", box(PANEL, col, 2))
 	b.add_theme_stylebox_override("hover", box(Color(0.2, 0.17, 0.27), FOCUS, 2))
 	b.add_theme_stylebox_override("focus", box(Color(0, 0, 0, 0), FOCUS, 2))
@@ -261,6 +263,71 @@ static func flip_card(b: Button) -> void:
 		b.add_theme_stylebox_override("normal", st)
 		b.add_theme_stylebox_override("disabled", st))
 	tw.tween_property(b, "scale:x", 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if b.has_meta("grade"):
+		tw.tween_callback(func() -> void: rare_reveal(b, String(b.get_meta("grade"))))
+
+
+## 희귀 카드 연출 (2026-12-04 UI 3단계): feel.rare_glow_grade 이상이면 카드 뒤에 등급 색 빛이 숨 쉬듯 번지고,
+## 카드 위로 등급 글자가 튀어 오름. 빛은 카드 뒤(show_behind_parent)라 글을 가리지 않음
+static func rare_reveal(b: Button, grade: String) -> void:
+	var feel: Dictionary = DataDB.get_tuning()["feel"]
+	if Grades.step(grade) < Grades.step(String(feel.get("rare_glow_grade", "S"))) or b.has_meta("glow"):
+		return
+	var col: Color = Grades.color(grade)
+	var glow: TextureRect = TextureRect.new()
+	glow.texture = glow_texture()
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.show_behind_parent = true
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pad: float = 18.0 + 6.0 * float(Grades.step(grade) - Grades.step("S"))   # 높은 등급일수록 넓게
+	glow.position = Vector2(-pad, -pad)
+	glow.size = b.size + Vector2(pad, pad) * 2.0
+	glow.modulate = col
+	b.add_child(glow)
+	b.set_meta("glow", glow)
+	var pulse: Tween = glow.create_tween().set_loops()
+	pulse.set_ignore_time_scale(true)
+	pulse.tween_property(glow, "modulate:a", 0.45, 0.5).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(glow, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	var tag: Label = label(Grades.label(grade, false), 16, col.lightened(0.35))
+	tag.label_settings.outline_size = 4
+	tag.label_settings.outline_color = Color(0, 0, 0)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.size = Vector2(b.size.x, 24)
+	tag.position = Vector2(0, -8)
+	tag.pivot_offset = tag.size / 2.0
+	tag.scale = Vector2(0.2, 0.2)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(tag)
+	var tw: Tween = tag.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(tag, "scale", Vector2(1.2, 1.2), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(tag, "position:y", -22.0, 0.16)
+	tw.tween_property(tag, "scale", Vector2(1.0, 1.0), 0.1)
+	tw.tween_interval(0.7)
+	tw.tween_property(tag, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(tag.queue_free)
+	AudioBus.sfx("level_up")
+
+
+static var _glow_tex: GradientTexture2D
+
+
+## 가운데가 밝고 가장자리로 갈수록 투명한 빛 (흰색, modulate로 색을 입힘)
+static func glow_texture() -> GradientTexture2D:
+	if _glow_tex == null:
+		var g: Gradient = Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.6), Color(1, 1, 1, 0.0)])
+		_glow_tex = GradientTexture2D.new()
+		_glow_tex.gradient = g
+		_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_glow_tex.fill_from = Vector2(0.5, 0.5)
+		_glow_tex.fill_to = Vector2(0.5, 0.0)
+		_glow_tex.width = 64
+		_glow_tex.height = 64
+	return _glow_tex
 
 
 ## 약공격(A) 키도 '고르기'로 씀: 포커스된 버튼을 누름

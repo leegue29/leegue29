@@ -1457,6 +1457,10 @@ func _impact(target: Node2D, color: Color, size: int, crit: bool) -> void:
 func show_number(target: Node2D, amount: int, kind: String, tint: Color = Color(0, 0, 0, 0)) -> void:
 	if target is Player and target != leader:
 		return
+	# 리더가 최대 HP의 일정 비율 이상을 한 번에 맞으면 화면 가장자리가 빨갛게 (UI 3단계, 피해 숫자 설정과 상관없이)
+	if kind == "player" and target == leader and amount >= leader.max_hp * float(_feel.get("edge_flash_ratio", 0.15)):
+		_hud.edge_flash(Color(0.9, 0.08, 0.08), clampf(float(amount) / float(leader.max_hp) * 2.0, 0.4, 1.0),
+				float(_feel.get("edge_flash_time", 0.45)))
 	# 설정 '피해 숫자 표시': 끄기 / 줄이기(치명·약점·회복·빗나감과 리더가 받은 피해만)
 	match String(GameSettings.get_value("damage_numbers")):
 		"off":

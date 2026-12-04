@@ -141,10 +141,12 @@ CARD_TITLE,카드를 %d장 고르세요,Choose %d card(s),请选择 %d 张卡牌
 CARD_EXP,경험치 +%d,EXP +%d,经验 +%d
 CARD_LEVEL_UP,레벨 업 %d번!,%d level-up(s)!,升级 %d 次！
 CARD_FIRST_CLEAR,첫 클리어!,First clear!,首次通关！
+FX_FIRST_CLEAR,첫 클리어!,FIRST CLEAR!,首次通关！
+FX_LEVEL_UP,레벨 업!,LEVEL UP!,升级！
 CARD_AUTO,자동으로 고르는 중…,Picking automatically…,正在自动选择……
 DRAW_TITLE,캐릭터 뽑기,Hero Draw,角色抽取
 DRAW_SUB,10층마다 직업 캐릭터 1명을 데려올 수 있어요,Every 10 floors you can recruit one class hero,每10层可以招募一名职业角色
-DRAW_PICK,데려갈 캐릭터 1명을 고르세요,Choose one hero to recruit,请选择一名要招募的角色
+DRAW_PICK,카드 1장을 눌러 뒤집으세요 (누가 나올지는 운!),Flip one card — who you get is up to luck!,翻开一张卡牌——谁会出现全凭运气！
 STARTER_TITLE,초보팩,Starter Pack,新手礼包
 STARTER_SUB,직업 캐릭터 1명과 그 직업의 장비 1개가 들어 있어요,Contains one class hero and one piece of gear for that class,内含一名职业角色和一件该职业的装备
 STARTER_CLOSE,카드를 눌러 받기,Press a card to claim,点击卡牌领取

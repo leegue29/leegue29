@@ -4,7 +4,8 @@ extends Node
 ## 실행 (game 폴더에서):
 ##   godot --path . --resolution 640x360 --fixed-fps 60 res://tools/store_shots.tscn -- --mode=battle --floor=40 --grade=SSS --boss=1 --secs=14 --every=0.25 --out=C:/shots/f40
 ##   --lang=en : 화면 언어 (en, zh_CN)
-##   --mode=draw : 같은 전투 뒤에 캐릭터 뽑기 화면(카드가 다 뒤집힌 뒤)을 띄움
+##   --mode=draw : 같은 전투 뒤에 캐릭터 뽑기 화면(엎어 둔 카드 3장)을 띄움
+##   --mode=fx : 같은 전투 뒤에 연출 시험 (리본·희귀 카드 빛·가장자리 번쩍임)
 ##   --mode=info --member=2 : 같은 전투 뒤에 직업 정보·장비 창(MemberInfo)을 띄움 (게임이 멈춰도 촬영은 계속)
 
 const ROSTER: Array = ["fighter", "paladin", "elf", "dwarf", "mage"]
@@ -75,6 +76,15 @@ func _process(delta: float) -> void:
 		_drawn = true
 		var f: int = int(_arg("floor", "20"))
 		_stage._card_screen.show_cards(CardRewards.char_draw(f), 1, {"first": true}, "", true)
+	if _arg("mode", "battle") == "fx" and not _drawn and _time > float(_arg("draw_at", "3")):
+		_drawn = true   # UI 3단계 연출: 첫 클리어·레벨 업 리본, S·SS·SSS 카드 빛, 화면 가장자리 번쩍임
+		var cards: Array = []
+		for g: String in ["S", "SS", "SSS"]:
+			cards.append({"type": "character", "id": "paladin", "grade": g, "count": 1})
+		_stage._card_screen.show_cards(cards, 3, {"first": true, "exp": 100, "levels": {"x": 2}})
+		for b: Button in _stage._card_screen._buttons:
+			UiKit.flip_card(b)
+		_stage._hud.edge_flash(Color(0.9, 0.08, 0.08), 1.0, 2.0)
 	if _arg("mode", "battle") == "info" and not _drawn and _time > float(_arg("draw_at", "3")):
 		_drawn = true
 		process_mode = Node.PROCESS_MODE_ALWAYS   # 정보 창이 게임을 멈춰도 이 촬영 노드는 돌아감

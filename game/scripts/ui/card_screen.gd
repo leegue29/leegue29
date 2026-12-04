@@ -17,6 +17,7 @@ var _locked: bool = false   # 다 고른 뒤 결과를 보여 주는 동안 더 
 var _revealed: bool = false  # 뽑기: 카드가 모두 앞면
 var _opening: bool = false   # 팩 열기: 다 뒤집힌 뒤 누르면 전부 받고 닫음
 var drawing: bool = false    # 지금 보이는 카드가 캐릭터 뽑기인지 (테스트가 화면 흐름을 따라갈 때)
+var ribbon: RibbonBanner     # 첫 클리어·레벨 업 리본 (2026-12-04 UI 3단계)
 const REVEAL_WAIT: float = 0.9   # 마지막 카드를 뒤집고 넘어가기까지 (초)
 
 
@@ -27,6 +28,9 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
 	add_child(_root)
+	ribbon = RibbonBanner.new()   # _root 밖에 붙여 카드 화면을 다시 그려도 남음
+	add_child(ribbon)
+	ribbon.place(640.0, 4.0)
 
 
 func _clear() -> void:
@@ -39,7 +43,8 @@ func _clear() -> void:
 
 
 ## info = GameState.on_floor_cleared() 결과 {first, exp, levels}
-## draw = true: 캐릭터 뽑기 (10층 단위) — 제목이 다르고, 카드가 하나씩 뒤집혀 다 보인 뒤 1장 고름
+## draw = true: 캐릭터 뽑기 (10층 단위) — 제목이 다르고, 엎어 둔 카드 중 1장을 눌러 뒤집음 (무엇이 나올지는 운.
+##   2026-12-04: 다 뒤집어 보여 준 뒤 고르던 방식은 '뽑기'가 아니라서 바꿈)
 func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = "", draw: bool = false) -> void:
 	_clear()
 	_cards = cards
@@ -61,9 +66,13 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	for uid: Variant in info.get("levels", {}):
 		lv_up += int(info["levels"][uid])
 	var sub: String = tr("CARD_EXP") % int(info.get("exp", 0))
+	if info.get("first", false) and not draw:
+		ribbon.play(tr("FX_FIRST_CLEAR"), Color(1.0, 0.88, 0.45))
 	if lv_up > 0:
 		sub += "  " + tr("CARD_LEVEL_UP") % lv_up
 		AudioBus.sfx("level_up")
+		if not draw:
+			ribbon.play(tr("FX_LEVEL_UP"), Color(0.7, 1.0, 0.75))
 	if info.get("first", false):
 		sub = tr("CARD_FIRST_CLEAR") + "  " + sub
 	if draw:
@@ -87,7 +96,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	v.add_child(_info)
 	_buttons[0].grab_focus()
 	if draw:
-		_reveal_all()
+		_info.text = tr("DRAW_PICK")
 	if auto_pick != "":
 		# 자동 반복: 정한 순서로 골라 바로 넘어감 (기획서 3-5)
 		_info.text = tr("CARD_AUTO")
@@ -116,13 +125,14 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 func show_pack(cards: Array, title: String, sub: String) -> void:
 	show_cards(cards, cards.size(), {}, "", true)
 	_opening = true
+	_reveal_all()
 	var v: VBoxContainer = _root.get_child(_root.get_child_count() - 1)
 	(v.get_child(0) as Label).text = title
 	(v.get_child(1) as Label).text = sub
 
 
 
-## 뽑기: 카드를 왼쪽부터 하나씩 뒤집어 다 보여 줌 (고르기 전까지 잠금)
+## 팩 열기: 카드를 왼쪽부터 하나씩 뒤집어 다 보여 줌 (다 보일 때까지 잠금)
 func _reveal_all() -> void:
 	_locked = true
 	var gap: float = float(DataDB.get_tuning().get("char_draw", {}).get("reveal_gap", 0.35))
