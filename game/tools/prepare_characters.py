@@ -10,7 +10,8 @@
   서 있는 자세의 키가 모든 동작에서 같도록(서 있기 동작을 예전 키에 맞춘 크기) 띠마다 배율을 정하고, 발밑(몸통 맨 아래 줄 가운데)을 예전 프레임 위치에 맞춤.
   그래서 공격 판정·발밑 원점(sprite_meta.json)·SpriteFrames(.tres)는 그대로 씀.
 
-실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_characters.py fighter [동작 ...]
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_characters.py [--set=cute] fighter [동작 ...]
+  --set=cute : 귀여운 그림체(2026-12-05 그래픽 업그레이드)로 다시 그린 원본 01_캐릭터_v2/원본_TopView_cute/<캐릭터>/ 를 씀
 """
 import math
 import os
@@ -38,9 +39,14 @@ SCALE_FIX: dict[tuple[str, str], float] = {
     ("squire", "hurt"): 0.78,
 }
 HEIGHT_RANGE = (0.6, 1.6)   # 띠 배율이 이 밖이면 그림이 크게 어긋난 것 — 맞추지 않고 경고
+# --set=cute 원본은 투명 배경을 딱딱한 경계로 마젠타에 채운 것이라 번짐이 없음 → 정확한 마젠타만 지우고
+# 분홍 번짐 정리는 하지 않음 (느슨하게 지우면 도둑 복면 같은 진짜 보라색에 구멍이 남)
+STRICT_KEY = False
 
 
 def is_key(r: int, g: int, b: int) -> bool:
+    if STRICT_KEY:
+        return r >= 245 and g <= 10 and b >= 245
     return ((255 - r) ** 2 + g ** 2 + (255 - b) ** 2) ** 0.5 < KEY_DIST or (r > 140 and b > 140 and g < min(r, b) * 0.6)
 
 
@@ -66,7 +72,7 @@ def shrink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
                 px[x, y] = (0, 0, 0, 0)
             else:
                 # 가장자리 분홍 번짐 제거
-                if r > g + 60 and b > g + 60:
+                if not STRICT_KEY and r > g + 60 and b > g + 60:
                     px[x, y] = (0, 0, 0, 0)
                 else:
                     px[x, y] = (r, g, b, 255)
@@ -75,6 +81,8 @@ def shrink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
 
 def despill_edges(im: Image.Image) -> Image.Image:
     """투명과 닿은 가장자리 픽셀의 분홍·보라 번짐을 무채색으로 (옷 안쪽의 진짜 보라색은 건드리지 않음)"""
+    if STRICT_KEY:
+        return im
     src = im.copy().load()
     px = im.load()
     w, h = im.size
@@ -146,7 +154,12 @@ def load_frames(char: str, anim: str) -> tuple[list[Image.Image], list[Image.Ima
     old_strip = Image.open(os.path.join(OLD, f"anim_{char}_{anim}.png")).convert("RGBA")
     n = old_strip.width // CELL
     cols, rows = (math.ceil(n / 2), 2) if n > 3 else (n, 1)
-    grid = Image.open(os.path.join(SRC, char, f"{anim}.png")).convert("RGB")
+    grid = Image.open(os.path.join(SRC, char, f"{anim}.png"))
+    if grid.mode == "RGBA":   # GPT Image 2.5는 마젠타 대신 투명 배경(안 보이는 빛 번짐 색이 남음)으로 줌 → 마젠타로 채움
+        flat = Image.new("RGB", grid.size, (255, 0, 255))
+        flat.paste(grid.convert("RGB"), (0, 0), grid.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
+        grid = flat
+    grid = grid.convert("RGB")
     cw, ch = grid.width / cols, grid.height / rows
     # 격자 칸 안에서 원래 프레임이 놓였던 영역 (GRID_CELL 안 가운데 CELL*GRID_SCALE)
     inner = CELL * GRID_SCALE / GRID_CELL
@@ -191,8 +204,14 @@ def process(char: str, anim: str, target: float, fallback: float) -> None:
 
 
 def main() -> None:
-    char = sys.argv[1]
-    anims = sys.argv[2:] or sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, char)) if f != "design.png" and f.endswith(".png"))
+    global SRC, STRICT_KEY
+    args = [a for a in sys.argv[1:] if not a.startswith("--set=")]
+    for a in sys.argv[1:]:
+        if a.startswith("--set="):
+            SRC = os.path.join(REPO, "01_캐릭터_v2", "원본_TopView_" + a.split("=", 1)[1])
+            STRICT_KEY = True
+    char = args[0]
+    anims = args[1:] or sorted(os.path.splitext(f)[0] for f in os.listdir(os.path.join(SRC, char)) if not f.startswith("design") and f.endswith(".png"))
     # 기준: 서 있기 동작 — 새 그림 키를 예전 서 있기 키에 맞춘 배율. 다른 동작은 서 있는 자세 키를 그 크기에 맞춤
     # (예전 그림은 동작마다 키가 달라 — 공격 3·4타, 피격이 작음 — 동작을 바꿀 때 크기가 튀었음)
     idle_new, idle_old = load_frames(char, "idle")

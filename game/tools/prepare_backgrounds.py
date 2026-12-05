@@ -11,7 +11,8 @@
 좌우 끝이 다르면 원본 + 좌우 뒤집은 원본을 이어 붙여 끝없이 반복되게 → assets/backgrounds/chNN/<겹>.png.
 예전 배경(06_배경, tools/prepare_sprites.py)은 그대로 두고 이 스크립트가 덮어씀.
 
-실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_backgrounds.py [ch01 ch02 ...]
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_backgrounds.py [--set=cute] [ch01 ch02 ...]
+  --set=cute 이면 06_배경_v2/원본_TopView_cute/ 에서 읽음 (귀여운 그림체 업그레이드, 2026-12)
 """
 import json
 import os
@@ -126,7 +127,12 @@ def process(ch: str, meta: dict) -> None:
 
 
 def main() -> None:
-    chapters = sys.argv[1:] or sorted({f.split("_")[0] for f in os.listdir(SRC) if f.endswith("_master.png")})
+    global SRC
+    args = [a for a in sys.argv[1:] if not a.startswith("--set=")]
+    for a in sys.argv[1:]:
+        if a.startswith("--set="):
+            SRC = os.path.join(os.path.dirname(ROOT), "06_배경_v2", "원본_TopView_" + a.split("=", 1)[1])
+    chapters = args or sorted({f.split("_")[0] for f in os.listdir(SRC) if f.endswith("_master.png")})
     with open(META, encoding="utf-8") as f:
         meta = json.load(f)
     for ch in chapters:

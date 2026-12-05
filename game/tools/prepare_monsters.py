@@ -8,9 +8,12 @@
 가공: 배경 투명화 → 예전 크기 칸으로 줄이기(알파 0/255) → 몸통 키를 예전 그림과 같게 → 발밑(맨 아래 줄 가운데)을 예전 위치에.
 그래서 판정 크기·발밑 원점(sprite_meta.json)은 그대로 씀.
 
-실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_monsters.py
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_monsters.py [--set=cute]
+  --set=cute 이면 05_몬스터_v2/원본_TopView_cute/ 에서 읽음 (귀여운 그림체, 2026-12). 새 그림은 칸을 꽉 채워 칸 전체를 쓰고,
+  배경은 정확한 마젠타·파랑만 지움(STRICT_KEY). 그 폴더에 없는 보스 그림은 건너뜀.
 """
 import os
+import sys
 
 from PIL import Image
 
@@ -45,7 +48,37 @@ def fit(new: Image.Image, old: Image.Image, label: str) -> Image.Image:
     if not 0.6 <= scale <= 1.6:
         print(f"  ! {label}: 크기 차이가 큼(×{scale:.2f}) — 크기는 그대로")
         scale = 1.0
+    room = old.width - 4                       # 옆으로 넓은 그림(박쥐 떼 등)이 칸 밖으로 잘리지 않게
+    if (nb[2] - nb[0]) * scale > room:
+        scale = room / (nb[2] - nb[0])
     return pc.despill_edges(pc.place(new, old, scale))
+
+
+def drop_specks(im: Image.Image, min_px: int = 2000) -> Image.Image:
+    """칸 전체를 쓸 때 옆 칸 그림 끝이 묻어 들어온 조각을 지움: 칸 가장자리에 닿고 min_px 픽셀 미만인 덩어리만
+    (가운데 떠 있는 불티·포자 같은 작은 점은 그대로 둠)"""
+    a = im.getchannel("A").load()
+    w, h = im.size
+    seen = bytearray(w * h)
+    px = im.load()
+    for y0 in range(h):
+        for x0 in range(w):
+            if seen[y0 * w + x0] or a[x0, y0] == 0:
+                continue
+            stack, comp = [(x0, y0)], []
+            seen[y0 * w + x0] = 1
+            while stack:
+                x, y = stack.pop()
+                comp.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and a[nx, ny] > 0:
+                        seen[ny * w + nx] = 1
+                        stack.append((nx, ny))
+            if len(comp) < min_px and any(x in (0, w - 1) or y in (0, h - 1) for x, y in comp):
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+    return im
 
 
 def old_source(name: str) -> str:
@@ -63,6 +96,8 @@ def process_cell(src: Image.Image, box: tuple[float, float, float, float], blue:
     old = Image.open(old_source(label)).convert("RGBA")
     cell = src.crop(tuple(round(v) for v in box))
     keyed = key_blue(cell) if blue else pc.key_out(cell)
+    if pc.STRICT_KEY:
+        keyed = drop_specks(keyed)
     size = old.size
     small = pc.shrink(keyed, shrink_to or size)
     pc.CELL = size[0]          # place()가 쓰는 칸 크기
@@ -71,10 +106,16 @@ def process_cell(src: Image.Image, box: tuple[float, float, float, float], blue:
 
 
 def main() -> None:
+    global SRC
+    inner = 192 / 256
+    for a in sys.argv[1:]:
+        if a.startswith("--set="):
+            SRC = os.path.join(os.path.dirname(ROOT), "05_몬스터_v2", "원본_TopView_" + a.split("=", 1)[1])
+            pc.STRICT_KEY = True
+            inner = 1.0
     for k in range(MOB_SHEETS):
         sheet = Image.open(os.path.join(SRC, f"mobs_{k}.png")).convert("RGB")
         cw, ch = sheet.width / 3, sheet.height / 2
-        inner = 192 / 256
         for i in range(6):
             n = k * 6 + i + 1
             if n > 40:
