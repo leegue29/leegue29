@@ -9,6 +9,7 @@ extends BeltActor
 ##  - cart(불타는 수레, 2층): 부수기 전까지 곁의 아군·적에게 화상, 부수면 금화 (tuning floors.objects)
 ##  - snow_mound(눈더미, 28층 설원 위장 기습): 아군이 가까이 오면 숨은 몬스터가 튀어나옴, 먼저 부수면 금화
 ##  - nest(독침 둥지, 36층): 부수기 전까지 몇 초마다 몬스터가 기어 나옴, 부수면 금화
+## 그림이 있으면 그림 + 움직이는 연출(_draw_live), 없으면 도형으로 그림.
 ## 층에 들어갈 때 미리 만들어 두고, 부서지면 숨기기만 함 (전투 중 만들거나 지우지 않음, CLAUDE.md 성능 규칙).
 
 signal smashed(b: Breakable, attacker: Node2D)
@@ -77,10 +78,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
 	draw_set_transform(off, 0.0, Vector2.ONE)
-	if _tex != null:   # 상자 그림 (발밑 가운데가 원점)
-		draw_texture(_tex, Vector2(-_tex.get_width() / 2.0, -_tex.get_height()))
+	if _tex != null:   # 그림 (발밑 가운데가 원점, tuning texture — 상자는 prepare_chests.py, 나머지는 prepare_objects.py)
+		var tw: float = float(_tex.get_width())
+		var th: float = float(_tex.get_height())
+		draw_texture(_tex, Vector2(-tw / 2.0, -th))
 		if bool(cfg.get("sparkle", false)):
-			_draw_sparkles(float(_tex.get_width()), float(_tex.get_height()))
+			_draw_sparkles(tw, th)
+		_draw_live(tw, th)
 	elif kind == "cart":
 		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.45, 0.28, 0.14))   # 짐칸
 		draw_rect(Rect2(-w / 2.0, -h * 0.75, w, h * 0.55), Color(0.25, 0.15, 0.08), false, 2.0)
@@ -123,6 +127,22 @@ func _draw() -> void:
 		draw_rect(Rect2(-w / 2.0, -h, w, h), Color(0.35, 0.22, 0.1), false, 2.0)
 		draw_line(Vector2(-w / 2.0, -h), Vector2(w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)
 		draw_line(Vector2(w / 2.0, -h), Vector2(-w / 2.0, 0), Color(0.35, 0.22, 0.1), 2.0)
+
+
+## 그림 위에 겹치는 움직이는 연출: 수레 불꽃 일렁임, 눈더미 속 숨은 눈, 둥지 독 기운
+func _draw_live(w: float, h: float) -> void:
+	match kind:
+		"cart":
+			for i: int in 3:
+				var fh: float = 3.0 + 2.0 * sin(clock * (8.0 + i * 3.0) + i)
+				var p: Vector2 = Vector2((-0.22 + 0.22 * i) * w, -h * 0.72)
+				draw_circle(p - Vector2(0, fh), 2.0 + float(i % 2), Color(1.0, 0.55 + 0.15 * i, 0.15, 0.75))
+		"snow_mound":
+			if fmod(clock + position.x * 0.01, 3.0) > 2.6:
+				for ex: float in [-3.0, 3.0]:
+					draw_circle(Vector2(ex + w * 0.08, -h * 0.45), 1.2, Color(0.9, 0.2, 0.2))
+		"nest":
+			draw_circle(Vector2(0, -h - 2.0), 2.0 + sin(clock * 4.0), Color(0.55, 0.8, 0.3, 0.6))
 
 
 ## 고급 상자 반짝임: 십자 모양 별 3개가 번갈아 깜빡임

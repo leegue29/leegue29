@@ -1031,6 +1031,8 @@ func _setup_campfires() -> void:
 			continue
 		var c: Campfire = Campfire.new()
 		c.radius = float(cfg.get("radius", 40.0))
+		if ResourceLoader.exists(String(cfg.get("texture", ""))):
+			c.tex = texture(String(cfg["texture"]))
 		c.position = Vector2(_zone_left(zone) + float(e["x"]), lerpf(band.x, band.y, float(e.get("depth", 0.4))))
 		_actors.add_child(c)
 		_campfires.append(c)
@@ -1099,6 +1101,9 @@ func _setup_floor_objects() -> void:
 				continue
 			var o: FloorObject = FloorObject.new()
 			o.setup(kind, e, pos)
+			var tex_path: String = String(_tuning["floors"].get("object_textures", {}).get(kind, ""))
+			if tex_path != "" and ResourceLoader.exists(tex_path):
+				o.tex = texture(tex_path)
 			if kind == "trace":
 				_actors.add_child(o)   # 흔적은 캐릭터와 같이 깊이 정렬
 			else:
