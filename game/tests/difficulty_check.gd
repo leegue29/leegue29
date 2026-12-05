@@ -202,7 +202,8 @@ func _stage_checks() -> void:
 	var hard_want: float = 1.8 * float(fm[D.HARD]) / float(fm[D.NORMAL])
 	_ok(absf(float(hp[D.HARD]) / float(hp[D.NORMAL]) - hard_want) < 0.01, "보스 HP 어려움/보통 = %.2f (기대 %.2f)" % [float(hp[D.HARD]) / hp[D.NORMAL], hard_want])
 	_use(D.EASY)
-	_ok(is_equal_approx(Combat.difficulty_floor_mult("boss_hp_by_difficulty", 21), 1.0), "쉬움은 층 구간 배율 없음")
+	var easy_s2: float = float(DataDB.get_tuning()["balance"]["boss_hp_by_difficulty"]["0"][1][1])
+	_ok(is_equal_approx(Combat.difficulty_floor_mult("boss_hp_by_difficulty", 21), easy_s2), "쉬움 21층 층 구간 배율 ×%.1f" % easy_s2)
 	_use(D.HARD)
 	_ok(_near(tel[D.EASY].x - tel[D.NORMAL].x, 0.3) and _near(tel[D.HARD].x - tel[D.NORMAL].x, -0.2),
 			"드래곤 예고: 쉬움 %.1f / 보통 %.1f / 어려움 %.1f초" % [tel[D.EASY].x, tel[D.NORMAL].x, tel[D.HARD].x])

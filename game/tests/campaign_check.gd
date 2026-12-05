@@ -11,6 +11,8 @@ extends Node
 ##   -- --detail : 판마다 [Detail] 줄 (2026-12-01 밸런스 세부 점검) — 남은 HP·포션·처치 수, 로비 정리(합성 횟수·등급 상승·금화 사용·
 ##                 상점·경험치팩), 명단의 무기·방어구 등급+강화
 ##   -- --demo_strip : 체험판처럼 (Demo.forced + 내보내기와 같은 규칙으로 11층 이후 데이터를 뺌, DemoStrip). --to=10과 같이
+##   -- --tune=키.키=값 : tuning 값 하나를 이번 실행에서만 바꿈 (여러 번 가능, tests/tune_arg.gd)
+##   -- --save_tag=a : 저장 폴더를 user://test_saves_a/로 (같은 난이도를 동시에 여러 판 돌릴 때)
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
 const TIME_LIMIT: float = 300.0
@@ -33,6 +35,7 @@ var _runs: int = 0
 var _farm_left: int = 0        # 남은 반복 판 수 (반복 중이면 _floor - 1을 돎)
 var _repeats: Dictionary = {}  # 섹터 → 반복 판 수
 var _detail: bool = false
+var _save_dir: String = "user://test_saves/"
 var _kills: int = 0
 var _pot_start: int = 0
 var _stat: Dictionary = {}     # 이번 로비 정리에서 한 일 (--detail)
@@ -52,13 +55,17 @@ func _ready() -> void:
 			_max_runs = int(arg.trim_prefix("--max_runs="))
 		elif arg == "--detail":
 			_detail = true
+		elif arg.begins_with("--tune="):
+			TuneArg.apply(arg.trim_prefix("--tune="))   # 측정용 (tests/tune_arg.gd)
+		elif arg.begins_with("--save_tag="):
+			_save_dir = "user://test_saves_%s/" % arg.trim_prefix("--save_tag=")
 		elif arg == "--demo_strip":
 			Demo.forced = true
 			DataDB.get_tuning()["floors"]["max_floor"] = DemoStrip.demo_max_floor(DataDB.get_tuning())
 			print("[Campaign] 체험판 데이터로: %d개 뺌" % DemoStrip.apply_to_db(DataDB))
 	if _farm > 0:
 		_retry = 99   # 반복으로 성장하며 다시 도전 (판 수 상한으로 멈춤)
-	SaveManager.use_dir("user://test_saves/")
+	SaveManager.use_dir(_save_dir)
 	SaveManager.delete_slot(_difficulty)
 	GameState.new_profile(_difficulty as GameState.Difficulty, _class)
 	CardRewards.open_starter_pack()   # 실제 게임은 튜토리얼 영상 뒤 첫 로비에서 엶
