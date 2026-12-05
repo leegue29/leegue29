@@ -13,3 +13,6 @@ _전송임시/
 
 # 내보낸 실행 파일 (game/export_presets.cfg의 ../build/)
 build/
+
+# 트레일러 영상 (game/tools/make_trailer.py로 다시 만들 수 있음, 각 약 85MB)
+07_트레일러&스토어/트레일러/*.mp4

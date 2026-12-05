@@ -1,0 +1,35 @@
+{
+  "_note": "Steam 트레일러 구성 (2026-12-05). tools/make_trailer.py가 읽음. 장면(clip)은 tools/store_shots.tscn을 --write-movie로 녹화한 실제 게임 화면. from·len은 녹화본에서 잘라 쓸 구간(초), hold는 마지막 화면을 멈춰 두는 시간, fade는 앞뒤 페이드(없으면 위 fade, 0이면 바로 넘어감). caption은 아래 texts의 키. 기획서 9-8: 첫 5초에 5인 전투와 드래곤, 카드 → 합성 → 등급 상승.",
+  "fps": 30,
+  "music": "assets/audio/music/dragon.mp3",
+  "music_volume": 0.9,
+  "sfx_volume": 0.45,
+  "fade": 0.25,
+  "clips": [
+    {"id": "dragon20", "args": ["--floor=20", "--grade=SSS", "--boss=1", "--mobs=0"], "secs": 9, "from": 1.5, "len": 6.0},
+    {"id": "logo", "card": "logo", "len": 3.0},
+    {"id": "f03", "args": ["--floor=3", "--grade=B", "--mob_id=pool", "--mobs=4"], "secs": 7, "from": 1.5, "len": 4.0, "caption": "party"},
+    {"id": "f17", "args": ["--floor=17", "--grade=A", "--mob_id=pool", "--mobs=4"], "secs": 7, "from": 1.5, "len": 4.0, "caption": "tower"},
+    {"id": "f28", "args": ["--floor=28", "--grade=S", "--mob_id=pool", "--mobs=4"], "secs": 7, "from": 1.5, "len": 4.0, "caption": "world"},
+    {"id": "draw", "args": ["--mode=draw", "--floor=10", "--grade=A", "--mob_id=pool", "--mobs=3", "--draw_at=1.0", "--flip_at=2.8", "--draw_grades=A,SS,B"], "secs": 7, "from": 0.6, "len": 2.9, "hold": 1.3, "caption": "draw"},
+    {"id": "grade_C", "args": ["--floor=12", "--grade=C", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.2, "caption": "fusion", "badge": "C", "fade": 0},
+    {"id": "grade_B", "args": ["--floor=12", "--grade=B", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.2, "caption": "fusion", "fade": 0, "badge": "B"},
+    {"id": "grade_A", "args": ["--floor=12", "--grade=A", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.2, "caption": "fusion", "fade": 0, "badge": "A"},
+    {"id": "grade_S", "args": ["--floor=12", "--grade=S", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.2, "caption": "fusion", "fade": 0, "badge": "S"},
+    {"id": "grade_SS", "args": ["--floor=12", "--grade=SS", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.2, "caption": "fusion", "fade": 0, "badge": "SS"},
+    {"id": "grade_SSS", "args": ["--floor=12", "--grade=SSS", "--mob_id=pool", "--mobs=4"], "secs": 5, "from": 1.5, "len": 1.6, "caption": "fusion", "badge": "SSS", "fade": 0},
+    {"id": "fx", "args": ["--mode=fx", "--floor=10", "--grade=S", "--mob_id=pool", "--mobs=3", "--draw_at=1.0"], "secs": 6, "from": 1.0, "len": 3.5},
+    {"id": "dragon40", "args": ["--floor=40", "--grade=SSS", "--boss=1", "--mobs=0"], "secs": 9, "from": 1.5, "len": 6.0, "caption": "dragon"},
+    {"id": "end", "card": "end", "len": 5.0}
+  ],
+  "texts": {
+    "party": {"ko": "최대 5명의 영웅으로 파티를 꾸리고", "en": "Lead a party of up to five heroes", "zh_CN": "率领最多五名英雄组成队伍"},
+    "tower": {"ko": "드래곤이 지키는 탑을 오르세요", "en": "and climb a tower ruled by dragons", "zh_CN": "攀登巨龙镇守的高塔"},
+    "world": {"ko": "층마다 새로운 몬스터와 보스", "en": "New monsters and bosses on every floor", "zh_CN": "每层都有新的怪物与首领"},
+    "draw": {"ko": "카드를 뒤집어 새 동료를 만나고", "en": "Flip a card to meet new allies", "zh_CN": "翻开卡牌，结识新的伙伴"},
+    "fusion": {"ko": "합성해서 C에서 SSS까지", "en": "Fuse them from C all the way to SSS", "zh_CN": "通过合成从C一路升到SSS"},
+    "dragon": {"ko": "드래곤을 쓰러뜨려라", "en": "Slay the dragons", "zh_CN": "击败巨龙"},
+    "end_1": {"ko": "앞서 해보기 · 1~40층", "en": "Early Access · Floors 1-40", "zh_CN": "抢先体验 · 第1~40层"},
+    "end_2": {"ko": "지금 찜 목록에 추가하세요", "en": "Wishlist now on Steam", "zh_CN": "立即加入 Steam 愿望单"}
+  }
+}

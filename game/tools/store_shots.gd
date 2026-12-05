@@ -7,6 +7,11 @@ extends Node
 ##   --mode=draw : 같은 전투 뒤에 캐릭터 뽑기 화면(엎어 둔 카드 3장)을 띄움
 ##   --mode=fx : 같은 전투 뒤에 연출 시험 (리본·희귀 카드 빛·가장자리 번쩍임)
 ##   --mode=info --member=2 : 같은 전투 뒤에 직업 정보·장비 창(MemberInfo)을 띄움 (게임이 멈춰도 촬영은 계속)
+## 트레일러 녹화용 (2026-12-05, tools/make_trailer.py가 --write-movie와 같이 부름):
+##   --shots=0 : PNG를 저장하지 않음     --mute_music=1 : 게임 음악을 끔 (효과음만 녹화)
+##   --mob_id=pool : 그 층에 나오는 몬스터들을 돌아가며 세움
+##   --flip_at=5 : draw 모드에서 5초에 가운데 카드를 눌러 뒤집음
+##   --draw_grades=A,SS,B : draw 모드 카드 3장의 등급을 정함 (직업은 차례로 elf, paladin, dwarf)
 
 const ROSTER: Array = ["fighter", "paladin", "elf", "dwarf", "mage"]
 
@@ -50,8 +55,14 @@ func _ready() -> void:
 		_stage.boss.parts = []   # 부위 파괴 배너가 화면을 가리지 않게
 		_stage._hud._banner_time = 0.0
 		_stage._hud._hint_time = 0.0
+	if _arg("mute_music", "0") == "1":
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
+	var pool: Array = Array(_stage.plan.get("pool", []))
 	for i: int in int(_arg("mobs", "4")):
-		_stage.spawn_monster_at(_stage.leader.position + Vector2(80 + i * 24, -14 + i * 12), 999999, _arg("mob_id", "1"))
+		var mob: String = _arg("mob_id", "1")
+		if mob == "pool":
+			mob = String(pool[i % pool.size()]) if not pool.is_empty() else "1"
+		_stage.spawn_monster_at(_stage.leader.position + Vector2(80 + i * 24, -14 + i * 12), 999999, mob)
 
 
 func _arg(k: String, d: String) -> String:
@@ -76,7 +87,16 @@ func _process(delta: float) -> void:
 	if _arg("mode", "battle") == "draw" and not _drawn and _time > float(_arg("draw_at", "3")):
 		_drawn = true
 		var f: int = int(_arg("floor", "20"))
-		_stage._card_screen.show_cards(CardRewards.char_draw(f), 1, {"first": true}, "", true)
+		var draw: Array = CardRewards.char_draw(f)
+		if _arg("draw_grades", "") != "":
+			draw = []
+			var ids: Array = ["elf", "paladin", "dwarf"]
+			for g: String in _arg("draw_grades", "").split(","):
+				draw.append({"type": "character", "id": ids[draw.size() % ids.size()], "grade": g, "count": 1})
+		_stage._card_screen.show_cards(draw, 1, {"first": true}, "", true)
+	if _arg("mode", "battle") == "draw" and _drawn and _arg("flip_at", "") != "" and _time > float(_arg("flip_at", "")) and not has_meta("flipped"):
+		set_meta("flipped", true)
+		_stage._card_screen._on_card(1)
 	if _arg("mode", "battle") == "fx" and not _drawn and _time > float(_arg("draw_at", "3")):
 		_drawn = true   # UI 3단계 연출: 첫 클리어·레벨 업 리본, S·SS·SSS 카드 빛, 화면 가장자리 번쩍임
 		var cards: Array = []
@@ -94,7 +114,7 @@ func _process(delta: float) -> void:
 		_cast()
 	_shot_timer -= delta
 	_quiet = 0 if _flashing() else _quiet + 1
-	if _shot_timer <= 0.0 and _time > 0.5 and _quiet >= 4:
+	if _shot_timer <= 0.0 and _time > 0.5 and _quiet >= 4 and _arg("shots", "1") == "1":
 		_shot_timer = float(_arg("every", "0.25"))
 		var img: Image = get_viewport().get_texture().get_image()
 		img.save_png(_arg("out", "user://store_shots").path_join("t%05.1f.png" % _time))
