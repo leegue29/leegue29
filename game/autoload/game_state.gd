@@ -248,6 +248,16 @@ func exp_mult(floor_num: int) -> float:
 	return 1.0
 
 
+## 재도전 보정 (tuning balance.retry_assist): 처음 깨기 전 이 층에서 전멸한 횟수
+func retry_count(floor_num: int) -> int:
+	return int(get_flag("retry_%d" % floor_num)) if not is_cleared(floor_num) else 0
+
+
+func add_retry(floor_num: int) -> void:
+	if not profile.is_empty() and not is_cleared(floor_num):
+		set_flag("retry_%d" % floor_num, str(retry_count(floor_num) + 1))
+
+
 func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	var prog: Dictionary = DataDB.get_tuning()["progression"]
 	var first: bool = not is_cleared(floor_num)
@@ -258,6 +268,7 @@ func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 		if not c.is_empty():
 			levels[int(uid)] = Collection.add_char_exp(c, exp)
 	profile["cleared"][str(floor_num)] = true
+	profile.get("flags", {}).erase("retry_%d" % floor_num)   # 재도전 보정 횟수 지움
 	profile["highest"] = maxi(int(profile.get("highest", 0)), floor_num)
 	if first:
 		Shop.on_floor_first_clear(floor_num)

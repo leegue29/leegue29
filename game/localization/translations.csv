@@ -333,7 +333,7 @@ DRAGON_WARN_BACK,돌아가기,Back,返回
 DRAGON_WARN_FUSION_MSG,조건 직업 캐릭터를 골라 같은 캐릭터로 합성하세요,Pick a required class character and fuse duplicates into it,选择条件职业角色，用相同角色进行合成
 BOSS_SHIELD,보호막,SHIELD,护盾
 HARD_UNLOCKED,어려움 난이도가 열렸다!,Hard difficulty unlocked!,困难难度已解锁！
-DIFF_DESC_0,스토리 중심: 적이 약하고 금화가 조금 적음,"Story focus: weaker foes, a little less gold",剧情向：敌人较弱，金币略少
+DIFF_DESC_0,가볍게: 일반 적이 약하고 금화가 조금 적음 (보스는 단단함),"Casual: weaker regular foes, a little less gold (bosses stay tough)",轻松向：普通敌人较弱，金币略少（首领依然强大）
 DIFF_DESC_1,기본 균형: 드래곤마다 조건을 채우려면 반복이 필요,Standard: each dragon asks for some grinding,标准：每条龙都需要反复挑战来满足条件
 DIFF_DESC_2,"적이 훨씬 강하고 금화가 많음, 시작 캐릭터 B등급","Much tougher foes, more gold, start at grade B",敌人强得多，金币更多，初始角色B级
 SET_TITLE,설정,Settings,设置
@@ -710,3 +710,4 @@ GRADE_FX_A,푸른 발밑 원 · 스킬 잔상 고리,Blue ring · skill echo rin
 GRADE_FX_S,보라 오라 · 스킬 파편,Purple aura · skill sparks,紫色光环 · 技能碎片
 GRADE_FX_SS,주황 오라와 불꽃 · 불꽃 파편,Orange aura and flames · flame sparks,橙色光环与火焰 · 火焰碎片
 GRADE_FX_SSS,금빛 오라와 입자 · 금빛 반짝이,Golden aura and motes · golden glitter,金色光环与粒子 · 金色闪光
+RETRY_ASSIST_HINT,재도전 보정: 보스 체력 -%d%%,Retry assist: boss HP -%d%%,重试辅助：首领生命 -%d%%

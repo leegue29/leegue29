@@ -458,6 +458,7 @@ func _on_member_died(actor: BeltActor) -> void:
 		print("[FloorStage] 파티 전멸")
 		GameState.in_battle = false
 		if GameState.has_profile():
+			GameState.add_retry(floor_num)   # 재도전 보정 (처음 깨기 전만)
 			_hud.show_center("UI_GAME_OVER", "")
 			var was_auto: bool = auto_battle
 			_end_repeat("RESULT_STOP_WIPED" if was_auto else "")
@@ -518,6 +519,10 @@ func _start_boss() -> void:
 	AudioBus.sfx("boss_phase")
 	if not boss.parts.is_empty():
 		_hud.show_hint(tr("PART_HINT"))
+	var assist: float = Combat.retry_assist_mult(floor_num)
+	if assist < 1.0:
+		_hud.show_hint(tr("RETRY_ASSIST_HINT") % roundi((1.0 - assist) * 100.0))
+		print("[FloorStage] 재도전 보정: 보스 HP ×%.2f" % assist)
 	_hud.set_wave(_zone + 1, _zones.size(), 1, 1)
 	add_shake(5.0)
 

@@ -167,7 +167,7 @@ func _shop() -> void:
 	_ok(Shop.tier() == 1 and Shop.stock().size() == 6, "10층 첫 클리어 → 상점 1단계, 진열 6칸")
 	var grades_ok: bool = true
 	for e: Dictionary in Shop.stock():
-		if Grades.step(e["grade"]) > Grades.step("C"):
+		if Grades.step(e["grade"]) > Grades.step("C") and not e.get("guarantee", false):   # 도전 조건 보장 칸은 조건 등급
 			grades_ok = false
 	_ok(grades_ok, "1섹터 진열은 C·일반 이하만")
 	var sub_price: int = Shop.direct_price("C", true)

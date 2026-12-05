@@ -133,7 +133,7 @@ static func ensure_needed(dragon_floor: int) -> bool:
 		return false
 	var id: String = String(want["ids"].pick_random())
 	var g: String = String(want["grade"])
-	st[slot] = {"type": "character", "id": id, "grade": g, "count": 1, "sold": false, "price": direct_price(g, false)}
+	st[slot] = {"type": "character", "id": id, "grade": g, "count": 1, "sold": false, "price": direct_price(g, false), "guarantee": true}
 	print("[Shop] 도전 조건 보장: %s %s 진열 (%d층)" % [id, g, dragon_floor])
 	return true
 
