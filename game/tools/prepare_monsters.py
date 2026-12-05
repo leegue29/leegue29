@@ -45,7 +45,7 @@ def fit(new: Image.Image, old: Image.Image, label: str) -> Image.Image:
         print(f"  ! {label}: 빈 그림 — 예전 그림 유지")
         return old
     scale = (ob[3] - ob[1]) / max(1, nb[3] - nb[1])
-    if not 0.6 <= scale <= 1.6:
+    if not 0.5 <= scale <= 1.6:
         print(f"  ! {label}: 크기 차이가 큼(×{scale:.2f}) — 크기는 그대로")
         scale = 1.0
     room = old.width - 4                       # 옆으로 넓은 그림(박쥐 떼 등)이 칸 밖으로 잘리지 않게
