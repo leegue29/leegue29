@@ -421,6 +421,7 @@ func _label(pos: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
 
 func bind_party(members: Array[Player]) -> void:
 	_party = members
+	_warm_textures(members)
 	_root = _bottom
 	var party_x: float = FIELD_W - 6.0 - MEMBER_W * 5.0
 	for i: int in members.size():
@@ -471,6 +472,28 @@ func show_affinity(class_name_text: String) -> void:
 			roundi((1.0 - float(cfg.get("leader_cooldown_mult", 1.0))) * 100.0)], Color(1, 0.85, 0.35))
 
 
+## 리더 바꾸기(Tab·쓰러짐)·필살기 컷인 때 그림을 디스크에서 다시 읽으면 한 프레임이 15~20ms 걸려 끊김 (2026-12-06 측정).
+## 출진 때 파티 모두의 스킬 아이콘·얼굴·키아트를 한 번 읽어 두고 층이 끝날 때까지 붙잡아 둠.
+var _tex_cache: Dictionary = {}
+
+
+func _tex(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tex_cache[path]
+
+
+func _warm_textures(members: Array[Player]) -> void:
+	for m: Player in members:
+		for k: String in SLOT_KEYS:
+			if m.skills.has(k):
+				_tex(ICON_DIR + String(m.skills[k].get("id", "")) + ".png")
+		_tex(PORTRAIT_DIR + m.char_id + ".png")
+		_tex("res://assets/ui/keyart/%s.png" % m.class_id)
+
+
 func set_leader(p: Player) -> void:
 	_leader = p
 	if _aff_star == null and _portrait != null:
@@ -482,10 +505,10 @@ func set_leader(p: Player) -> void:
 	if p != null:
 		for i: int in SLOT_KEYS.size():
 			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
-			(_slots[i][3] as TextureRect).texture = load(path) if path != "" and ResourceLoader.exists(path) else null
+			(_slots[i][3] as TextureRect).texture = _tex(path)
 		_name_label.text = "%s Lv%d" % [Collection.char_name(p.char_id), p.level]
 		var face: String = PORTRAIT_DIR + p.char_id + ".png"   # 하위 캐릭터(견습 검사 등)도 자기 얼굴
-		_portrait.texture = load(face) if ResourceLoader.exists(face) else null
+		_portrait.texture = _tex(face)
 		_portrait_flash = 0.25   # 바뀐 순간 테두리가 잠깐 밝게
 
 
@@ -677,7 +700,7 @@ func _build_cutin() -> void:
 func ult_cutin(member: Player, skill_text: String, tint: Color) -> void:
 	var art: String = "res://assets/ui/keyart/%s.png" % member.class_id
 	var face: String = PORTRAIT_DIR + member.char_id + ".png"
-	_cut_art.texture = load(art) if ResourceLoader.exists(art) else (load(face) if ResourceLoader.exists(face) else null)
+	_cut_art.texture = _tex(art) if _tex(art) != null else _tex(face)
 	var gc: Color = Grades.color(member.grade)
 	_cut_edge_top.color = gc
 	_cut_edge_bottom.color = gc
