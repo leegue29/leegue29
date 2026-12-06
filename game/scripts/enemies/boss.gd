@@ -38,6 +38,7 @@ var _pattern_cd: Dictionary = {}
 var _action_time: float = 0.0
 var _fight_time: float = 0.0
 var _dive_targets: Array[Vector2] = []
+var _rig: BossRig = BossRig.new()   # 부위 움직임 (config/boss_rigs.json)
 
 
 func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
@@ -56,6 +57,7 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 		_cfg["regen"] = _bcfg["regen"]
 	_scale = 1.0
 	_apply_look(_bcfg["texture"], _bcfg["hurtbox"])
+	_rig.attach(_sprite, String(_bcfg["texture"]).trim_prefix("res://assets/").trim_suffix(".png"))
 	position = pos
 
 	# 공통 규칙 (data/boss_common_rules.csv)
@@ -262,6 +264,7 @@ func _begin_telegraph() -> void:
 	_set_state(State.WINDUP)
 	AudioBus.sfx("boss_warn")   # 공격 예고 소리 (기획서 6-1 '바닥 표시 + 포효')
 	var red: Color = Color(1, 0.25, 0.2)
+	_windup_fx(p, kind)
 	match kind:
 		"combo":
 			var r: Array = p["rect"]
@@ -343,6 +346,7 @@ func _execute() -> void:
 					var r: Array = p["rect"]
 					position.x += 6.0 * facing
 					stage.spawn_fx({"kind": "slash", "pos": position + Vector2(30 * facing, 0), "radius": float(r[2]) * 0.6, "color": Color(1, 0.9, 0.8), "facing": facing, "life": 0.18})
+					_hit_fx(position + Vector2((float(r[0]) + float(r[2]) * 0.5) * facing, -2.0), float(r[2]) * 0.5, false)
 					for a: Player in stage.allies():
 						var dx: float = (a.position.x - position.x) * facing
 						if dx >= -10.0 and dx <= float(r[0]) + float(r[2]) and absf(a.position.y - position.y) <= depth_tolerance * 1.5:
@@ -415,6 +419,7 @@ func _execute() -> void:
 					position = spot
 					z = 0.0
 					stage.spawn_fx({"kind": "ring", "pos": spot, "radius": float(p["radius"]), "color": Color(1, 0.7, 0.9), "life": 0.3})
+					_hit_fx(spot, float(p["radius"]), true)
 					stage.add_shake(4.0)
 					for a: Player in stage.allies():
 						if stage.in_ellipse(a.position, spot, float(p["radius"])):
@@ -426,6 +431,7 @@ func _execute() -> void:
 		"summon":
 			_action_time = 0.3
 			stage.summon_monsters(self, String(p["monster"]), int(p["count"]), String(p.get("extra_monster", "")))
+	_attack_fx(p, kind)   # 연출은 _action_time이 정해진 뒤에
 
 
 # ---------------------------------------------------------------- 맞았을 때
@@ -541,7 +547,77 @@ func parts_text() -> String:
 
 func _animate(delta: float) -> void:
 	super._animate(delta)
+	if _rig.active:
+		var mode: String = "idle"
+		match state:
+			State.WINDUP:
+				mode = "windup"
+			State.ATTACK:
+				mode = "attack"
+			State.DOWN, State.DEAD:
+				mode = "down"
+		_rig.update(delta, mode, String(_pattern.get("kind", "")), _state_timer, float(_pattern.get("interval", 0.0)))
 	if state == State.DEAD:
 		visible = int(_state_timer * 10.0) % 2 == 0 if _state_timer > 0.6 else true
 	if state == State.DOWN:
 		_sprite.position.y = 4.0
+
+
+# ---------------------------------------------------------------- 스킬 연출 (2026-12-06, 판정은 그대로)
+
+## 브레스·포효가 나오는 자리 (월드 좌표)
+func _mouth() -> Vector2:
+	return position + (_rig.mouth_local(facing) if _rig.active else Vector2(30.0 * facing, -60.0 * _scale))
+
+
+func _skill_color(p: Dictionary, fallback: String) -> Color:
+	return Color.html(String(p.get("color", fallback)))
+
+
+## 예고 때: 힘 모으기·포효
+func _windup_fx(p: Dictionary, kind: String) -> void:
+	match kind:
+		"breath":
+			stage.spawn_fx({"kind": "gather", "pos": _mouth(), "radius": 34.0, "color": _skill_color(p, "ff8040"), "count": 14, "life": _action_time})
+		"circle", "summon":
+			stage.spawn_fx({"kind": "roar", "pos": _mouth(), "radius": 46.0, "color": Color(1, 0.95, 0.85), "facing": facing, "life": minf(_action_time, 0.9)})
+		"volley", "hazard":
+			stage.spawn_fx({"kind": "gather", "pos": _mouth(), "radius": 24.0, "color": _skill_color(p, "c0a0ff"), "count": 10, "life": _action_time})
+		"charge":
+			stage.spawn_fx({"kind": "dust", "pos": position, "radius": 22.0, "color": Color(0.8, 0.75, 0.7), "count": 6, "life": 0.5})
+
+
+## 실행 순간: 브레스 줄기·섬광·바닥 충격
+func _attack_fx(p: Dictionary, kind: String) -> void:
+	match kind:
+		"breath":
+			var dur: float = float(p["duration"]) * int(p.get("repeat", 1))
+			var m: Vector2 = _mouth()
+			var end: Vector2 = Vector2(position.x + (float(p["length"]) + 20.0) * facing, position.y)
+			stage.spawn_fx({"kind": "breath_stream", "pos": Vector2.ZERO, "points": PackedVector2Array([m, end]),
+					"radius": float(p["width"]), "color": _skill_color(p, "80e060"), "count": 42, "life": dur, "width": 1.0})
+			stage.spawn_fx({"kind": "flash", "pos": m, "radius": 18.0, "color": _skill_color(p, "80e060"), "life": 0.25})
+			stage.add_shake(2.0)
+		"circle":
+			_hit_fx(position, float(p["radius"]), true)
+		"volley":
+			stage.spawn_fx({"kind": "flash", "pos": _mouth(), "radius": 14.0, "color": _skill_color(p, "ffffff"), "life": 0.2})
+		"hazard":
+			for spot: Vector2 in _dive_targets:
+				stage.spawn_fx({"kind": "flash", "pos": spot, "radius": float(p["radius"]) * 0.6, "color": _skill_color(p, "ff4030"), "life": 0.3})
+		"charge":
+			var dur2: float = _action_time
+			for i: int in 5:
+				stage.schedule(dur2 * float(i) / 5.0, func() -> void:
+					if not is_dead:
+						stage.spawn_fx({"kind": "dust", "pos": position, "radius": 18.0, "color": Color(0.8, 0.75, 0.7), "count": 5, "life": 0.45}))
+		"summon":
+			stage.spawn_fx({"kind": "gather", "pos": position + Vector2(0, -10), "radius": 50.0, "color": Color(1, 0.9, 0.5), "count": 12, "life": 0.45})
+
+
+## 타격·착지 자리: 충격파(큰 것만)·균열·먼지
+func _hit_fx(pos: Vector2, size: float, big: bool) -> void:
+	if big:
+		stage.spawn_fx({"kind": "shockwave", "pos": pos, "radius": size * 1.1, "color": Color(1, 0.92, 0.8), "count": 12, "life": 0.5})
+		stage.spawn_fx({"kind": "crack", "pos": pos, "radius": size * 0.7, "color": Color(1, 0.7, 0.4), "count": 6, "life": 1.2})
+	stage.spawn_fx({"kind": "dust", "pos": pos, "radius": size * 0.6, "color": Color(0.82, 0.78, 0.72), "count": 6 if big else 4, "life": 0.55})

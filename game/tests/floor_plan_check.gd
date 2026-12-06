@@ -59,6 +59,7 @@ func _ready() -> void:
 			_ok(DataDB.get_tuning()["monsters"].has(id), "%d층: 몬스터 #%s 설정 없음" % [f, id])
 		if plan["boss_id"] != "":
 			_ok(ResourceLoader.exists(DataDB.get_tuning()["bosses"][plan["boss_id"]]["texture"]), "%d층: 보스 그림 없음" % f)
+			_ok(BossRig.has_rig(String(DataDB.get_tuning()["bosses"][plan["boss_id"]]["texture"]).trim_prefix("res://assets/").trim_suffix(".png")), "%d층: 보스 부위 움직임(config/boss_rigs.json) 없음" % f)
 		_ok(tr("SCENE_F%d" % f) != "SCENE_F%d" % f, "%d층: 장면 이름 번역 없음" % f)
 		if plan["boss_id"] != "":
 			var bkey: String = "BOSS_" + String(plan["boss_id"]).to_upper()

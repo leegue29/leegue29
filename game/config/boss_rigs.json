@@ -1,0 +1,88 @@
+{
+  "_설명": "보스 부위 움직임 (2026-12-06). 그림 한 장을 셰이더(scripts/enemies/boss_rig.gdshader)로 부위마다 휘게 함. 좌표는 그림 픽셀(왼쪽 위 0,0, 그림은 오른쪽을 봄). 부위: role(자세표 이름), pivot(관절), tip(끝), radius(영역 반지름), feather(가장자리 부드러움, 기본 10). 각도는 도(°), 양수 = 화면에서 시계 방향. idle = 가만히 있을 때 흔들림 {amp 도, freq 초당 횟수, phase 0~1, wave 물결 도, k 물결 촘촘함}. mouth = 브레스·포효가 나오는 자리. 키는 그림 파일 이름(assets/bosses/의 .png 뺀 것).",
+  "follow": {"_설명": "자세로 따라가는 빠르기 (클수록 빨리)", "windup": 7.0, "attack": 22.0, "idle": 6.0, "down": 5.0},
+  "roles": {
+    "_설명": "역할마다 기본 흔들림과 자세. windup·attack은 패턴 종류(combo·charge·breath·circle·hazard·volley·dive·summon)별 각도, default는 표에 없는 종류. swing = 공격 중 휘두르기 반복(콤보 타격 간격에 맞춤). stretch = 공격 때 내밀기 배율",
+    "head":    {"idle": {"amp": 2.5, "freq": 0.55, "phase": 0.0},
+                "windup": {"breath": -16, "circle": -10, "summon": -14, "volley": -8, "dive": -10, "default": -7},
+                "attack": {"breath": 12, "circle": 9, "combo": 8, "charge": 10, "summon": -6, "default": 6},
+                "stretch": {"breath": 1.08, "combo": 1.05, "charge": 1.05},
+                "down": 18},
+    "wing":    {"idle": {"amp": 6.0, "freq": 0.9, "phase": 0.2},
+                "windup": {"dive": 24, "breath": 10, "circle": 16, "default": 8},
+                "attack": {"dive": -18, "circle": -14, "breath": -4, "default": -10},
+                "down": -14},
+    "tail":    {"idle": {"amp": 3.0, "freq": 0.7, "phase": 0.5, "wave": 9.0, "k": 0.06},
+                "windup": {"circle": 16, "combo": 10, "default": 6},
+                "attack": {"circle": -18, "combo": -14, "charge": -8, "default": -8},
+                "down": -10},
+    "arm":     {"idle": {"amp": 3.0, "freq": 0.6, "phase": 0.3},
+                "windup": {"combo": 38, "circle": 30, "charge": 22, "volley": 26, "hazard": 28, "summon": 20, "default": 24},
+                "attack": {"combo": -40, "circle": -34, "charge": -24, "volley": -30, "hazard": -28, "summon": -12, "default": -28},
+                "swing": {"combo": true},
+                "down": 14},
+    "arm_back": {"idle": {"amp": 2.5, "freq": 0.6, "phase": 0.8},
+                "windup": {"combo": 16, "circle": 22, "default": 12},
+                "attack": {"combo": -18, "circle": -24, "default": -12},
+                "swing": {"combo": true},
+                "down": 10},
+    "cap":     {"idle": {"amp": 3.0, "freq": 0.5, "phase": 0.0},
+                "windup": {"default": -9}, "attack": {"default": 10}, "stretch": {"default": 1.06}, "down": 14},
+    "abdomen": {"idle": {"amp": 2.0, "freq": 0.45, "phase": 0.4},
+                "windup": {"default": 8, "hazard": 12}, "attack": {"default": -8, "hazard": -12}, "down": -6},
+    "legs":    {"idle": {"amp": 2.0, "freq": 1.2, "phase": 0.0},
+                "windup": {"default": -5}, "attack": {"default": 6, "combo": 9}, "swing": {"combo": true}, "down": 6}
+  },
+  "rigs": {
+    "bosses/elite_005F": {"_이름": "5층 여왕 거미", "mouth": [116, 118], "parts": [
+      {"role": "head", "pivot": [90, 100], "tip": [120, 104], "radius": 26},
+      {"role": "abdomen", "pivot": [80, 95], "tip": [28, 72], "radius": 40},
+      {"role": "legs", "pivot": [116, 100], "tip": [142, 142], "radius": 22},
+      {"role": "legs", "pivot": [56, 100], "tip": [28, 142], "radius": 28, "idle": {"phase": 0.5}}
+    ]},
+    "bosses/elite_015F": {"_이름": "15층 포자 군주", "mouth": [80, 96], "parts": [
+      {"role": "cap", "pivot": [78, 110], "tip": [78, 62], "radius": 52},
+      {"role": "legs", "pivot": [80, 126], "tip": [80, 152], "radius": 26}
+    ]},
+    "bosses/midboss_goblin_warlord_grog": {"_이름": "10층 그로그", "mouth": [100, 70], "parts": [
+      {"role": "head", "pivot": [90, 84], "tip": [96, 54], "radius": 22},
+      {"role": "arm", "pivot": [102, 84], "tip": [130, 130], "radius": 24},
+      {"role": "arm_back", "pivot": [60, 80], "tip": [54, 130], "radius": 22}
+    ]},
+    "bosses/boss_wyvern_arachnes": {"_이름": "19층 아라크네스", "mouth": [232, 110], "parts": [
+      {"role": "head", "pivot": [180, 152], "tip": [216, 96], "radius": 38},
+      {"role": "wing", "pivot": [136, 140], "tip": [50, 92], "radius": 62},
+      {"role": "tail", "pivot": [120, 200], "tip": [22, 196], "radius": 26}
+    ]},
+    "bosses/boss_green_dragon": {"_이름": "20층 그린 드래곤", "mouth": [206, 130], "parts": [
+      {"role": "head", "pivot": [166, 168], "tip": [206, 98], "radius": 40},
+      {"role": "wing", "pivot": [130, 146], "tip": [40, 90], "radius": 58},
+      {"role": "tail", "pivot": [100, 192], "tip": [8, 214], "radius": 28}
+    ]},
+    "bosses/elite_025F": {"_이름": "25층 서리 늑대 우두머리", "mouth": [142, 104], "parts": [
+      {"role": "head", "pivot": [108, 102], "tip": [142, 96], "radius": 30},
+      {"role": "tail", "pivot": [46, 112], "tip": [8, 132], "radius": 22},
+      {"role": "legs", "pivot": [80, 120], "tip": [80, 152], "radius": 30, "idle": {"amp": 1.0}}
+    ]},
+    "bosses/midboss_frost_giant_ymir": {"_이름": "30층 요툰", "mouth": [100, 66], "parts": [
+      {"role": "head", "pivot": [86, 78], "tip": [90, 50], "radius": 20},
+      {"role": "arm", "pivot": [92, 98], "tip": [108, 144], "radius": 26},
+      {"role": "arm_back", "pivot": [58, 96], "tip": [42, 106], "radius": 18}
+    ]},
+    "bosses/elite_035F": {"_이름": "35층 서리 트롤", "mouth": [102, 70], "parts": [
+      {"role": "head", "pivot": [88, 78], "tip": [102, 54], "radius": 24},
+      {"role": "arm", "pivot": [90, 74], "tip": [126, 130], "radius": 26},
+      {"role": "arm_back", "pivot": [56, 70], "tip": [50, 140], "radius": 20}
+    ]},
+    "bosses/boss_glacier_golem_cryos": {"_이름": "39층 크리오스", "mouth": [150, 96], "parts": [
+      {"role": "head", "pivot": [146, 112], "tip": [146, 68], "radius": 30},
+      {"role": "arm", "pivot": [170, 120], "tip": [196, 196], "radius": 30},
+      {"role": "arm_back", "pivot": [92, 116], "tip": [82, 200], "radius": 32}
+    ]},
+    "bosses/boss_silver_dragon": {"_이름": "40층 실버 드래곤", "mouth": [206, 134], "parts": [
+      {"role": "head", "pivot": [166, 176], "tip": [202, 100], "radius": 42},
+      {"role": "wing", "pivot": [116, 150], "tip": [30, 92], "radius": 58},
+      {"role": "tail", "pivot": [92, 196], "tip": [14, 234], "radius": 26}
+    ]}
+  }
+}

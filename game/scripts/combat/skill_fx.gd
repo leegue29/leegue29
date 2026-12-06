@@ -5,6 +5,8 @@ extends Node2D
 ##       trail(잔상 선), telegraph(낙하 예고 원), orb(따라다니는 구슬), burst(작은 터짐),
 ##       tele_rect(보스 공격 예고 사각형, solid=true면 실제 공격 범위 표시),
 ##       impact(타격 효과: 흰 섬광 + 속성 색 불꽃 줄기 + 고리, solid=true면 리더 것이라 굵게)
+##       보스 스킬 (2026-12-06): breath_stream(입에서 points[1]까지 뿜는 입자, radius=퍼짐), shockwave(바닥 충격파 + 튀는 파편),
+##       dust(먼지 뭉치), crack(바닥 균열), flash(섬광), gather(입자가 모여 듦 = 힘 모으기), roar(포효 음파)
 
 var kind: String = "ring"
 var color: Color = Color.WHITE
@@ -43,6 +45,50 @@ func setup(params: Dictionary) -> void:
 	_angle = randf() * TAU
 	tex = params.get("texture", null)
 	activate()
+
+
+## 0~1 사이 고정 난수 (같은 i면 같은 값, 이펙트마다 _angle로 달라짐)
+func _hash(i: int) -> float:
+	return fmod(absf(sin(float(i) * 12.9898 + _angle * 78.233) * 43758.5453), 1.0)
+
+
+## 브레스: points[0](입)→points[1](바닥 끝)으로 흐르는 입자, 갈수록 넓고 옅어짐
+func _draw_breath(t: float) -> void:
+	if points.size() < 2:
+		return
+	var a: Vector2 = points[0]
+	var b: Vector2 = points[1]
+	var fade: float = 1.0 if t < 0.85 else (1.0 - t) / 0.15
+	var n: int = maxi(count, 36)
+	draw_line(a, a.lerp(b, 0.85), Color(color, 0.5 * fade), 6.0 * width)
+	draw_line(a, a.lerp(b, 0.85), Color(1, 1, 1, 0.6 * fade), 2.0 * width)
+	for i: int in n:
+		var u: float = fmod(_hash(i) + _time * 2.2, 1.0)
+		var off: float = (_hash(i + 50) - 0.5) * 2.0
+		var p: Vector2 = a.lerp(b, u) + Vector2(sin(_time * 17.0 + i) * 2.0, off * radius * (0.2 + 0.8 * u))
+		var col: Color = color.lerp(Color.WHITE, (1.0 - u) * 0.6)
+		col.a = 0.95 * fade * (1.0 - u * 0.5)
+		var r2: float = (2.5 + 7.0 * u) * width
+		draw_circle(p, r2 + 1.0, Color(color.darkened(0.5), col.a * 0.6))   # 어두운 테두리로 배경과 구분
+		draw_circle(p, r2, col)
+		draw_circle(p, r2 * 0.45, Color(1, 1, 1, col.a * 0.8))
+
+
+## 충격파: 납작한 원이 퍼지고, 파편이 튀어 올랐다 떨어짐
+func _draw_shockwave(t: float, c: Color) -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.42))
+	var r: float = radius * (0.2 + 0.8 * sqrt(t))
+	draw_arc(Vector2.ZERO, r, 0, TAU, 40, c, 4.0 * width)
+	draw_arc(Vector2.ZERO, r * 0.82, 0, TAU, 32, Color(1, 1, 1, c.a * 0.5), 2.0 * width)
+	draw_circle(Vector2.ZERO, r * 0.6, Color(color, 0.18 * (1.0 - t)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for i: int in maxi(count, 10):
+		var a: float = _angle + TAU * i / float(maxi(count, 10))
+		var sp: float = radius * (0.35 + 0.4 * _hash(i))
+		var up: float = 50.0 + 40.0 * _hash(i + 3)
+		var p: Vector2 = Vector2(cos(a) * sp * t, sin(a) * sp * 0.42 * t - up * t + up * 1.6 * t * t)
+		var s: float = 2.0 + 2.0 * _hash(i + 9)
+		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), Color(color.darkened(0.3), 1.0 - t * t))
 
 
 func activate() -> void:
@@ -135,6 +181,46 @@ func _draw() -> void:
 				var ln: float = radius * (0.5 if i % 2 == 1 else 1.0)
 				draw_line(dir * ln * (0.2 + 0.8 * t), dir * ln * (0.5 + 0.7 * sqrt(t)), c, w)
 			draw_arc(Vector2.ZERO, radius * (0.4 + 0.8 * t), 0, TAU, 20, Color(c, c.a * 0.6), w * 0.75)
+		"breath_stream":
+			_draw_breath(t)
+		"shockwave":
+			_draw_shockwave(t, c)
+		"dust":
+			for i: int in maxi(count, 6):
+				var a: float = _angle + TAU * i / float(maxi(count, 6))
+				var sp: float = radius * (0.5 + 0.5 * _hash(i))
+				var p: Vector2 = Vector2(cos(a) * sp * sqrt(t), sin(a) * sp * 0.35 * sqrt(t) - 6.0 - 14.0 * t)
+				draw_circle(p, (3.0 + 7.0 * t) * (0.7 + 0.6 * _hash(i + 7)), Color(color, 0.55 * (1.0 - t)))
+		"crack":
+			var grow: float = clampf(t / 0.2, 0.0, 1.0)
+			var fade: float = 1.0 if t < 0.6 else 1.0 - (t - 0.6) / 0.4
+			for i: int in maxi(count, 5):
+				var a: float = _angle + TAU * i / float(maxi(count, 5)) + (_hash(i) - 0.5) * 0.6
+				var pts: PackedVector2Array = [Vector2.ZERO]
+				var seg: int = 4
+				for j: int in seg:
+					var r: float = radius * grow * float(j + 1) / seg * (0.7 + 0.3 * _hash(i * 3 + j))
+					var jit: float = (_hash(i * 7 + j * 3) - 0.5) * 0.5
+					pts.append(Vector2(cos(a + jit) * r, sin(a + jit) * r * 0.42))
+				draw_polyline(pts, Color(0.1, 0.08, 0.1, 0.8 * fade), 2.0)
+				draw_polyline(pts, Color(color, 0.7 * fade), 1.0)
+		"flash":
+			var k2: float = (1.0 - t) * (1.0 - t)
+			draw_circle(Vector2.ZERO, radius * (0.6 + 0.4 * t), Color(color, 0.45 * k2))
+			draw_circle(Vector2.ZERO, radius * 0.45 * (1.0 - t * 0.5), Color(1, 1, 1, 0.8 * k2))
+		"gather":
+			for i: int in maxi(count, 10):
+				var a: float = _angle + TAU * i / float(maxi(count, 10))
+				var u: float = fmod(_hash(i) + _time * 1.6, 1.0)
+				var p: Vector2 = Vector2(cos(a), sin(a)) * radius * (1.0 - u)
+				draw_line(p, p * 0.8, Color(color, 0.9 * u), 2.0)
+			draw_circle(Vector2.ZERO, 2.0 + radius * 0.18 * t, Color(color, 0.7))
+			draw_circle(Vector2.ZERO, 1.0 + radius * 0.08 * t, Color(1, 1, 1, 0.9))
+		"roar":
+			var st2: float = -PI * 0.45 if facing > 0 else PI * 0.55
+			for j: int in 3:
+				var u2: float = fmod(t * 2.5 + float(j) / 3.0, 1.0)
+				draw_arc(Vector2.ZERO, 8.0 + radius * u2, st2, st2 + PI * 0.9, 14, Color(color, 0.8 * (1.0 - u2)), 2.0)
 		"burst":
 			for i: int in 6:
 				var a: float = TAU * i / 6.0
