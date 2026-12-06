@@ -52,6 +52,7 @@ var _name_label: Label
 var _hp_text: Label
 var _status_label: Label
 var _portrait: TextureRect
+var _aff_star: Label        # 리더 얼굴 위 별: 이 스테이지에 유리한 직업을 조작 중 (2026-12-06)
 var _portrait_frame: Control
 var _portrait_flash: float = 0.0
 var _slots: Array = []           # [배경, 쿨타임 덮개, 키 글자, 아이콘]
@@ -75,6 +76,11 @@ var _center_label: Label
 var _sub_label: Label
 var _skill_label: Label
 var _skill_time: float = 0.0
+var _boss_skill: Control        # 보스 스킬 이름 리본 (보스 HP 막대 아래)
+var _boss_skill_label: Label
+var _boss_skill_time: float = 0.0
+var _boss_skill_total: float = 1.0
+var _boss_rage: bool = false
 # 필살기 컷인 (2026-11-30): 싸움 화면을 가로지르는 띠 + 키아트 + 스킬 이름. 시간은 실제 시간(히트스톱과 상관없이)
 var _cut: Control
 var _cut_band: ColorRect
@@ -238,6 +244,12 @@ func _build_field() -> void:
 	_boss_hp = _bar(Vector2(mid - 140.0, y + 14), 280, 6, Color(0.8, 0.15, 0.25))
 	_boss_groggy = _bar(Vector2(mid - 140.0, y + 23), 280, 2, Color(1.0, 0.9, 0.4))
 	_boss_phase = _label(Vector2(mid + 144.0, y + 10), 7, HORIZONTAL_ALIGNMENT_LEFT)
+	_boss_skill = UiKit.ribbon("", 240.0, 11)
+	_boss_skill.position = Vector2(mid - 120.0, y + 32)
+	_boss_skill.pivot_offset = Vector2(120, 12)
+	_boss_skill_label = _boss_skill.get_child(_boss_skill.get_child_count() - 1) as Label
+	_boss_skill.visible = false
+	_root.add_child(_boss_skill)
 	set_boss(null, "")
 	_build_cutin()
 	_banner = _label(Vector2(FIELD_X, 112), 14, HORIZONTAL_ALIGNMENT_CENTER)
@@ -425,6 +437,10 @@ func bind_party(members: Array[Player]) -> void:
 		var hp: Array[ColorRect] = _bar(Vector2(bx, 17), bw, 4, Color(0.85, 0.25, 0.25))
 		var mp: Array[ColorRect] = _bar(Vector2(bx, 24), bw, 2, Color(0.3, 0.5, 1.0))
 		_party_rows.append([frame, face, row_l, hp, mp])
+		# 이 스테이지에 유리한 직업이면 얼굴 왼쪽 위에 별 (Tab으로 골라 조작하면 보너스)
+		var fav: String = Synergy.favored_class(GameState.current_floor) if members[i].stage == null else Synergy.favored_class(members[i].stage.floor_num)
+		if fav != "" and members[i].class_id == fav:
+			_star_mark(Vector2(x - 8, -12))
 		# 칸 전체를 누르면 그 동료의 정보·장비 창 (2단계). 키보드·패드는 일시정지 메뉴 '파티 정보'
 		var hit: Button = Button.new()
 		hit.flat = true
@@ -438,8 +454,31 @@ func bind_party(members: Array[Player]) -> void:
 	_root = self
 
 
+## 금색 ★ (유리한 직업 표시)
+func _star_mark(pos: Vector2) -> Label:
+	var l: Label = _label(pos, 16, HORIZONTAL_ALIGNMENT_LEFT)
+	l.text = "★"
+	l.label_settings.font_color = Color(1, 0.85, 0.25)
+	l.label_settings.outline_size = 4
+	l.label_settings.outline_color = Color(0.35, 0.15, 0)
+	return l
+
+
+## 유리한 직업으로 바꿨을 때 알림 (스킬 이름 자리, 금색)
+func show_affinity(class_name_text: String) -> void:
+	var cfg: Dictionary = Synergy.affinity_cfg()
+	popup_skill(tr("AFFINITY_ON") % [class_name_text, roundi((float(cfg.get("leader_damage_mult", 1.0)) - 1.0) * 100.0),
+			roundi((1.0 - float(cfg.get("leader_cooldown_mult", 1.0))) * 100.0)], Color(1, 0.85, 0.35))
+
+
 func set_leader(p: Player) -> void:
 	_leader = p
+	if _aff_star == null and _portrait != null:
+		_root = _bottom
+		_aff_star = _star_mark(Vector2(-2, -12))
+		_root = self
+	if _aff_star != null:
+		_aff_star.visible = p != null and p.affinity_active
 	if p != null:
 		for i: int in SLOT_KEYS.size():
 			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
@@ -550,8 +589,31 @@ func show_hint(text: String) -> void:
 	_hint_time = 3.6
 
 
+## 보스 스킬 이름: 리본이 튀어나왔다가 사라짐. rage면 글이 주황
+func boss_skill(text: String, color: Color, seconds: float, rage: bool) -> void:
+	_boss_skill_label.text = text
+	_boss_skill_label.label_settings.font_color = Color(1, 0.75, 0.35) if rage else Color(1, 0.95, 0.8)
+	_boss_skill_label.label_settings.outline_color = color.darkened(0.75)
+	_boss_skill_time = seconds
+	_boss_skill_total = seconds
+	_boss_skill.visible = true
+	_boss_skill.scale = Vector2(0.4, 0.4)
+	var tw: Tween = _boss_skill.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_boss_skill, "scale", Vector2(1.08, 1.08), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_boss_skill, "scale", Vector2.ONE, 0.08)
+
+
+## 분노 모드: 보스 HP 막대를 주황빛으로
+func set_boss_rage(on: bool) -> void:
+	_boss_rage = on
+	(_boss_hp[1] as ColorRect).color = Color(1.0, 0.45, 0.1) if on else Color(0.8, 0.15, 0.25)
+
+
 func set_boss(b: Boss, boss_name: String) -> void:
 	_boss = b
+	if b == null or not b.raging:
+		set_boss_rage(false)
 	var on: bool = b != null
 	_boss_name.text = boss_name
 	for c: CanvasItem in [_boss_name, _boss_phase, _boss_hp[0], _boss_hp[1], _boss_groggy[0], _boss_groggy[1]]:
@@ -681,9 +743,14 @@ func _process(delta: float) -> void:
 		_set_bar(_boss_hp, float(_boss.hp) / float(maxi(_boss.max_hp, 1)))
 		_set_bar(_boss_groggy, _boss.groggy / maxf(_boss.groggy_max, 1.0))
 		_boss_phase.text = "%d/%d" % [_boss.phase + 1, _boss.phase_count] + (" !" if _boss.enraged else "") \
+				+ ("  " + tr("BOSS_RAGE") if _boss.raging else "") \
 				+ ("  " + tr("BOSS_SHIELD") if _boss.shield_active else "") \
 				+ ("  " + _boss.parts_text() if not _boss.parts.is_empty() else "")
 	_update_cutin()
+	if _boss_skill_time > 0.0:
+		_boss_skill_time -= delta
+		_boss_skill.modulate.a = clampf(_boss_skill_time / minf(0.4, _boss_skill_total), 0.0, 1.0)
+		_boss_skill.visible = _boss_skill_time > 0.0
 	if _skill_time > 0.0:
 		_skill_time -= delta
 		_skill_label.modulate.a = clampf(_skill_time * 2.0, 0.0, 1.0)

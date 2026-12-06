@@ -111,7 +111,13 @@ func _synergy() -> void:
 	_ok(is_equal_approx(float(a["cooldown"]["mage"]), 0.9) and not a["cooldown"].has("fighter"), "같은 직업 2명: 쿨타임 ×0.9")
 	_ok(is_equal_approx(float(b["cooldown"]["mage"]), 0.8), "같은 직업 3명: 쿨타임 ×0.8")
 	_ok(is_equal_approx(float(c["element_taken"]), 0.9) and d["element_taken"] == 1.0, "5명 모두 다른 직업: 받는 속성 피해 ×0.9 (4명은 아님)")
-	_ok(c["lines"].size() == 1 and a["lines"].size() == 1, "로비용 시너지 글: '%s'" % ", ".join(a["lines"] + c["lines"]))
+	# 직업 쌍 시너지 (2026-12-06): 5명 파티는 모두 다른 직업 1줄 + 쌍 시너지 줄이 붙음
+	var pairs: int = 0
+	for pair: Dictionary in DataDB.get_tuning()["synergy"].get("pairs", []):
+		var need: Array = pair["classes"]
+		if need.all(func(cl: Variant) -> bool: return cl in ["fighter", "paladin", "elf", "dwarf", "mage"]):
+			pairs += 1
+	_ok(c["lines"].size() == 1 + pairs and a["lines"].size() == 1, "로비용 시너지 글: '%s'" % ", ".join(a["lines"] + c["lines"]))
 	# 기본 파티(파이터·팔라딘·엘프·드워프·매직 유저) = 모두 다름
 	var all_ok: bool = true
 	for p: Player in _stage.party:
@@ -127,7 +133,10 @@ func _synergy() -> void:
 	m.element = "fire"
 	var hp0: int = p.hp
 	_stage.enemy_attack(m, p, 1.0, {})
-	_ok(hp0 - p.hp == roundi(raw * 0.9), "화염 공격 %d → %d" % [raw, hp0 - p.hp])
+	var want: int = roundi(raw * 0.9)
+	if p.team.has("taken"):   # 강철 전열(파이터+드워프) 받는 피해 감소도 같이 붙음
+		want = maxi(1, roundi(want * (1.0 + float(p.team["taken"]))))
+	_ok(hp0 - p.hp == want, "화염 공격 %d → %d" % [raw, hp0 - p.hp])
 
 
 func _parts() -> void:

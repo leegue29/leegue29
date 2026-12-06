@@ -248,6 +248,7 @@ func _build_sortie() -> void:
 			vb.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
 		vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
 		views.add_child(vb)
+	var syn_lines: Array = []
 	if _mid_view == "info":
 		_build_floor_info(mid)
 	else:
@@ -258,11 +259,7 @@ func _build_sortie() -> void:
 		var classes: Array = []
 		for uid: Variant in roster:
 			classes.append(Collection.class_of(Collection.char_by_uid(int(uid))["id"]))
-		var syn: Dictionary = Synergy.compute(classes)
-		if not syn["lines"].is_empty():
-			mid.add_child(UiKit.label(tr("SYNERGY_TITLE"), 8, UiKit.FOCUS))
-			for line: String in syn["lines"]:
-				mid.add_child(UiKit.label("· " + line, 7, Color(0.6, 1, 0.7)))
+		syn_lines = Synergy.compute(classes)["lines"]
 	# 층 정보·설정·출진
 	var right: VBoxContainer = UiKit.vbox(3)
 	right.custom_minimum_size = Vector2(190, 0)
@@ -271,6 +268,20 @@ func _build_sortie() -> void:
 	_backdrop.set_chapter(String(plan["background"]))
 	right.add_child(UiKit.label(tr("UI_FLOOR_TITLE") % [_floor, tr("SCENE_F%d" % _floor)], 9, UiKit.FOCUS))
 	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
+	# 스테이지 유리한 직업 (2026-12-06): 그 직업을 Tab으로 골라 조작하면 보너스
+	var fav: String = Synergy.favored_class(_floor)
+	if fav != "":
+		var ac: Dictionary = Synergy.affinity_cfg()
+		var fav_row: HBoxContainer = UiKit.hbox(3)
+		fav_row.add_child(UiKit.portrait_slot(fav, 18, true))
+		var fl_l: Label = UiKit.label(tr("AFFINITY_INFO") % [tr("CLASS_" + fav.to_upper()),
+				roundi((float(ac.get("leader_damage_mult", 1.0)) - 1.0) * 100.0), roundi((1.0 - float(ac.get("leader_cooldown_mult", 1.0))) * 100.0)],
+				7, Color(1, 0.85, 0.35))
+		fl_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fl_l.custom_minimum_size = Vector2(160, 0)
+		fl_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fav_row.add_child(fl_l)
+		right.add_child(fav_row)
 	if plan["boss_id"] != "":
 		right.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 8, Color(1, 0.5, 0.45)))
 		var bw: Dictionary = FloorInfo.boss_element(String(plan["boss_id"]))   # 보스 속성·약점 (기획서 2-7 층 정보)
@@ -306,6 +317,19 @@ func _build_sortie() -> void:
 	go.add_theme_font_size_override("font_size", GameFonts.px(12))
 	go.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
 	right.add_child(go)
+	# 직업 시너지 (기획서 2-7): 출진 버튼 아래 남은 높이 안에서 보여 주고, 넘치면 스크롤
+	if not syn_lines.is_empty():
+		right.add_child(UiKit.label(tr("SYNERGY_TITLE"), 8, UiKit.FOCUS))
+		var syn_box: VBoxContainer = UiKit.vbox(0)
+		var syn_sc: ScrollContainer = UiKit.scroll(Vector2(185, 0))
+		syn_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		syn_sc.add_child(syn_box)
+		right.add_child(syn_sc)
+		for line: Variant in syn_lines:
+			var sl: Label = UiKit.label("· " + String(line), 7, Color(0.6, 1, 0.7))
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.custom_minimum_size = Vector2(178, 0)
+			syn_box.add_child(sl)
 	# 긴 번역(영어 등)이 옆 칸을 밀어내지 않게 글줄을 칸 너비에서 줄바꿈
 	UiKit.wrap_labels(mid, 235.0)
 	UiKit.wrap_labels(right, 185.0)

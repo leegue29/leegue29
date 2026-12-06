@@ -177,6 +177,10 @@ func _ready() -> void:
 	_hud.set_floor(floor_num)
 	_hud.show_banner(tr("UI_FLOOR_TITLE") % [floor_num, tr("SCENE_F%d" % floor_num)], 2.5)
 	_setup_hints()
+	# 스테이지 유리한 직업 안내: 파티에 있는데 조작 중이 아니면 Tab으로 바꾸라고
+	var fav: String = Synergy.favored_class(floor_num)
+	if fav != "" and not leader.affinity_active and party.any(func(m: Player) -> bool: return m.class_id == fav):
+		_hud.show_hint(tr("AFFINITY_HINT") % [tr("CLASS_" + fav.to_upper()), Hud.key_name("swap_next")])
 	_setup_gimmick()
 	_setup_campfires()
 	_setup_breakables()
@@ -388,6 +392,17 @@ func spawn_monster_at(pos: Vector2, hp_override: int = 0, id: String = "1") -> M
 
 # ---------------------------------------------------------------- 파티·리더
 
+## 유리한 직업 캐릭터가 살아 있고 지금 리더가 아니면 그 캐릭터로 바꿈 (테스트 봇용 — 사람이 Tab을 누르는 것과 같음)
+func lead_favored() -> void:
+	if leader == null or leader.affinity_active:
+		return
+	var fav: String = Synergy.favored_class(floor_num)
+	for m: Player in party:
+		if m.class_id == fav and not m.is_dead and m != leader:
+			_set_leader(m)
+			return
+
+
 func _set_leader(p: Player) -> void:
 	if leader != null:
 		leader.controlled = false
@@ -396,8 +411,14 @@ func _set_leader(p: Player) -> void:
 	if p != null:
 		p.controlled = true
 		p.queue_redraw()
+	# 스테이지 유리한 직업 (2026-12-06): 그 직업을 조작할 때만 피해·쿨타임 보너스
+	var fav: String = Synergy.favored_class(floor_num)
+	for m: Player in party:
+		m.affinity_active = m == p and fav != "" and m.class_id == fav
 	if _hud != null:
 		_hud.set_leader(p)
+		if p != null and p.affinity_active and _hud.has_method("show_affinity"):
+			_hud.show_affinity(tr("CLASS_" + fav.to_upper()))
 
 
 func allies() -> Array[Player]:
@@ -543,6 +564,7 @@ func _apply_synergy() -> void:
 	for p: Player in party:
 		p.cooldown_mult *= float(syn["cooldown"].get(p.class_id, 1.0))
 		p.element_taken_mult = float(syn["element_taken"])
+		p.apply_team(syn["team"])
 	if not syn["lines"].is_empty():
 		print("[FloorStage] 시너지: %s" % ", ".join(syn["lines"]))
 
@@ -1327,6 +1349,7 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 		emult *= float(p.get("bonus", 1.5))
 	emult *= m.status.consume_freeze_bonus()
 	emult *= atk_member.passive_damage_mult(m, element)   # 패시브 (기획서 1-6)
+	emult *= atk_member.team_damage_mult(element)   # 직업 조합 시너지·스테이지 유리한 직업 (2026-12-06)
 	emult *= atk_member.option_damage_mult(m, element, String(p.get("skill", "")))   # 장비 추가 옵션 (2-1)
 	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.stats["crit_rate"])
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
@@ -1505,6 +1528,22 @@ func show_number(target: Node2D, amount: int, kind: String, tint: Color = Color(
 func spawn_projectile(params: Dictionary) -> void:
 	var p: Projectile = _projectile_pool.acquire(true) as Projectile
 	p.setup(params)
+
+
+## 보스 스킬 이름 (2026-12-06): 보스 HP 막대 아래 리본
+func boss_skill_popup(text: String, color: Color, seconds: float, rage: bool) -> void:
+	if _hud != null:
+		_hud.boss_skill(text, color, seconds, rage)
+
+
+## 드래곤 분노 모드 알림: 가운데 큰 글 + 화면 가장자리 붉은 번쩍임
+func boss_rage_alert(b: Boss, color: Color) -> void:
+	if _hud == null:
+		return
+	_hud.show_banner(tr("BOSS_RAGE") + "
+" + tr("BOSS_RAGE_SUB") % tr("BOSS_" + b.boss_id.to_upper()), 2.5)
+	_hud.edge_flash(color, 0.8, 1.2)
+	_hud.set_boss_rage(true)
 
 
 func spawn_fx(params: Dictionary) -> void:

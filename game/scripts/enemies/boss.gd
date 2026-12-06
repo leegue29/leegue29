@@ -24,6 +24,8 @@ var phase_count: int = 1
 var groggy: float = 0.0
 var groggy_max: float = 300.0
 var enraged: bool = false
+var raging: bool = false      # 드래곤 2페이즈 분노 모드 (tuning dragon_rage, 2026-12-06)
+var _ember_t: float = 0.0
 var shield_active: bool = false
 var parts: Array = []             # [{id, rule, hp, max_hp, seals, broken}]
 var _sealed: Dictionary = {}      # 봉인된 패턴 kind
@@ -49,7 +51,7 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	_bcfg = DataDB.get_tuning()["bosses"][id]
 	category = _bcfg["category"]
 	_cfg = Monster.config_for(_bcfg.get("source", "1"))
-	_cfg["move_speed"] = _bcfg["move_speed"]
+	_cfg["move_speed"] = (_bcfg["move_speed"] as Array).duplicate()   # 분노 때 바꾸므로 설정 표를 건드리지 않게 복사
 	_cfg["knock_immune"] = true
 	for k: String in DROP_TRAITS:
 		_cfg.erase(k)
@@ -73,6 +75,9 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	defense = 0.0
 	phase_count = int(DataDB.parse_number_at(_rule("phases"), 0, 1))
 	_thresholds = _phase_thresholds(_rule("phases"), phase_count)
+	if _rage_on() and not _thresholds.is_empty():
+		# 분노 모드가 있는 보스는 2페이즈가 HP hp_ratio(2/3)에서 시작
+		_thresholds[0] = maxf(float(_rage_cfg().get("hp_ratio", _thresholds[0])), _thresholds[1] + 0.01 if _thresholds.size() > 1 else 0.0)
 	var tel: String = _rule("telegraph")
 	_telegraph_range = Vector2(DataDB.parse_number_at(tel, 0, 1.2), DataDB.parse_number_at(tel, 1, DataDB.parse_number_at(tel, 0, 1.2)))
 	_groggy_time = DataDB.parse_number_at(DataDB.get_row("boss_common_rules", "item", "groggy").get("dragon", ""), 0, 4.0)
@@ -98,6 +103,8 @@ func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	phase = 0
 	groggy = 0.0
 	enraged = false
+	raging = false
+	_ember_t = 0.0
 	_fight_time = 0.0
 	_pattern_cd.clear()
 	_reset_runtime()
@@ -118,6 +125,33 @@ func _balance_mult(key: String) -> float:
 	var d_cat: float = float(by_diff.get(category, {}).get(key, 1.0))
 	var d_id: float = float(by_diff.get(boss_id, {}).get(key, 1.0))
 	return by_cat * by_id * d_cat * d_id
+
+
+func _rage_cfg() -> Dictionary:
+	return DataDB.get_tuning().get("dragon_rage", {})
+
+
+func _rage_on() -> bool:
+	return category in _rage_cfg().get("categories", [])
+
+
+## 분노 모드: 공격 소폭 ↑·이동 ↑, 그림 커지고 붉어지며 몸 둘레 불꽃, 부위 흔들림 ↑, 포효·화면 붉은 번쩍임·"분노!" 알림
+func _enter_rage() -> void:
+	var rc: Dictionary = _rage_cfg()
+	raging = true
+	attack_power *= float(rc.get("attack_mult", 1.0))
+	var ms: float = float(rc.get("move_speed_mult", 1.0))
+	_cfg["move_speed"] = (_cfg["move_speed"] as Array).map(func(v: Variant) -> float: return float(v) * ms)
+	_scale *= float(rc.get("scale", 1.0))
+	_sprite.scale = Vector2(_scale, _scale)
+	_rig.amp_mult = float(rc.get("rig_amp_mult", 1.0))
+	_rig.set_rage(1.0, Color.html(String(rc.get("glow_color", "ff5020"))))
+	var glow: Color = Color.html(String(rc.get("glow_color", "ff5020")))
+	stage.spawn_fx({"kind": "roar", "pos": _mouth(), "radius": 90.0, "color": glow, "life": 0.9})
+	stage.spawn_fx({"kind": "shockwave", "pos": position, "radius": 140.0, "color": glow, "life": 0.7})
+	stage.add_shake(9.0)
+	stage.boss_rage_alert(self, glow)
+	print("[Boss] 분노 모드 (공격 ×%.2f)" % float(rc.get("attack_mult", 1.0)))
 
 
 func _rule(item: String) -> String:
@@ -265,6 +299,7 @@ func _begin_telegraph() -> void:
 	AudioBus.sfx("boss_warn")   # 공격 예고 소리 (기획서 6-1 '바닥 표시 + 포효')
 	var red: Color = Color(1, 0.25, 0.2)
 	_windup_fx(p, kind)
+	_show_skill_name(p, kind)
 	match kind:
 		"combo":
 			var r: Array = p["rect"]
@@ -481,6 +516,8 @@ func receive_hit(hit: Dictionary) -> void:
 		stage.add_shake(6.0)
 		phase_changed.emit(phase)
 		AudioBus.sfx("boss_phase")
+		if phase == 1 and _rage_on() and not raging:
+			_enter_rage()
 		print("[Boss] 페이즈 %d" % (phase + 1))
 
 
@@ -557,6 +594,16 @@ func _animate(delta: float) -> void:
 			State.DOWN, State.DEAD:
 				mode = "down"
 		_rig.update(delta, mode, String(_pattern.get("kind", "")), _state_timer, float(_pattern.get("interval", 0.0)))
+	if raging and not is_dead:
+		if _flash <= 0.0:   # 분노: 붉게 (번쩍임 중에는 흰색 그대로)
+			_sprite.modulate = _sprite.modulate * Color.html(String(_rage_cfg().get("tint", "ffc0b0")))
+		_ember_t -= delta
+		if _ember_t <= 0.0:   # 몸에서 불똥이 튐
+			_ember_t = float(_rage_cfg().get("ember_every", 0.2))
+			var hb: Array = _bcfg["hurtbox"]
+			var at: Vector2 = position + Vector2(randf_range(-0.45, 0.45) * float(hb[0]), -randf_range(0.1, 0.9) * float(hb[1])) * _scale
+			stage.spawn_fx({"kind": "burst", "pos": at, "radius": randf_range(3.0, 6.0),
+					"color": Color.html(String(_rage_cfg().get("glow_color", "ff5020"))).lightened(randf() * 0.4), "life": 0.35})
 	if state == State.DEAD:
 		visible = int(_state_timer * 10.0) % 2 == 0 if _state_timer > 0.6 else true
 	if state == State.DOWN:
@@ -572,6 +619,15 @@ func _mouth() -> Vector2:
 
 func _skill_color(p: Dictionary, fallback: String) -> Color:
 	return Color.html(String(p.get("color", fallback)))
+
+
+## 스킬 이름을 화면에 (tuning boss_skill_names.categories의 보스만, 직업 스킬 이름처럼)
+func _show_skill_name(p: Dictionary, kind: String) -> void:
+	var cfg: Dictionary = DataDB.get_tuning().get("boss_skill_names", {})
+	if not category in cfg.get("categories", []) or kind == "":
+		return
+	var key: String = String(_bcfg.get("skill_names", {}).get(kind, "BSK_KIND_" + kind.to_upper()))
+	stage.boss_skill_popup(tr(key), _skill_color(p, "ffd070"), float(cfg.get("show_seconds", 1.6)), raging)
 
 
 ## 예고 때: 힘 모으기·포효

@@ -46,6 +46,8 @@ var grabbed: Monster = null
 var passive: Dictionary = {}      # 열린 패시브 (tuning passives[직업], 기획서 1-6) — 비면 없음
 var cooldown_mult: float = 1.0    # 스킬 쿨타임 배율 (패시브 마력 순환 × 직업 시너지)
 var element_taken_mult: float = 1.0  # 받는 속성 피해 배율 (시너지: 모두 다른 직업)
+var team: Dictionary = {}            # 직업 조합 시너지 효과 합 (Synergy.compute team, 2026-12-06)
+var affinity_active: bool = false    # 이 스테이지에 유리한 직업이고 지금 조작 중 (피해·쿨타임 보너스)
 var set_resist: Dictionary = {}       # 신화 2세트: 속성 → 저항 비율 (기획서 6-2)
 var set_on_hit: Array = []            # 신화 3세트: 공격이 맞으면 [{status, stacks, chance, stack_cap, cooldown}]
 var set_proc_next: Dictionary = {}    # 신화 3세트: 상태이상 → 다음에 걸 수 있는 시각 (clock)
@@ -229,6 +231,24 @@ func passive_damage_mult(target: Node2D, element: String) -> float:
 	if passive.has("backstab_damage") and target is BeltActor and is_behind(target as BeltActor):
 		m += float(passive["backstab_damage"])
 	return m
+
+
+## 직업 조합 시너지 + 스테이지 유리한 직업(조작 중) 피해 배율
+func team_damage_mult(element: String) -> float:
+	var m: float = 1.0 + float(team.get("damage", 0.0)) + float(team.get(element + "_damage", 0.0))
+	if element != "physical" and element != "none":
+		m += float(team.get("elem_damage", 0.0))
+	if affinity_active:
+		m *= float(Synergy.affinity_cfg().get("leader_damage_mult", 1.0))
+	return m
+
+
+## 시너지 효과를 이 캐릭터에 (층 시작 때 한 번)
+func apply_team(effects: Dictionary) -> void:
+	team = effects
+	cooldown_mult *= maxf(0.5, 1.0 + float(effects.get("cooldown", 0.0)))
+	_mp_regen *= 1.0 + float(effects.get("mp_regen", 0.0))
+	stats["crit_rate"] = float(stats["crit_rate"]) + float(effects.get("crit", 0.0))
 
 
 ## 대상의 등 뒤에 있는지 (대상이 보는 쪽의 반대편)
@@ -648,7 +668,7 @@ func try_skill(slot: String) -> bool:
 		ult = 0.0
 	else:
 		mp -= float(row.get("mp", 0))
-		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0) * cooldown_mult
+		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0) * cooldown_mult 				* (float(Synergy.affinity_cfg().get("leader_cooldown_mult", 1.0)) if affinity_active else 1.0)
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""
@@ -786,6 +806,8 @@ func receive_hit(hit: Dictionary) -> void:
 			print("[Party] %s 가드 파괴" % class_id)
 		return
 	var dmg: int = int(hit["damage"])
+	if team.has("taken"):   # 직업 조합 시너지 (강철 전열)
+		dmg = maxi(1, roundi(dmg * (1.0 + float(team["taken"]))))
 	if hit.get("element", "physical") == "physical":
 		dmg = roundi(dmg * buff_value("phys_taken_mult", 1.0))
 	if not set_resist.is_empty():

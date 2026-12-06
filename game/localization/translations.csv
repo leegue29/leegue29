@@ -336,6 +336,33 @@ DRAGON_WARN_GO,그래도 출진,Sortie anyway,仍然出战
 DRAGON_WARN_BACK,돌아가기,Back,返回
 DRAGON_WARN_FUSION_MSG,조건 직업 캐릭터를 골라 같은 캐릭터로 합성하세요,Pick a required class character and fuse duplicates into it,选择条件职业角色，用相同角色进行合成
 BOSS_SHIELD,보호막,SHIELD,护盾
+AFFINITY_ON,★ 유리한 직업 %s: 피해 +%d%% · 쿨타임 -%d%%,★ Favored class %s: damage +%d%% · cooldown -%d%%,★ 优势职业 %s：伤害 +%d%% · 冷却 -%d%%
+AFFINITY_HINT,이 스테이지는 %s가 유리해요. %s로 바꿔 조작하면 피해·쿨타임 보너스,This stage favors the %s. Press %s to switch and get a damage and cooldown bonus,本关卡 %s 占优势。按 %s 切换操控可获得伤害与冷却加成
+AFFINITY_INFO,유리한 직업: %s (조작하면 피해 +%d%% · 쿨타임 -%d%%),Favored class: %s (when controlled: damage +%d%% · cooldown -%d%%),优势职业：%s（操控时伤害 +%d%% · 冷却 -%d%%）
+SYNERGY_PAIR_IRON_WALL,강철 전열 (파이터+드워프): 받는 피해 -6%,Iron Wall (Fighter+Dwarf): damage taken -6%,钢铁阵线（战士+矮人）：受到伤害 -6%
+SYNERGY_PAIR_HOLY_OATH,성스러운 맹세 (파이터+팔라딘): 주는 피해 +5%,Holy Oath (Fighter+Paladin): damage +5%,神圣誓约（战士+圣骑士）：造成伤害 +5%
+SYNERGY_PAIR_AMBUSH,기습 작전 (파이터+씨프): 스킬 쿨타임 -5%,Ambush (Fighter+Thief): skill cooldown -5%,突袭作战（战士+盗贼）：技能冷却 -5%
+SYNERGY_PAIR_ELEMENTAL,원소 공명 (엘프+매직 유저): 속성 피해 +10%,Elemental Resonance (Elf+Magic User): elemental damage +10%,元素共鸣（精灵+魔法师）：属性伤害 +10%
+SYNERGY_PAIR_SHADOW_HUNT,그림자 사냥 (씨프+엘프): 치명타율 +5%,Shadow Hunt (Thief+Elf): crit rate +5%,暗影狩猎（盗贼+精灵）：暴击率 +5%
+SYNERGY_PAIR_BLESSED_MANA,축복받은 마력 (팔라딘+매직 유저): MP 재생 +20%,Blessed Mana (Paladin+Magic User): MP regen +20%,祝福魔力（圣骑士+魔法师）：MP恢复 +20%
+SYNERGY_PAIR_GUNPOWDER,화약 마법 (드워프+매직 유저): 화염 피해 +10%,Gunpowder Magic (Dwarf+Magic User): fire damage +10%,火药魔法（矮人+魔法师）：火焰伤害 +10%
+BSK_GREEN_BREATH,독안개 브레스,Venom Mist Breath,毒雾吐息
+BSK_GREEN_TAIL,꼬리 휩쓸기,Tail Sweep,龙尾横扫
+BSK_GREEN_MIRE,부식의 늪,Corrosive Mire,腐蚀毒沼
+BSK_SILVER_BREATH,서리 브레스,Frost Breath,冰霜吐息
+BSK_SILVER_GALE,눈보라 날갯짓,Blizzard Wings,暴雪振翼
+BSK_SILVER_DIVE,하늘 급강하,Sky Dive,天穹俯冲
+BSK_SILVER_FIELD,얼음 감옥,Ice Prison,冰狱
+BSK_KIND_BREATH,브레스,Breath,吐息
+BSK_KIND_CIRCLE,휩쓸기,Sweep,横扫
+BSK_KIND_HAZARD,장판,Hazard Field,危险领域
+BSK_KIND_DIVE,급강하,Dive,俯冲
+BSK_KIND_COMBO,연속 공격,Combo,连击
+BSK_KIND_CHARGE,돌진,Charge,冲锋
+BSK_KIND_VOLLEY,일제 사격,Volley,齐射
+BSK_KIND_SUMMON,소환,Summon,召唤
+BOSS_RAGE,분노!,ENRAGED!,狂怒！
+BOSS_RAGE_SUB,%s의 공격이 거세집니다,%s grows more vicious,%s 的攻击变得更加猛烈
 HARD_UNLOCKED,어려움 난이도가 열렸다!,Hard difficulty unlocked!,困难难度已解锁！
 DIFF_DESC_0,가볍게: 일반 적이 약하고 금화가 조금 적음 (보스는 단단함),"Casual: weaker regular foes, a little less gold (bosses stay tough)",轻松向：普通敌人较弱，金币略少（首领依然强大）
 DIFF_DESC_1,기본 균형: 드래곤마다 조건을 채우려면 반복이 필요,Standard: each dragon asks for some grinding,标准：每条龙都需要反复挑战来满足条件

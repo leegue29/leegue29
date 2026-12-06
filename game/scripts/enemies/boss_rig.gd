@@ -17,6 +17,7 @@ var _mat: ShaderMaterial = null
 var _rig: Dictionary = {}
 var _parts: Array[Dictionary] = []
 var _clock: float = 0.0
+var amp_mult: float = 1.0   # 흔들림 배율 (분노 모드에서 커짐)
 
 
 static func config() -> Dictionary:
@@ -45,6 +46,8 @@ func attach(sprite: Sprite2D, key: String) -> void:
 	sprite.material = _mat
 	_parts = []
 	_clock = randf() * 10.0
+	amp_mult = 1.0
+	_mat.set_shader_parameter("rage", 0.0)   # 풀에서 다시 쓸 때 분노 꺼 둠
 	var roles: Dictionary = config()["roles"]
 	for p: Dictionary in _rig.get("parts", []):
 		if _parts.size() >= MAX_PARTS:
@@ -63,6 +66,14 @@ func attach(sprite: Sprite2D, key: String) -> void:
 	_mat.set_shader_parameter("part_count", _parts.size())
 	_mat.set_shader_parameter("part_seg", segs)
 	update(0.0, "idle", "", 0.0, 0.0)
+
+
+## 분노 모드 불꽃 테두리 (0이면 끔)
+func set_rage(amount: float, color: Color) -> void:
+	if _mat == null:
+		return
+	_mat.set_shader_parameter("rage", amount)
+	_mat.set_shader_parameter("glow_color", color)
 
 
 func detach() -> void:
@@ -102,7 +113,7 @@ func update(delta: float, mode: String, kind: String, timer: float, interval: fl
 		var w: float = TAU * float(idle.get("freq", 0.5))
 		if pt["role"] == "wing" and mode == "windup" and kind == "dive":
 			w *= 3.0   # 날아오를 때 날갯짓
-		var amp: float = float(idle.get("amp", 0.0)) * (0.35 if mode == "attack" else (0.5 if mode == "down" else 1.0))
+		var amp: float = amp_mult * float(idle.get("amp", 0.0)) * (0.35 if mode == "attack" else (0.5 if mode == "down" else 1.0))
 		var a_deg: float = float(pt["angle"]) + amp * sin(_clock * w + TAU * float(idle.get("phase", 0.0)))
 		shapes.append(Vector4(float(pt["radius"]), float(pt["feather"]), deg_to_rad(a_deg), deg_to_rad(float(idle.get("wave", 0.0)))))
 		waves.append(Vector4(_clock * w * 1.3, float(idle.get("k", 0.0)), float(pt["stretch"]), 0.0))

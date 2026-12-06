@@ -51,7 +51,7 @@ func _ready() -> void:
 	if _arg("boss", "0") == "1" and _stage.plan.has("boss_id"):
 		_stage._start_boss()
 		_stage.boss.max_hp *= 40
-		_stage.boss.hp = roundi(_stage.boss.max_hp * 0.72)
+		_stage.boss.hp = roundi(_stage.boss.max_hp * float(_arg("boss_hp", "0.72")))   # --boss_hp=0.66 이면 첫 타격에 2페이즈(드래곤 분노)
 		_stage.boss.parts = []   # 부위 파괴 배너가 화면을 가리지 않게
 		_stage._hud._banner_time = 0.0
 		_stage._hud._hint_time = 0.0

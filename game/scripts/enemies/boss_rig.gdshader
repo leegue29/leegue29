@@ -10,6 +10,9 @@ uniform vec4 part_seg[MAX_PARTS];    // pivot.xy, tip.xy (그림 픽셀)
 uniform vec4 part_shape[MAX_PARTS];  // 반지름, 가장자리 부드러움, 돌리는 각(라디안), 물결 세기(라디안)
 uniform vec4 part_wave[MAX_PARTS];   // 물결 위상(라디안), 길이당 위상(라디안/픽셀), 늘이기(1=그대로), 안 씀
 
+uniform float rage = 0.0;            // 분노 모드 (0~1): 몸 둘레 불꽃 빛 (2026-12-06)
+uniform vec4 glow_color : source_color = vec4(1.0, 0.3, 0.1, 1.0);
+
 varying vec4 tint;   // modulate (번쩍임·색) — fragment의 COLOR에는 이미 그림 색이 곱해져 있어서 따로 받음
 
 void vertex() {
@@ -47,10 +50,31 @@ void fragment() {
 		disp += (a + q / st) - p;
 	}
 	vec2 src = p + disp;
-	if (src.x < 0.0 || src.y < 0.0 || src.x >= tex_size.x || src.y >= tex_size.y) {
-		COLOR = vec4(0.0);
-	} else {
+	vec4 col = vec4(0.0);
+	if (!(src.x < 0.0 || src.y < 0.0 || src.x >= tex_size.x || src.y >= tex_size.y)) {
 		vec2 uv = (floor(src) + 0.5) / tex_size;   // 픽셀 그림이라 가장 가까운 칸
-		COLOR = texture(TEXTURE, uv) * tint;
+		col = texture(TEXTURE, uv) * tint;
 	}
+	if (rage > 0.0 && col.a < 0.5) {
+		// 분노: 그림 바깥 2~10px(그림 픽셀)에 일렁이는 불꽃 테두리 (위쪽으로 더 길게)
+		float best = 0.0;
+		for (int r = 1; r <= 5; r++) {
+			for (int k = 0; k < 8; k++) {
+				float a = float(k) * 0.785398;
+				vec2 o = vec2(cos(a), sin(a)) * float(r) * 2.0;
+				o.y = o.y > 0.0 ? o.y * 1.6 : o.y * 0.6;   // 아래쪽(+y) 그림을 찾으면 위로 뻗는 불꽃
+				vec2 q = floor(src + o) + 0.5;
+				if (q.x > 0.0 && q.y > 0.0 && q.x < tex_size.x && q.y < tex_size.y && texture(TEXTURE, q / tex_size).a > 0.5) {
+					best = max(best, 1.0 - float(r - 1) / 5.0);
+				}
+			}
+		}
+		float flick = 0.65 + 0.35 * sin(TIME * 9.0 + floor(src.x / 3.0) * 1.7 + floor(src.y / 3.0) * 0.9);
+		float g = best * flick * rage;
+		if (g > 0.05) {
+			vec3 c = mix(glow_color.rgb, vec3(1.0, 0.85, 0.4), best * best * 0.6);
+			col = vec4(c * 1.3, min(1.0, g * 1.1)) * vec4(1.0, 1.0, 1.0, tint.a);
+		}
+	}
+	COLOR = col;
 }

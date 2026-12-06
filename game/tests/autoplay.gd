@@ -171,6 +171,7 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _stage == null or _stage.leader == null:
 		return
+	_stage.lead_favored()   # 사람처럼 스테이지에 유리한 직업으로 바꿔 조작 (Tab, 2026-12-06)
 	_time += 1.0 / 60.0
 	var counts: Dictionary = _stage.active_counts()
 	for k: String in counts:
