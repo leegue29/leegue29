@@ -783,7 +783,8 @@ func summon_monsters(by: Node2D, id: String, count: int, extra_id: String = "") 
 		var m: Monster = _monster_pool.acquire() as Monster
 		if m == null:
 			return
-		var side: float = -1.0 if randf() < 0.5 else 1.0
+		var es: int = int(_tuning.get("battle_line", {}).get("enemy_side", 0))
+		var side: float = float(es) if es != 0 else (-1.0 if randf() < 0.5 else 1.0)   # 2026-12-06: 보스 오른쪽(아군 반대편)에
 		m.spawn(mid, Vector2(by.position.x + side * randf_range(40, 90), clampf(by.position.y + randf_range(-30, 30), band.x, band.y)), floor_num)
 		spawn_fx({"kind": "burst", "pos": m.position, "radius": 16.0, "color": Color(0.9, 0.8, 0.5), "life": 0.3})
 

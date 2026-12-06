@@ -14,8 +14,9 @@ static var config_path: String = CONFIG
 var _cfg: Dictionary
 var _video: VideoStreamPlayer
 var _caption: Label
-var _caption_box: ColorRect
+var _caption_box: Control
 var _bar: ColorRect
+var _bar_w: float = 640.0
 var _shown: int = -1
 var _time: float = 0.0
 var _pop: float = 0.0
@@ -50,33 +51,39 @@ func _ready() -> void:
 	_video.bus = "SFX"
 	_video.finished.connect(_finish)
 	add_child(_video)
-	# 아래: 제목·건너뛰기 줄 + 자막 상자 + 진행 막대 (위쪽은 녹화된 HUD가 있어서 비움)
-	# overlay_width: 자막을 덮을 너비. 게임 녹화는 오른쪽에 상태 화면이 찍혀 있어 싸움 화면(512)만 덮음
+	# 2026-12-06 새 디자인: 제목은 빨간 리본, 자막은 전투 화면 띠와 같은 나무 테두리 상자, 진행 막대는 금색.
+	# 자리(y)는 설정 파일: 조작 튜토리얼은 녹화된 위·아래 띠(HUD)를 가리지 않게 그 사이에 둠.
+	# overlay_width: 자막을 덮을 너비 (가운데 정렬, 기본 640)
 	var w: float = float(_cfg.get("overlay_width", 640))
-	var ox: float = 640.0 - w   # 덮는 부분은 오른쪽에 붙음 (튜토리얼은 왼쪽 128px이 상태 화면)
-	var m: float = 40.0 if w >= 640.0 else 16.0
-	var strip: ColorRect = ColorRect.new()
-	strip.color = Color(0.03, 0.02, 0.06, 0.82)
-	strip.position = Vector2(ox + m, 290)
-	strip.size = Vector2(w - m * 2.0, 14)
-	add_child(strip)
-	var title: Label = UiKit.label(tr(String(_cfg.get("title", "TUT_TITLE"))), 7, UiKit.FOCUS)
-	title.position = Vector2(ox + m + 6.0, 290)
-	add_child(title)
-	var skip: Label = UiKit.label(tr("TUT_SKIP") % Hud.key_name("pause"), 7, UiKit.DIM)
-	skip.position = Vector2(ox + w - m - 200.0, 290)
-	skip.size = Vector2(194, 14)
+	var ox: float = (640.0 - w) / 2.0
+	var m: float = float(_cfg.get("caption_margin", 40))
+	var title_y: float = float(_cfg.get("title_y", 286))
+	var cap_y: float = float(_cfg.get("caption_y", 304))
+	var cap_h: float = float(_cfg.get("caption_h", 44))
+	var bar_y: float = float(_cfg.get("bar_y", 357))
+	var rib: Control = UiKit.ribbon(tr(String(_cfg.get("title", "TUT_TITLE"))), 170.0, 8)
+	rib.position = Vector2(ox + m - 14.0, title_y)
+	add_child(rib)
+	var skip: Label = UiKit.label(tr("TUT_SKIP") % Hud.key_name("pause"), 7, Color(0.9, 0.88, 0.95))
+	skip.label_settings.outline_size = 3
+	skip.position = Vector2(ox + w - m - 200.0, title_y + 4.0)
+	skip.size = Vector2(200, 14)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(skip)
-	_caption_box = ColorRect.new()
-	_caption_box.color = Color(0.03, 0.02, 0.06, 0.82)
-	_caption_box.position = Vector2(ox + m, 304)
-	_caption_box.size = Vector2(w - m * 2.0, 42)
+	_caption_box = NinePatchRect.new()
+	if ResourceLoader.exists(UiKit.FRAME_DIR + "bar.png"):
+		(_caption_box as NinePatchRect).texture = load(UiKit.FRAME_DIR + "bar.png")
+	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		(_caption_box as NinePatchRect).set_patch_margin(side, UiKit.FRAME_MARGIN)
+	_caption_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_caption_box.modulate = Color(1, 1, 1, 0.94)
+	_caption_box.position = Vector2(ox + m, cap_y)
+	_caption_box.size = Vector2(w - m * 2.0, cap_h)
 	_caption_box.visible = false
 	add_child(_caption_box)
-	_caption = UiKit.label("", 16, Color(1, 1, 1))
-	_caption.position = Vector2(ox + m + 4.0, 304)
-	_caption.size = Vector2(w - m * 2.0 - 8.0, 42)
+	_caption = UiKit.label("", 14, Color(1, 1, 1))
+	_caption.position = Vector2(ox + m + 8.0, cap_y)
+	_caption.size = Vector2(w - m * 2.0 - 16.0, cap_h)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -84,14 +91,15 @@ func _ready() -> void:
 	add_child(_caption)
 	var back: ColorRect = ColorRect.new()
 	back.color = Color(0, 0, 0, 0.6)
-	back.position = Vector2(ox, 357)
-	back.size = Vector2(w, 3)
+	back.position = Vector2(ox + m, bar_y)
+	back.size = Vector2(w - m * 2.0, 3)
 	add_child(back)
 	_bar = ColorRect.new()
 	_bar.color = UiKit.FOCUS
-	_bar.position = Vector2(ox, 357)
+	_bar.position = Vector2(ox + m, bar_y)
 	_bar.size = Vector2(0, 3)
 	add_child(_bar)
+	_bar_w = w - m * 2.0
 	_video.play()
 
 
@@ -100,7 +108,7 @@ func _process(delta: float) -> void:
 		return
 	_time = _video.stream_position if _video.is_playing() else _time + delta
 	var length: float = float(_cfg["length"])
-	_bar.size.x = roundf(float(_cfg.get("overlay_width", 640)) * clampf(_time / length, 0.0, 1.0))
+	_bar.size.x = roundf(_bar_w * clampf(_time / length, 0.0, 1.0))
 	var idx: int = -1
 	var caps: Array = _cfg["captions"]
 	for i: int in caps.size():

@@ -2,10 +2,16 @@ extends Control
 ## 타이틀: 저장 슬롯 3개(난이도별, 기획서 9-6·8-1) 고르기 → 이어하기 / 새로 시작(직업 고르기, 2-5) → 로비.
 ## 어려움은 보통 120층(앞서 해보기는 마지막 층)을 한 번 깨야 열림 (기획서 8-1, DifficultyRules.hard_unlock_floor).
 
-var _box: VBoxContainer
+const CARD_SIZE: Vector2 = Vector2(180, 150)   # 난이도 카드 한 장
+const CARD_GAP: float = 20.0
+const CARD_Y: float = 92.0
+const DIFF_COLORS: Array[Color] = [Color(0.55, 0.95, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.45, 0.4)]
+
+var _box: Control   # 난이도 카드 3장 + 설정 버튼
 var _mode: String = "slots"
 var _slot: int = 1
 var _picker: ClassPicker
+var _cards: Array[Button] = []
 
 
 func _ready() -> void:
@@ -14,30 +20,37 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	AudioBus.music("lobby")
 	GameState.in_battle = false
-	var bg: TextureRect = TextureRect.new()
-	bg.texture = load("res://assets/backgrounds/ch01/1sky.png")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED   # 16:10·21:9에서도 빈칸 없이
+	# 2026-12-06: 1챕터 배경이 흐르고 직업 6명이 걸어가는 화면 (새 그림체), 카드·리본은 전투 화면 띠와 같은 그림
+	var menu: Dictionary = DataDB.get_tuning().get("menu", {})
+	var bg: MenuBackdrop = MenuBackdrop.new()
 	add_child(bg)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var title: Label = UiKit.label(tr("UI_TITLE"), 28, Color(1, 0.85, 0.35))
-	title.position = Vector2(0, 30)
-	title.size = Vector2(640, 40)
+	bg.setup("ch01", menu.get("title_party", []), float(menu.get("title_dim", 0.2)))
+	var title: Label = UiKit.label(tr("UI_TITLE"), 32, Color(1, 0.86, 0.38))
+	title.label_settings.outline_size = 8
+	title.label_settings.outline_color = Color(0.25, 0.1, 0.03)
+	title.label_settings.shadow_size = 1
+	title.label_settings.shadow_color = Color(0, 0, 0, 0.7)
+	title.label_settings.shadow_offset = Vector2(2, 3)
+	title.position = Vector2(0, 8)
+	title.size = Vector2(640, 46)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.pivot_offset = Vector2(320, 23)
 	add_child(title)
+	var tw: Tween = title.create_tween().set_loops()   # 제목이 천천히 숨 쉬듯
+	tw.tween_property(title, "scale", Vector2(1.03, 1.03), 1.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(title, "scale", Vector2.ONE, 1.6).set_trans(Tween.TRANS_SINE)
+	var rib: Control = UiKit.ribbon(tr("TITLE_PICK_SLOT"), 230.0, 9)
+	rib.position = Vector2(205, 58)
+	add_child(rib)
 	if Demo.is_demo():   # 체험판 표시
-		var tag: Label = UiKit.label(tr("UI_DEMO_TAG"), 10, Color(0.6, 1, 0.7))
-		tag.position = Vector2(0, 70)
-		tag.size = Vector2(640, 16)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var tag: Label = UiKit.label(tr("UI_DEMO_TAG"), 9, Color(0.6, 1, 0.7))
+		tag.position = Vector2(440, 40)
+		tag.size = Vector2(190, 16)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(tag)
-	_box = UiKit.vbox(6)
-	_box.position = Vector2(170, 100)
-	_box.custom_minimum_size = Vector2(300, 0)
+	_box = Control.new()
+	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
 	_show_slots()
 
@@ -45,26 +58,91 @@ func _ready() -> void:
 func _show_slots() -> void:
 	_mode = "slots"
 	UiKit.clear(_box)
-	_box.add_child(UiKit.label(tr("TITLE_PICK_SLOT"), 10, UiKit.FOCUS))
+	_cards = []
 	var first: Button = null
+	var x0: float = (640.0 - CARD_SIZE.x * 3.0 - CARD_GAP * 2.0) / 2.0
 	for d: int in SaveManager.SLOT_COUNT:
-		var s: Dictionary = SaveManager.slot_summary(d)
-		var text: String = tr("DIFF_%d" % d) + "  —  "
-		if s.is_empty():
-			text += tr("TITLE_NEW")
-		else:
-			text += tr("TITLE_SLOT_INFO") % [int(s["highest"]), UiKit.num(int(s["gold"])), int(s["chars"])]
-		var b: Button = UiKit.button(text, _pick_slot.bind(d), Vector2(300, 24))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if d == GameState.Difficulty.HARD and s.is_empty() and not DifficultyRules.is_hard_unlocked():
-			b.disabled = true
-			b.text = tr("DIFF_2") + "  —  " + tr("TITLE_HARD_LOCKED") % DifficultyRules.hard_unlock_floor()
+		var b: Button = _slot_card(d)
+		b.position = Vector2(x0 + float(d) * (CARD_SIZE.x + CARD_GAP), CARD_Y)
 		_box.add_child(b)
-		_box.add_child(UiKit.label("   " + tr("DIFF_DESC_%d" % d), 7, UiKit.DIM))
+		_cards.append(b)
 		if first == null and not b.disabled:
 			first = b
-	_box.add_child(UiKit.button(tr("SET_TITLE"), _open_settings, Vector2(300, 18)))
+	var set_b: Button = UiKit.button(tr("SET_TITLE"), _open_settings, Vector2(70, 18))
+	set_b.position = Vector2(562, 6)
+	_box.add_child(set_b)
+	# 카드끼리 좌우로, 위로 가면 설정
+	for i: int in _cards.size():
+		_cards[i].focus_neighbor_top = _cards[i].get_path_to(set_b)
+	set_b.focus_neighbor_bottom = set_b.get_path_to(_cards[-1] if not _cards[-1].disabled else _cards[0])
 	first.grab_focus.call_deferred()
+
+
+## 난이도 카드: 이름(색) · 별(어려운 정도) · 저장 내용(시작 직업 얼굴·최고 층·금화·캐릭터 수) 또는 '새로 시작' · 설명
+func _slot_card(d: int) -> Button:
+	var s: Dictionary = SaveManager.slot_summary(d)
+	var locked: bool = d == GameState.Difficulty.HARD and s.is_empty() and not DifficultyRules.is_hard_unlocked()
+	var b: Button = UiKit.button("", _pick_slot.bind(d), CARD_SIZE)
+	b.size = CARD_SIZE
+	b.disabled = locked
+	b.tooltip_text = tr("DIFF_%d" % d)
+	var col: Color = DIFF_COLORS[d] if not locked else UiKit.DIM
+	var v: VBoxContainer = UiKit.vbox(3)
+	v.position = Vector2(10, 8)
+	v.size = Vector2(CARD_SIZE.x - 20, CARD_SIZE.y - 16)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var name_l: Label = UiKit.label(tr("DIFF_%d" % d), 14, col)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name_l)
+	var stars: HBoxContainer = UiKit.hbox(1)
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i: int in 3:
+		var st: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_star.png", 12.0)
+		st.modulate = (Color(1, 1, 1) if not locked else Color(0.6, 0.6, 0.65)) if i <= d else Color(0.2, 0.2, 0.28, 0.8)
+		stars.add_child(st)
+	v.add_child(stars)
+	var mid: HBoxContainer = UiKit.hbox(6)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.custom_minimum_size = Vector2(0, 40)
+	v.add_child(mid)
+	if locked:
+		var lk: Label = UiKit.label(tr("TITLE_HARD_LOCKED") % DifficultyRules.hard_unlock_floor(), 8, UiKit.DIM)
+		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lk.custom_minimum_size = Vector2(CARD_SIZE.x - 24, 0)
+		mid.add_child(lk)
+	elif s.is_empty():
+		var nl: Label = UiKit.label("+ " + tr("TITLE_NEW"), 11, UiKit.TEXT)
+		mid.add_child(nl)
+	else:
+		var sc: String = String(s.get("start_class", ""))
+		if sc != "":
+			mid.add_child(UiKit.portrait_slot(sc, 34, true))
+		var info: VBoxContainer = UiKit.vbox(0)
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		mid.add_child(info)
+		info.add_child(UiKit.label(tr("TITLE_SLOT_HIGHEST") % int(s["highest"]), 9, UiKit.FOCUS))
+		info.add_child(UiKit.label(tr("TITLE_SLOT_GOLD") % UiKit.num(int(s["gold"])), 8, Color(1, 0.85, 0.3)))
+		info.add_child(UiKit.label(tr("TITLE_SLOT_CHARS") % int(s["chars"]), 8, UiKit.TEXT))
+	var desc: Label = UiKit.label(tr("DIFF_DESC_%d" % d), 7, UiKit.DIM if locked else Color(0.82, 0.8, 0.88))
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 20, 0)
+	v.add_child(desc)
+	var act: Label = UiKit.label(tr("TITLE_CONTINUE") if not s.is_empty() else "", 8, UiKit.FOCUS)
+	act.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	act.visible = false
+	v.add_child(act)
+	# 고른 카드는 살짝 떠오르고 '이어하기' 표시
+	b.focus_entered.connect(func() -> void:
+		act.visible = act.text != ""
+		b.create_tween().tween_property(b, "position:y", CARD_Y - 5.0, 0.1))
+	b.focus_exited.connect(func() -> void:
+		act.visible = false
+		b.create_tween().tween_property(b, "position:y", CARD_Y, 0.1))
+	b.mouse_entered.connect(b.grab_focus)
+	return b
 
 
 func _open_settings() -> void:

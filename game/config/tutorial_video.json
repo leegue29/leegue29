@@ -1,7 +1,7 @@
 {
   "_note": "조작 튜토리얼 영상. tools/record_tutorial.tscn이 ops대로 실제 게임에 입력을 흉내 내 녹화(assets/video/tutorial.ogv)하고, 재생 화면(scripts/ui/tutorial_video.gd)이 captions를 시간에 맞춰 겹쳐 보여 줌. 시간 단위는 초. captions의 hint는 번역 키, keys는 %s에 들어갈 Input Map 동작(지금 키 설정대로 표시).",
-  "_overlay_width": "자막·제목 줄이 덮는 너비(px). 녹화 화면 왼쪽 128px은 상태 화면이라 오른쪽 싸움 화면 512만 덮음 (2026-11-27)",
-  "overlay_width": 512,
+  "_overlay_width": "자막·제목 줄이 덮는 너비(px, 가운데). 2026-12-06 다시 녹화: 위·아래 띠 HUD라 싸움 화면이 640 전체. title_y·caption_y·caption_h·bar_y = 리본·자막 상자·진행 막대 자리 — 위 띠(0~18)·아래 띠(328~360)와 캐릭터가 걷는 땅(200~320)을 가리지 않게 하늘 쪽에",
+  "overlay_width": 640, "caption_margin": 70, "title_y": 21, "caption_y": 44, "caption_h": 40, "bar_y": 86,
   "video": "res://assets/video/tutorial.ogv",
   "fps": 30,
   "floor": 2,

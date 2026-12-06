@@ -267,6 +267,10 @@ TITLE_PICK_SLOT,저장 슬롯 (난이도별),Save slots (one per difficulty),存
 TITLE_NEW,새로 시작,New game,新游戏
 TITLE_SLOT_INFO,최고 %d층 · 금화 %s · 캐릭터 %d,Best F%d · %s Gold · %d chars,最高 %d 层 · 金币 %s · 角色 %d
 TITLE_HARD_LOCKED,보통 %d층을 깨면 열려요,Unlocks after clearing Normal Floor %d,通关普通第%d层后开启
+TITLE_SLOT_HIGHEST,최고 %d층,Best: Floor %d,最高 %d 层
+TITLE_SLOT_GOLD,금화 %s,%s Gold,金币 %s
+TITLE_SLOT_CHARS,캐릭터 %d명,%d characters,角色 %d 名
+TITLE_CONTINUE,▶ 이어하기,▶ Continue,▶ 继续游戏
 TITLE_PICK_CLASS,시작할 직업을 고르세요 (하위 캐릭터 2장도 함께 받아요),Choose your starting class (you also get 2 support characters),请选择初始职业（同时获得2张辅助角色）
 TITLE_BACK_HINT,Esc: 뒤로,Esc: Back,Esc：返回
 CLASS_DESC_FIGHTER,튼튼한 근접 전사 · 쉬움,Sturdy melee warrior · Easy,坚韧的近战战士 · 简单

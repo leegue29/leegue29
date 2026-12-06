@@ -27,19 +27,133 @@ static func theme() -> Theme:
 		return _theme
 	var t: Theme = Theme.new()
 	t.default_font_size = 10   # 픽셀 글꼴 기본 크기 (GameFonts가 글꼴과 같이 다시 정함)
-	t.set_stylebox("normal", "Button", box(PANEL, BORDER))
-	t.set_stylebox("hover", "Button", box(Color(0.2, 0.17, 0.27), FOCUS))
+	# 2026-12-06 메뉴 화면도 전투 화면(위·아래 띠)과 같은 나무 테두리·남색 바탕 그림으로
+	t.set_stylebox("normal", "Button", frame_box())
+	t.set_stylebox("hover", "Button", frame_box(Color(1.25, 1.18, 1.05)))
 	t.set_stylebox("focus", "Button", box(Color(0, 0, 0, 0), FOCUS, 1))
-	t.set_stylebox("pressed", "Button", box(Color(0.28, 0.22, 0.12), FOCUS))
-	t.set_stylebox("disabled", "Button", box(Color(0.1, 0.09, 0.12), Color(0.2, 0.2, 0.22)))
+	t.set_stylebox("pressed", "Button", frame_box(Color(1.4, 1.2, 0.8)))
+	t.set_stylebox("disabled", "Button", frame_box(Color(0.5, 0.5, 0.55, 0.85)))
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_disabled_color", "Button", Color(0.4, 0.4, 0.42))
 	t.set_color("font_focus_color", "Button", FOCUS)
 	t.set_color("font_hover_color", "Button", FOCUS)
 	t.set_color("font_color", "Label", TEXT)
-	t.set_stylebox("panel", "PanelContainer", box(PANEL, BORDER))
+	t.set_stylebox("panel", "PanelContainer", frame_box(Color.WHITE, 6))
 	t.set_stylebox("panel", "Panel", box(BG, BORDER))
 	_theme = t
+	return t
+
+
+const FRAME_DIR: String = "res://assets/ui/frames/"
+const FRAME_MARGIN: int = 6   # 나무 띠 그림(bar.png)의 늘어나지 않는 가장자리 (리벳)
+
+
+## 나무 테두리 + 남색 바탕 (전투 화면 띠와 같은 그림). 그림이 없으면 예전 단색 상자
+static func frame_box(tint: Color = Color.WHITE, content: int = 0) -> StyleBox:
+	var path: String = FRAME_DIR + "bar.png"
+	if not ResourceLoader.exists(path):
+		return box(PANEL, BORDER)
+	var s: StyleBoxTexture = StyleBoxTexture.new()
+	s.texture = load(path)
+	s.set_texture_margin_all(FRAME_MARGIN)
+	s.modulate_color = tint
+	s.content_margin_left = 7 + content   # 글이 테두리 리벳에 닿지 않게
+	s.content_margin_right = 7 + content
+	s.content_margin_top = 1 + content
+	s.content_margin_bottom = 1 + content
+	return s
+
+
+## 목록 줄 (층 목록·대기 캐릭터처럼 줄이 많은 곳): 나무 테두리 대신 얇은 청동 줄 + 반투명 남색.
+## 버튼에 붙이면 normal·hover·focus를 모두 바꿈. picked면 금색 줄
+static func row_style(b: Button, picked: bool = false) -> void:
+	var line: Color = FOCUS if picked else Color(0.5, 0.36, 0.2)
+	var n: StyleBoxFlat = box(Color(0.04, 0.06, 0.14, 0.82), line)
+	n.content_margin_left = 5
+	b.add_theme_stylebox_override("normal", n)
+	var h: StyleBoxFlat = box(Color(0.1, 0.12, 0.24, 0.9), FOCUS)
+	h.content_margin_left = 5
+	b.add_theme_stylebox_override("hover", h)
+	var d: StyleBoxFlat = box(Color(0.04, 0.05, 0.1, 0.6), Color(0.25, 0.22, 0.2))
+	d.content_margin_left = 5
+	b.add_theme_stylebox_override("disabled", d)
+
+
+## 빨간 리본 위에 글 (제목·머리말). width는 꼬리까지 포함한 너비
+static func ribbon(text: String, width: float, font_size: int = 10) -> Control:
+	var root: Control = Control.new()
+	root.custom_minimum_size = Vector2(width, 24)
+	root.size = root.custom_minimum_size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var path: String = FRAME_DIR + "ribbon.png"
+	if ResourceLoader.exists(path):
+		var n: NinePatchRect = NinePatchRect.new()
+		n.texture = load(path)
+		n.patch_margin_left = 40   # 꼬리
+		n.patch_margin_right = 40
+		n.patch_margin_top = 6
+		n.patch_margin_bottom = 10
+		n.size = Vector2(width, 24)
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(n)
+	var l: Label = label(text, font_size, Color(1, 0.95, 0.8))
+	l.label_settings.outline_color = Color(0.3, 0.04, 0.04)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.position = Vector2(30, -1)
+	l.size = Vector2(width - 60, 18)
+	l.clip_text = true
+	root.add_child(l)
+	return root
+
+
+## 금테(gold)·청동테 칸 안의 얼굴 (assets/ui/portraits — 전투 화면 아래 띠와 같은 그림)
+static func portrait_slot(char_id: String, size: int = 24, gold: bool = false) -> Control:
+	var root: Control = Control.new()
+	root.custom_minimum_size = Vector2(size, size)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_path: String = FRAME_DIR + ("slot_gold.png" if gold else "slot_bronze.png")
+	# 칸 그림(바탕이 남색으로 칠해져 있음)을 먼저, 얼굴을 그 위에
+	if ResourceLoader.exists(frame_path):
+		var f: TextureRect = TextureRect.new()
+		f.texture = load(frame_path)
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.stretch_mode = TextureRect.STRETCH_SCALE
+		f.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		f.size = Vector2(size, size)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(f)
+	else:
+		var back: ColorRect = ColorRect.new()
+		back.color = Color(0.05, 0.07, 0.15)
+		back.size = Vector2(size, size)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(back)
+	var pad: float = maxf(3.0, roundf(float(size) * 0.12))
+	var face: TextureRect = TextureRect.new()
+	var fp: String = "res://assets/ui/portraits/%s.png" % char_id
+	face.texture = load(fp) if ResourceLoader.exists(fp) else null
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # 크게 그려 줄인 그림이라 부드럽게 (전투 화면과 같게)
+	face.position = Vector2(pad, pad)
+	face.size = Vector2(size - pad * 2.0, size - pad * 2.0)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(face)
+	return root
+
+
+## 작은 그림 아이콘 (assets/ui/frames/icon_*.png 등)
+static func icon(path: String, size: float = 12.0) -> TextureRect:
+	var t: TextureRect = TextureRect.new()
+	t.texture = load(path) if ResourceLoader.exists(path) else null
+	t.custom_minimum_size = Vector2(size, size)
+	t.size = Vector2(size, size)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 
 

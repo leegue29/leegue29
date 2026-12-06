@@ -341,7 +341,8 @@ func _approach(delta: float, speed: Vector2) -> void:
 			stage.spawn_hazard(self, target.position, s)
 		elif kind == "caster" and _cfg.has("teleport_every"):
 			_special_cd = float(_cfg["teleport_every"])
-			var side: float = -1.0 if randf() < 0.5 else 1.0
+			var es: int = int(DataDB.get_tuning().get("battle_line", {}).get("enemy_side", 0))
+			var side: float = float(es) if es != 0 else (-1.0 if randf() < 0.5 else 1.0)   # 2026-12-06: 아군 앞(오른쪽)으로만
 			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 16.0, "color": Color(1, 0.5, 0.2), "life": 0.25})
 			position = Vector2(target.position.x + side * float(_cfg.get("keep_distance", 100)), target.position.y + randf_range(-20, 20))
 		elif _cfg.has("buff"):
@@ -360,12 +361,20 @@ func _approach(delta: float, speed: Vector2) -> void:
 			stage.spawn_fx({"kind": "burst", "pos": position, "radius": 12.0, "color": Color(0.5, 0.5, 0.7), "life": 0.2})
 	var keep: float = float(_cfg.get("keep_distance", 0.0))
 	var range_x: float = keep if keep > 0.0 else float(_cfg["attack_range"])
-	if absf(target.position.x - position.x) > range_x * 3.0:
+	# 2026-12-06 전투 줄: 몬스터는 늘 아군 오른쪽(enemy_side)에서 (암살자 등 뒤 기습 중이면 그쪽 그대로)
+	var enemy_side: int = int(DataDB.get_tuning().get("battle_line", {}).get("enemy_side", 0))
+	var backstab: bool = _cfg.has("stealth") and bool(_cfg["stealth"].get("backstab", false)) and _side != enemy_side 			and absf(target.position.x - position.x) <= range_x * 3.0
+	if enemy_side != 0 and not backstab:
+		_side = enemy_side
+	elif absf(target.position.x - position.x) > range_x * 3.0:
 		_side = 1 if position.x > target.position.x else -1
 	var goal: Vector2 = Vector2(target.position.x + range_x * _side, target.position.y)
-	# 서 있을 자리가 화면 밖이면 반대편으로 (화면 끝에 붙은 상대를 원거리 몬이 화면 밖에서 쏘지 않게)
+	# 서 있을 자리가 화면 밖이면 반대편으로 (화면 끝에 붙은 상대를 원거리 몬이 화면 밖에서 쏘지 않게).
+	# 전투 줄이 정해져 있으면 반대편으로 돌지 않고 화면 안으로만 당김
 	var sx: Vector2 = stage.screen_x_range()
-	if goal.x < sx.x or goal.x > sx.y:
+	if enemy_side != 0 and not backstab:
+		goal.x = clampf(goal.x, sx.x, sx.y)
+	elif goal.x < sx.x or goal.x > sx.y:
 		var other: float = target.position.x - range_x * _side
 		if other >= sx.x and other <= sx.y:
 			_side = -_side

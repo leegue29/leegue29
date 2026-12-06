@@ -71,6 +71,8 @@
   "depth_tolerance": 12,
   "_enemy_spawn_sides": "적이 나오는 쪽 (1 = 화면 오른쪽, -1 = 왼쪽). 여러 개면 차례로 돌아가며. 파티는 왼쪽에서 오른쪽으로, 적은 오른쪽에서 와서 가운데서 싸움 (2026-11-27)",
   "enemy_spawn_sides": [1],
+  "battle_line": {"_설명": "전투 줄 (2026-12-06 사용자 요청): 몬스터는 오른쪽에서만 나와 왼쪽으로, 출진 인원은 왼쪽에서 오른쪽으로 가며 싸우는 것이 기본. party_side -1 = AI 동료·자동 리더는 늘 적의 왼쪽에 섬 (예전엔 서 있던 쪽). enemy_side 1 = 몬스터는 늘 아군의 오른쪽에 섬 (화면 끝에서도 반대편으로 돌아가지 않음), 마법사형 순간이동·보스 소환도 오른쪽에. 암살자 등 뒤 기습(stealth.backstab)만 예외. ranged_min_distance = 원거리 직업(ranged_classes)이 1열이어도 적과 두는 최소 거리, ranged_behind_melee = 원거리 직업은 가장 앞 근접 아군보다 이만큼(px) 뒤에",
+    "party_side": -1, "enemy_side": 1, "ranged_min_distance": 70, "ranged_behind_melee": 28},
   "floor_band": [
     258,
     344
@@ -1623,6 +1625,9 @@
       }
     }
   },
+  "menu": {"_설명": "메뉴 화면 배경 (2026-12-06, scripts/ui/menu_backdrop.gd). scroll = 하늘·먼 산·가까운 산·땅이 흐르는 빠르기(px/초), walker_* = 걸어가는 캐릭터 간격·가운데(화면 너비 비율)·발 높이(아래에서), title_party = 타이틀에서 걷는 캐릭터, dim = 어둡게(0~1)",
+    "scroll": [3, 8, 16, 30], "max_walkers": 6, "walker_gap": 50, "walker_center": 0.5, "walker_foot_from_bottom": 12,
+    "title_party": ["fighter", "paladin", "elf", "dwarf", "thief", "mage"], "title_dim": 0.18, "lobby_dim": 0.62, "lobby_walker_center": 0.5},
   "feel": {
     "ult_cutin_time": 1.0,
     "ult_cutin_slow": 0.18,

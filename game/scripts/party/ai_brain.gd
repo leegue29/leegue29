@@ -75,13 +75,22 @@ func think(delta: float) -> Dictionary:
 
 	var dx: float = target.position.x - me.position.x
 	var dy: float = target.position.y - me.position.y
-	var side: float = -signf(dx) if dx != 0.0 else -1.0
+	var line: Dictionary = DataDB.get_tuning().get("battle_line", {})
+	# 2026-12-06: 아군은 늘 적의 왼쪽(party_side)에서 싸움 — 적 오른쪽에 있으면 왼쪽으로 돌아옴
+	var side: float = float(line.get("party_side", 0)) if int(line.get("party_side", 0)) != 0 else (-signf(dx) if dx != 0.0 else -1.0)
 	var want_dist: float = float(_row["distance"]) + float(_st.get("distance_add", 0))   # 줄이 정한 거리
+	if _ranged:   # 원거리 직업은 1열이어도 근접 캐릭터 뒤에서
+		want_dist = maxf(want_dist, float(line.get("ranged_min_distance", 0)))
 	# HP가 낮으면 물러남 (방어·지원형): 적 반대쪽으로 거리를 벌리고 스킬만
 	var low: bool = float(me.hp) < float(me.max_hp) * float(_st.get("retreat_hp", 0.0))
 	if low:
 		want_dist = maxf(want_dist, float(_cfg["ranged_distance"]))
 	var goal: Vector2 = Vector2(target.position.x + want_dist * side, target.position.y + _lane_offset())
+	if _ranged and line.has("ranged_behind_melee"):
+		var front: float = _melee_front(stage, side)
+		if not is_nan(front):
+			var behind: float = front + float(line["ranged_behind_melee"]) * side
+			goal.x = minf(goal.x, behind) if side < 0.0 else maxf(goal.x, behind)
 	var diff: Vector2 = goal - me.position
 
 	# 적이 공격 예고 중이면 가드·회피 (가까울 때만)
@@ -139,6 +148,18 @@ func think(delta: float) -> Dictionary:
 
 
 ## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
+## 가장 앞(적 쪽)에 선 근접 아군의 x (없으면 NAN). side -1이면 적은 오른쪽이라 가장 큰 x
+func _melee_front(stage: FloorStage, side: float) -> float:
+	var ranged: Array = DataDB.get_tuning()["ranged_classes"]
+	var front: float = NAN
+	for p: Player in stage.allies():
+		if p == me or p.class_id in ranged:
+			continue
+		if is_nan(front) or (p.position.x > front if side < 0.0 else p.position.x < front):
+			front = p.position.x
+	return front
+
+
 func _escape_hazard(out: Dictionary, stage: FloorStage) -> bool:
 	if not bool(_cfg.get("hazard_escape", false)):
 		return false

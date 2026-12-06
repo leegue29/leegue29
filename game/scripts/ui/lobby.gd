@@ -30,6 +30,7 @@ var _content: Control
 var _gold_label: Label
 var _msg: Label
 var _tab_buttons: Dictionary = {}
+var _backdrop: MenuBackdrop   # 뒤 배경: 고른 층의 챕터 그림이 천천히 흐름 (2026-12-06)
 
 
 func _ready() -> void:
@@ -46,18 +47,45 @@ func _ready() -> void:
 		ResourceLoader.load_threaded_request(FLOOR_SCENE)
 	Player.warm_frames(GameState.profile["roster"].map(func(uid: Variant) -> String:
 		return String(Collection.char_by_uid(int(uid)).get("id", ""))))
-	var bg: ColorRect = ColorRect.new()
-	bg.color = UiKit.BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	# 위: 제목·금화·난이도
-	var top: HBoxContainer = UiKit.hbox(12)
-	top.position = Vector2(10, 6)
+	_backdrop = MenuBackdrop.new()
+	add_child(_backdrop)
+	_backdrop.setup(String(FloorPlan.build(clampi(GameState.current_floor, 1, _max_floor()))["background"]), [],
+			float(DataDB.get_tuning().get("menu", {}).get("lobby_dim", 0.6)))
+	# 위: 나무 띠 (전투 화면 위 띠와 같은 그림) 위에 제목·난이도·최고 층·금화
+	var band: NinePatchRect = NinePatchRect.new()
+	if ResourceLoader.exists(UiKit.FRAME_DIR + "bar.png"):
+		band.texture = load(UiKit.FRAME_DIR + "bar.png")
+	band.patch_margin_left = UiKit.FRAME_MARGIN
+	band.patch_margin_right = UiKit.FRAME_MARGIN
+	band.patch_margin_top = UiKit.FRAME_MARGIN
+	band.patch_margin_bottom = UiKit.FRAME_MARGIN
+	band.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	band.position = Vector2(2, 2)
+	band.size = Vector2(636, 20)
+	add_child(band)
+	var top: HBoxContainer = UiKit.hbox(8)
+	top.position = Vector2(12, 3)
+	top.size = Vector2(616, 18)
 	add_child(top)
-	top.add_child(UiKit.label(tr("LOBBY_TITLE"), 12, UiKit.FOCUS))
-	top.add_child(UiKit.label(tr("DIFF_%d" % int(GameState.difficulty)), 8, UiKit.DIM))
-	top.add_child(UiKit.label(tr("LOBBY_HIGHEST") % int(GameState.profile.get("highest", 0)), 8, UiKit.DIM))
+	var tl: Label = UiKit.label(tr("LOBBY_TITLE"), 10, UiKit.FOCUS)
+	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(tl)
+	var diff_col: Color = [Color(0.55, 0.95, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.45, 0.4)][clampi(int(GameState.difficulty), 0, 2)]
+	var dl: Label = UiKit.label(tr("DIFF_%d" % int(GameState.difficulty)), 8, diff_col)
+	dl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(dl)
+	var tower: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_floor.png", 14.0)
+	tower.modulate = Color(1.7, 1.7, 1.8)   # 어두운 돌탑이 남색 띠에 묻혀서 밝게 (전투 화면과 같게)
+	top.add_child(tower)
+	var hl: Label = UiKit.label(tr("LOBBY_HIGHEST") % int(GameState.profile.get("highest", 0)), 8, UiKit.TEXT)
+	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(hl)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	top.add_child(UiKit.icon("res://assets/ui/gold.png", 14.0))
 	_gold_label = UiKit.label("", 10, Color(1, 0.85, 0.3))
+	_gold_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_gold_label)
 	# 탭
 	var tabs: HBoxContainer = UiKit.hbox(4)
@@ -73,6 +101,7 @@ func _ready() -> void:
 	add_child(_content)
 	_msg = UiKit.label("", 8, Color(0.6, 1, 0.7))
 	_msg.position = Vector2(10, 342)
+	_msg.label_settings.outline_size = 3
 	add_child(_msg)
 	_floor = clampi(GameState.current_floor, 1, _max_floor())
 	# 자동 반복이 끝나고 돌아왔으면 결과 요약 (기획서 3-5)
@@ -133,9 +162,14 @@ func _set_tab(t: String) -> void:
 
 
 func _refresh() -> void:
-	_gold_label.text = tr("UI_GOLD_AMOUNT") % int(GameState.profile["gold"])
+	_gold_label.text = UiKit.num(int(GameState.profile["gold"]))
 	for t: String in _tab_buttons:
-		(_tab_buttons[t] as Button).add_theme_color_override("font_color", UiKit.FOCUS if t == _tab else UiKit.TEXT)
+		var tb: Button = _tab_buttons[t]
+		tb.add_theme_color_override("font_color", UiKit.FOCUS if t == _tab else UiKit.TEXT)
+		if t == _tab:   # 지금 탭은 금빛 테두리
+			tb.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
+		else:
+			tb.remove_theme_stylebox_override("normal")
 	# 안 쓴 경험치팩이 있으면 합성 탭에 개수 표시 (보고서 4장 8번)
 	var packs: int = 0
 	for k: Variant in GameState.profile.get("packs", {}):
@@ -189,26 +223,29 @@ func _build_sortie() -> void:
 	_content.add_child(h)
 	# 층 목록
 	var fl: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(190, 280))
+	var sc: ScrollContainer = UiKit.scroll(Vector2(160, 280))
 	sc.add_child(fl)
 	h.add_child(sc)
 	var first_btn: Button = null
 	for f: int in range(1, _max_floor() + 1):
 		var mark: String = " ✓" if GameState.is_cleared(f) else ""
 		var b: Button = UiKit.button("%s%s%s" % ["▶ " if f == _floor else "", tr("UI_FLOOR_TITLE") % [f, tr("SCENE_F%d" % f)], mark],
-				_select_floor.bind(f), Vector2(180, 16))
+				_select_floor.bind(f), Vector2(150, 16))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(b, f == _floor)
 		fl.add_child(b)
 		if f == _floor:
 			first_btn = b
 	# 출진 명단 또는 캐릭터 고르기
 	var mid: VBoxContainer = UiKit.vbox(3)
-	mid.custom_minimum_size = Vector2(210, 0)
+	mid.custom_minimum_size = Vector2(240, 0)
 	h.add_child(mid)
 	var views: HBoxContainer = UiKit.hbox(3)
 	mid.add_child(views)
 	for v: String in ["roster", "info"]:
-		var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(100, 16))
+		var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(118, 16))
+		if v == _mid_view:
+			vb.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
 		vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
 		views.add_child(vb)
 	if _mid_view == "info":
@@ -231,6 +268,7 @@ func _build_sortie() -> void:
 	right.custom_minimum_size = Vector2(190, 0)
 	h.add_child(right)
 	var plan: Dictionary = FloorPlan.build(_floor)
+	_backdrop.set_chapter(String(plan["background"]))
 	right.add_child(UiKit.label(tr("UI_FLOOR_TITLE") % [_floor, tr("SCENE_F%d" % _floor)], 9, UiKit.FOCUS))
 	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
 	if plan["boss_id"] != "":
@@ -260,11 +298,16 @@ func _build_sortie() -> void:
 	if _confirm_recommend:
 		rb.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	right.add_child(rb)
-	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 26))
+	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 28))
 	go.disabled = GameState.profile["roster"].is_empty()
+	# 출진 버튼은 붉은 금테로 눈에 띄게
+	go.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.7, 0.75, 0.55)))
+	go.add_theme_stylebox_override("hover", UiKit.frame_box(Color(2.0, 1.1, 0.7)))
+	go.add_theme_font_size_override("font_size", GameFonts.px(12))
+	go.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
 	right.add_child(go)
 	# 긴 번역(영어 등)이 옆 칸을 밀어내지 않게 글줄을 칸 너비에서 줄바꿈
-	UiKit.wrap_labels(mid, 205.0)
+	UiKit.wrap_labels(mid, 235.0)
 	UiKit.wrap_labels(right, 185.0)
 	if first_btn != null and _picker == "":
 		first_btn.grab_focus.call_deferred()
@@ -501,7 +544,7 @@ func _go_sortie() -> void:
 # ---------------------------------------------------------------- 출진 배치 칸 (3×3, 2026-11-27)
 # 대기 캐릭터(또는 칸의 캐릭터)를 눌러 고른 뒤 원하는 칸을 누르면 그 자리에 들어감. 세로줄 = 1·2·3열.
 
-const CELL_SIZE: Vector2 = Vector2(68, 32)   # 이름·등급 두 줄이 들어가는 높이 (빈 칸도 같은 높이)
+const CELL_SIZE: Vector2 = Vector2(78, 32)   # 이름·등급 두 줄이 들어가는 높이 (빈 칸도 같은 높이)
 
 
 func _build_formation(box: VBoxContainer) -> void:
@@ -520,17 +563,17 @@ func _build_formation(box: VBoxContainer) -> void:
 		col.add_child(head)
 		for k: int in Collection.GRID_CELLS:
 			var uid: int = int(grid[r][k])
-			var text: String = tr("SORTIE_EMPTY")
-			if uid != 0:
-				var c: Dictionary = Collection.char_by_uid(uid)
-				text = "%s%s
-%s Lv%d" % ["★" if not roster.is_empty() and int(roster[0]) == uid else "", Collection.char_name(c["id"]),
-						Grades.label_of(c, false), int(c["level"])]
-			var b: Button = UiKit.button(text, _press_cell.bind(r + 1, k), CELL_SIZE)
-			if uid != 0 and uid == _sel_uid:
-				b.add_theme_color_override("font_color", UiKit.FOCUS)
-			elif uid == 0:
+			var b: Button
+			if uid == 0:
+				b = UiKit.button(tr("SORTIE_EMPTY"), _press_cell.bind(r + 1, k), CELL_SIZE)
 				b.add_theme_color_override("font_color", UiKit.DIM)
+				b.add_theme_stylebox_override("normal", UiKit.frame_box(Color(0.7, 0.7, 0.75, 0.75)))
+			else:
+				var c: Dictionary = Collection.char_by_uid(uid)
+				var leader: bool = not roster.is_empty() and int(roster[0]) == uid
+				b = _cell_button(c, leader, _press_cell.bind(r + 1, k))
+				if uid == _sel_uid:
+					b.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
 			col.add_child(b)
 			if first == null:
 				first = b
@@ -551,18 +594,46 @@ func _build_formation(box: VBoxContainer) -> void:
 			act.add_child(sb)
 	# 대기 캐릭터 (명단에 없는 캐릭터)
 	var bench: VBoxContainer = UiKit.vbox(1)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(210, 52))
+	var sc: ScrollContainer = UiKit.scroll(Vector2(240, 52))
 	sc.add_child(bench)
 	box.add_child(sc)
 	for c: Dictionary in _sorted_chars():
 		if roster.has(int(c["uid"])):
 			continue
 		var bb: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])],
-				_pick_bench.bind(int(c["uid"])), Vector2(200, 14))
+				_pick_bench.bind(int(c["uid"])), Vector2(230, 14))
 		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(bb, int(c["uid"]) == _sel_uid)
 		if int(c["uid"]) == _sel_uid:
 			bb.add_theme_color_override("font_color", UiKit.FOCUS)
 		bench.add_child(bb)
+
+
+## 출진 칸 (2026-12-06): 금테·청동테 얼굴 + 이름 + 등급(색)·레벨, 리더는 왕관
+func _cell_button(c: Dictionary, leader: bool, on_press: Callable) -> Button:
+	var b: Button = UiKit.button("", on_press, CELL_SIZE)
+	b.tooltip_text = Collection.char_name(c["id"])
+	var face: Control = UiKit.portrait_slot(String(c["id"]), 26, leader)
+	face.position = Vector2(3, 3)
+	b.add_child(face)
+	var n: Label = UiKit.label(Collection.char_name(c["id"]), 7, UiKit.TEXT)
+	n.position = Vector2(30, 3)
+	n.size = Vector2(CELL_SIZE.x - 33, 12)
+	n.clip_text = true
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(n)
+	var g: Label = UiKit.label("%s Lv%d" % [Grades.label_of(c, false), int(c["level"])], 7, Grades.color(String(c["grade"])))
+	g.position = Vector2(30, 15)
+	g.size = Vector2(CELL_SIZE.x - 33, 12)
+	g.clip_text = true
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(g)
+	if leader:
+		var crown: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_crown.png", 11.0)
+		crown.position = Vector2(-2, -4)
+		b.add_child(crown)
+	return b
 
 
 func _pick_bench(uid: int) -> void:
