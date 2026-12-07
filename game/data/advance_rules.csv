@@ -1,8 +1,8 @@
 item,value,note
-required_grade_0,B,직업 캐릭터만 (하위 캐릭터는 전직 없음). 봇 측정 2026-12-07: B등급 Lv15가 되는 층 약 25층
+required_grade_0,B,직업 캐릭터만 (하위 캐릭터는 전직 없음). 봇 측정 2026-12-07: B등급 Lv15가 되는 층 약 22~30층 → 사용자 결정 Lv16 (25층보다 이른 판을 줄임)
 required_grade_1,B,봇 측정: B등급 Lv17이 되는 층 약 28~32층
 required_grade_2,A,"봇 측정: A등급 Lv22가 되는 층 약 30~35층 (어려움은 1층부터 B, 11층쯤 A)"
-required_level_0,15,그 캐릭터의 레벨. 재전직은 레벨 조건 없음(1레벨로 돌아가므로)
+required_level_0,16,그 캐릭터의 레벨. 재전직은 레벨 조건 없음(1레벨로 돌아가므로)
 required_level_1,17,
 required_level_2,22,
 advance_gold,1000,"A→S 합성비 3,000의 1/3. 측정 후 조정"

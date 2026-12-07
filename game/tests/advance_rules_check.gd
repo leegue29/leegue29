@@ -19,7 +19,7 @@ func _ready() -> void:
 	_ok(Advance.branches(fighter).size() == 2, "파이터 갈래 2개")
 	_ok(Advance.can_advance(fighter, "blademaster") == "ADVANCE_NEED_GRADE", "C등급은 전직 못 함")
 	# 난이도별 조건 (2026-12-07 '25~35층 이후'): 쉬움 B·Lv15, 보통 B·Lv17, 어려움 A·Lv22
-	_ok(Advance.required_grade(0) == "B" and Advance.required_level(0) == 15 and Advance.required_grade(1) == "B" 			and Advance.required_level(1) == 17 and Advance.required_grade(2) == "A" and Advance.required_level(2) == 22,
+	_ok(Advance.required_grade(0) == "B" and Advance.required_level(0) == 16 and Advance.required_grade(1) == "B" 			and Advance.required_level(1) == 17 and Advance.required_grade(2) == "A" and Advance.required_level(2) == 22,
 			"난이도별 전직 조건 B15·B17·A22")
 	fighter["grade"] = "B"
 	fighter["level"] = 16
@@ -30,8 +30,10 @@ func _ready() -> void:
 	_ok(Advance.can_advance(fighter, "blademaster") == "ADVANCE_NEED_GRADE", "어려움은 B등급으로 못 함 (A부터)")
 	GameState.difficulty = GameState.Difficulty.EASY
 	fighter["level"] = 15
+	_ok(Advance.can_advance(fighter, "blademaster") == "ADVANCE_NEED_LEVEL", "쉬움 B등급 Lv15는 레벨 모자람")
+	fighter["level"] = 16
 	p["gold"] = 5000
-	_ok(Advance.can_advance(fighter, "blademaster") == "", "쉬움은 B등급 Lv15부터 됨")
+	_ok(Advance.can_advance(fighter, "blademaster") == "", "쉬움은 B등급 Lv16부터 됨")
 	GameState.difficulty = GameState.Difficulty.NORMAL
 	fighter["grade"] = "S"
 	fighter["level"] = 17
