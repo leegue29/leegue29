@@ -1,0 +1,13 @@
+class,branch,id,role,band,range,main_stats,bonus_1,bonus_1_value,bonus_2,bonus_2_value,weapon_look,id_ko
+fighter,A,blademaster,근접 딜·검기,melee,,str|dex,crit,0.1,,,오러 그레이트소드,블레이드마스터
+fighter,B,warlord,탱커·파티 지휘 버프,melee,40,str|con,poise,0.3,def,0.1,할버드 창 + 대형 방패,워로드
+paladin,A,crusader,신성 보스 딜·표식,melee,,str|wis,holy_damage,0.1,,,성광 전쟁 망치,크루세이더
+paladin,B,saint_guardian,힐·보호막 탱커,melee,,wis|con,heal,0.2,mp,0.15,성유물 메이스 + 탑 실드,세인트 가디언
+elf,A,ranger,활 원거리 저격,ranged,190,dex|int,range,0.25,crit,0.08,엘븐 롱보우,레인저
+elf,B,wind_dancer,쌍곡도 속성 검무·회피,mid,85,dex|int,evade,0.12,move,0.1,쌍 엘븐 곡도,윈드 댄서
+dwarf,A,rune_breaker,부위 파괴·방어 깨기 탱커,melee,,str|con,part_break_mult,2,,,룬 양날 거대 도끼,룬 브레이커
+dwarf,B,bombardier,핸드 캐논 화약 포격,ranged,150,str|dex,blast_radius,0.25,,,어깨 핸드 캐논,봄바디어
+mage,A,archmage,원소 폭딜,ranged,150,int|wis,element_damage,0.12,,,원소 수정 대지팡이,아크메이지
+mage,B,time_weaver,정지·둔화·아군 가속,ranged,150,int|wis,cooldown,-0.1,mp_regen,0.3,모래시계 지팡이,타임 위버
+thief,A,assassin,보스 단일 딜·은신,melee,,dex|str,back_attack,0.2,,,흑요석 쌍단검,어쌔신
+thief,B,shadow_caster,암흑 마법 딜 + 침식·쇠약,mid,85,dex|int,dark_damage,0.12,debuff_time,0.2,흑마력 단검 + 어둠 구체,섀도우 캐스터

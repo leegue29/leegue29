@@ -667,6 +667,641 @@
   ],
   "colors": 25
  },
+ "characters/archmage/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/archmage/archmage_frames.tres"
+ },
+ "characters/archmage/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/archmage/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/assassin/assassin_frames.tres"
+ },
+ "characters/assassin/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/assassin/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/assassin/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/assassin/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/assassin/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/blademaster/blademaster_frames.tres"
+ },
+ "characters/blademaster/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/blademaster/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/blademaster/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/bombardier/bombardier_frames.tres"
+ },
+ "characters/bombardier/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/bombardier/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24,
+  "sprite_frames": "res://assets/characters/crusader/crusader_frames.tres"
+ },
+ "characters/crusader/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/crusader/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
  "characters/dwarf/base": {
   "cell": 96,
   "frames": 1,
@@ -1467,6 +2102,514 @@
   ],
   "colors": 25
  },
+ "characters/ranger/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/ranger/ranger_frames.tres"
+ },
+ "characters/ranger/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/ranger/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/rune_breaker/rune_breaker_frames.tres"
+ },
+ "characters/rune_breaker/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/rune_breaker/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24,
+  "sprite_frames": "res://assets/characters/saint_guardian/saint_guardian_frames.tres"
+ },
+ "characters/saint_guardian/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/saint_guardian/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/shadow_caster/shadow_caster_frames.tres"
+ },
+ "characters/shadow_caster/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/shadow_caster/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 23
+ },
+ "characters/shadow_caster/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/shadow_caster/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/shadow_caster/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
  "characters/squire/base": {
   "cell": 96,
   "frames": 1,
@@ -1641,6 +2784,387 @@
   "colors": 25
  },
  "characters/thief/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/time_weaver/time_weaver_frames.tres"
+ },
+ "characters/time_weaver/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/time_weaver/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/warlord/warlord_frames.tres"
+ },
+ "characters/warlord/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/warlord/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 24
+ },
+ "characters/warlord/walk": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/base": {
+  "cell": 96,
+  "frames": 1,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25,
+  "sprite_frames": "res://assets/characters/wind_dancer/wind_dancer_frames.tres"
+ },
+ "characters/wind_dancer/cast": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/combo12": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/combo34": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/dash": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/dashatk_grab": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/end": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/guard_dodge": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/heavy": {
+  "cell": 96,
+  "frames": 6,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/hurt": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/idle": {
+  "cell": 96,
+  "frames": 4,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/jump": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/special": {
+  "cell": 96,
+  "frames": 8,
+  "foot": [
+   48,
+   88
+  ],
+  "colors": 25
+ },
+ "characters/wind_dancer/walk": {
   "cell": 96,
   "frames": 8,
   "foot": [

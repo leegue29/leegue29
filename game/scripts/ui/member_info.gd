@@ -93,7 +93,7 @@ func _build() -> void:
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(edge)
 		var face: TextureRect = TextureRect.new()
-		var path: String = Hud.PORTRAIT_DIR + party[i].char_id + ".png"
+		var path: String = Hud.PORTRAIT_DIR + party[i].art_id + ".png"
 		face.texture = load(path) if ResourceLoader.exists(path) else null
 		face.position = Vector2(1, 1)
 		face.size = Vector2(26, 26)
@@ -111,7 +111,7 @@ func _build() -> void:
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	else:
-		art.texture = UiKit.char_icon(p.char_id, 96).texture
+		art.texture = UiKit.char_icon(p.art_id, 96).texture
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.position = Vector2(12, 40)

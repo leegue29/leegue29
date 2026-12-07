@@ -79,6 +79,39 @@ func get_monster(monster_id: String) -> Dictionary:
 	return {}
 
 
+# ---------------------------------------------------------------- 전직 (전직기획 v1)
+
+## 기본 직업의 전직 갈래 2개 (class_advance 표, A·B 순서)
+func get_advances_for_class(class_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in get_table("class_advance"):
+		if row.get("class", "") == class_id:
+			out.append(row)
+	return out
+
+
+## 전직 id(blademaster 등)의 갈래 행. 없으면 빈 Dictionary
+func get_advance(advance_id: String) -> Dictionary:
+	return get_row("class_advance", "id", advance_id)
+
+
+## 전직 id의 상위 스킬·필살기·패시브·기본 공격 행들 (advance_skills 표)
+func get_advance_skills(advance_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row: Dictionary in get_table("advance_skills"):
+		if row.get("advance", "") == advance_id:
+			out.append(row)
+	return out
+
+
+## 전직 규칙 값 (advance_rules 표, 문자열). 없으면 default
+func get_advance_rule(item: String, default: String = "") -> String:
+	for row: Dictionary in get_table("advance_rules"):
+		if row.get("item", "") == item:
+			return str(row.get("value", default))
+	return default
+
+
 # ---------------------------------------------------------------- 프로토타입 조절값
 
 const TUNING_PATH: String = "res://config/prototype_tuning.json"

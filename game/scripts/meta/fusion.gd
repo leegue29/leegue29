@@ -80,6 +80,9 @@ static func apply(target: Dictionary, material: Dictionary, is_char: bool) -> Di
 		return {"ok": false, "grade_up": false, "star_up": false, "reason": "FUSION_NO_GOLD"}
 	p["gold"] = int(p["gold"]) - int(pv["cost"])
 	if is_char:
+		var adv: String = Advance.after_fusion(target, material)   # 전직은 합성해도 남음 (재료 갈래가 넘어올 수 있음)
+		if adv != "":
+			target["advance"] = adv
 		Collection.remove_char(int(material["uid"]))
 	else:
 		Collection.remove_item(int(material["uid"]))
@@ -106,8 +109,8 @@ static func is_precious(target: Dictionary, mat: Dictionary, is_char: bool) -> b
 	if not is_char:
 		if int(mat.get("owner", 0)) != 0 or String(mat.get("set", "")) != "" or int(mat.get("enh", 0)) > 0:
 			return true
-	elif GameState.profile["roster"].has(int(mat["uid"])):
-		return true
+	elif GameState.profile["roster"].has(int(mat["uid"])) or Advance.is_advanced(mat):
+		return true   # 출진 중 · 전직한 캐릭터 (금화를 낸 갈래)
 	return Grades.rank(mat) > Grades.rank(target)
 
 

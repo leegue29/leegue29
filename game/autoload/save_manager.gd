@@ -11,7 +11,7 @@ extends Node
 ##   서명 키가 모든 컴퓨터에서 같아서 다른 컴퓨터의 저장도 그대로 읽힘. 창 크기·수직 동기화처럼 그 컴퓨터에만 맞는 설정은
 ##   device.json(saves/ 밖, 클라우드에 안 올림)에 따로 둠 — 스팀 덱과 PC가 창 설정을 서로 덮어쓰지 않게
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2   # 2: 전직(char.advance)·재료(profile.materials), 2026-12-07
 const SLOT_COUNT: int = 3
 const BACKUP_COUNT: int = 2
 const SAVE_DIR: String = "user://saves/"
@@ -113,7 +113,10 @@ func _ints(v: Variant) -> Variant:
 
 func migrate(data: Dictionary) -> Dictionary:
 	var v: int = int(data.get("version", 1))
-	# 예: if v < 2: data["new_field"] = ...; v = 2
+	if v < 2:   # 전직이 생기기 전 저장: 재료 칸만 만듦 (캐릭터 advance는 없으면 "")
+		if not data.has("materials") and data.has("chars"):
+			data["materials"] = {"oblivion_water": 0}
+		v = 2
 	data["version"] = maxi(v, SAVE_VERSION)
 	return data
 

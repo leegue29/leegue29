@@ -12,6 +12,7 @@ var _active: Dictionary = {}        # status -> {time: 남은 시간, stacks: in
 var _tick: float = 0.0
 var _paralysis_timer: float = 0.0
 var _freeze_bonus_ready: bool = false
+var boss: bool = false   # 보스: 쇠약은 이동을 안 줄이고 주는 피해만 덜 줄임 (전직기획 4-6)
 var freeze_guard: bool = false   # 아군만: 얼어 있는 동안·풀린 뒤 잠깐은 빙결이 안 쌓임 (tuning status.freeze_guard_after)
 var _freeze_guard_left: float = 0.0
 var _cfg: Dictionary = {}
@@ -31,11 +32,12 @@ func _effect_number(status: String, index: int, default: float) -> float:
 	return DataDB.parse_number_at(_info.get(status, {}).get("effect", ""), index, default)
 
 
-func apply(status: String, stacks: int = 1) -> void:
+## dur_mult = 지속 시간 배율 (섀도우 캐스터 디버프 시간 +20%)
+func apply(status: String, stacks: int = 1, dur_mult: float = 1.0) -> void:
 	if not _info.has(status):
 		return
 	var entry: Dictionary = _active.get(status, {"time": 0.0, "stacks": 0})
-	entry["time"] = float(_info[status]["duration"])
+	entry["time"] = float(_info[status]["duration"]) * dur_mult
 	match status:
 		"poison":
 			entry["stacks"] = mini(int(entry["stacks"]) + stacks, int(_effect_number("poison", 1, 5)))
@@ -92,7 +94,32 @@ func is_locked() -> bool:
 
 func speed_mult() -> float:
 	var per3: float = float(_cfg.get("freeze_speed_per_3", 0.1))
-	return maxf(0.2, 1.0 - per3 * float(stacks("freeze") / 3))
+	var m: float = 1.0 - per3 * float(stacks("freeze") / 3)
+	if _active.has("wither") and not boss:   # 쇠약: 이동 -30%
+		m -= _effect_number("wither", 1, 30.0) / 100.0
+	return maxf(0.2, m)
+
+
+## 침식: 받는 피해 +15% (보스 포함)
+func taken_mult() -> float:
+	return 1.0 + _effect_number("erosion", 0, 15.0) / 100.0 if _active.has("erosion") else 1.0
+
+
+## 침식: 방어 -15%
+func defense_mult() -> float:
+	return 1.0 - _effect_number("erosion", 1, 15.0) / 100.0 if _active.has("erosion") else 1.0
+
+
+## 쇠약: 주는 피해 -20% (보스는 -12%)
+func dealt_mult() -> float:
+	if not _active.has("wither"):
+		return 1.0
+	return 1.0 - _effect_number("wither", 2 if boss else 0, 12.0 if boss else 20.0) / 100.0
+
+
+## 걸린 디버프가 하나라도 있는지 (어둠의 계약)
+func has_any() -> bool:
+	return not _active.is_empty()
 
 
 func miss_chance() -> float:
@@ -155,4 +182,8 @@ func tint() -> Color:
 		return Color(0.85, 0.95, 1.25)
 	if _active.has("blind"):
 		return Color(0.7, 0.6, 0.9)
+	if _active.has("erosion"):
+		return Color(1.2, 0.75, 1.35)
+	if _active.has("wither"):
+		return Color(0.7, 0.65, 0.75)
 	return Color.WHITE

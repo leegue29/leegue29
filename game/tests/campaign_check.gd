@@ -13,6 +13,7 @@ extends Node
 ##   -- --demo_strip : 체험판처럼 (Demo.forced + 내보내기와 같은 규칙으로 11층 이후 데이터를 뺌, DemoStrip). --to=10과 같이
 ##   -- --tune=키.키=값 : tuning 값 하나를 이번 실행에서만 바꿈 (여러 번 가능, tests/tune_arg.gd)
 ##   -- --save_tag=a : 저장 폴더를 user://test_saves_a/로 (같은 난이도를 동시에 여러 판 돌릴 때)
+##   -- --advance=rand|A|B|off : 명단 캐릭터가 S등급이 되고 금화가 있으면 전직 (전직기획 v1). 기본 rand = 직업마다 무작위 갈래
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
 const TIME_LIMIT: float = 300.0
@@ -39,6 +40,8 @@ var _save_dir: String = "user://test_saves/"
 var _kills: int = 0
 var _pot_start: int = 0
 var _stat: Dictionary = {}     # 이번 로비 정리에서 한 일 (--detail)
+var _advance: String = "rand"  # 전직 갈래 고르기 (rand·A·B·off)
+var _advanced: Array[String] = []   # 전직한 기록 "층:전직 id"
 
 
 func _ready() -> void:
@@ -57,6 +60,8 @@ func _ready() -> void:
 			_detail = true
 		elif arg.begins_with("--tune="):
 			TuneArg.apply(arg.trim_prefix("--tune="))   # 측정용 (tests/tune_arg.gd)
+		elif arg.begins_with("--advance="):
+			_advance = arg.trim_prefix("--advance=")
 		elif arg.begins_with("--save_tag="):
 			_save_dir = "user://test_saves_%s/" % arg.trim_prefix("--save_tag=")
 		elif arg == "--demo_strip":
@@ -203,8 +208,11 @@ func _after_clear(ok: bool) -> void:
 ## 상점 → 합성(명단 캐릭터·장착 장비를 대상으로, 남는 것을 재료로) → 명단(다음 드래곤 도전 조건 칸부터) → 장비 → 경험치팩 → 가방 정리
 func _manage() -> void:
 	var p: Dictionary = GameState.profile
-	_shop()
-	var saving: bool = _buy_guarantee()
+	_do_advance()   # 사람처럼 전직을 상점·합성·강화보다 먼저
+	var adv_saving: bool = _advance_waiting()   # 조건은 됐는데 금화만 모자라면 전직 금화를 모음 (상점·합성 안 함)
+	if not adv_saving:
+		_shop()
+	var saving: bool = _buy_guarantee() or adv_saving
 	_set_roster()
 	_equip_best()
 	for i: int in (0 if saving else 3):   # 합성으로 등급이 오르면 명단·장비가 바뀌니 몇 번 되풀이 (보장 캐릭터를 사려고 모으는 중이면 안 함)
@@ -233,6 +241,33 @@ func _manage() -> void:
 				break
 			_stat["pack"] = int(_stat.get("pack", 0)) + 1
 	_tidy_bag()
+
+
+## 전직: 명단에서 조건(난이도별 등급·레벨)이 된 기본 직업 캐릭터를 금화가 되는 만큼 (합성·보장 캐릭터 금화 모으기보다 먼저)
+func _do_advance() -> void:
+	if _advance == "off":
+		return
+	for uid: Variant in GameState.profile["roster"]:
+		var c: Dictionary = Collection.char_by_uid(int(uid))
+		var rows: Array[Dictionary] = Advance.branches(c)
+		if rows.is_empty() or Advance.is_advanced(c):
+			continue
+		var pick: Dictionary = rows[randi() % rows.size()] if _advance == "rand" else rows[0 if _advance == "A" else 1]
+		if Advance.advance(c, String(pick["id"])) == "":
+			_advanced.append("%d층:%s" % [_floor, pick["id"]])
+			print("[Campaign] 전직: %s → %s (다음 %d층 전, 남은 금화 %d)" % [c["id"], pick["id"], _floor, int(GameState.profile["gold"])])
+
+
+## 등급·레벨 조건은 됐고 금화만 모자란 캐릭터가 명단에 있는지
+func _advance_waiting() -> bool:
+	if _advance == "off":
+		return false
+	for uid: Variant in GameState.profile["roster"]:
+		var c: Dictionary = Collection.char_by_uid(int(uid))
+		var rows: Array[Dictionary] = Advance.branches(c)
+		if not rows.is_empty() and Advance.can_advance(c, String(rows[0]["id"])) == "ADVANCE_NO_GOLD":
+			return true
+	return false
 
 
 ## 상점 등급 조건 보장 (2026-12-01): 다음 드래곤 조건을 못 채웠고, 사면 채워지는 캐릭터가 진열돼 있으면 삼.
@@ -469,6 +504,7 @@ func _finish(why: String) -> void:
 		for sec: Variant in _repeats:
 			parts.append("섹터 %d: %d판" % [int(sec), int(_repeats[sec])])
 		print("[Campaign] 난이도 %d, 전체 %d판, 반복(진 판 포함) %s" % [_difficulty, _runs, ", ".join(parts) if not parts.is_empty() else "없음"])
+		print("[Campaign] 전직 %d명: %s" % [_advanced.size(), ", ".join(_advanced)])
 	print("[Campaign] 결과: %s (%s)" % ["통과" if _fails == 0 else "실패", why])
 	_release()
 	Engine.time_scale = 1.0

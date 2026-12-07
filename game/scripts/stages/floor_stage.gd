@@ -32,6 +32,7 @@ const HINT_KEYS: Dictionary = {
 @export var fallback_set: String = ""              # 테스트용: 이 신화 세트를 무기·방어구·반지 순으로 fallback_set_pieces부위 (plain = 세트 없는 신화 등급)
 @export var fallback_set_pieces: int = 0
 @export var fallback_opts: bool = false            # 테스트용: 파티 장비에 등급만큼 추가 옵션을 뽑아 붙임
+@export var advance_override: Dictionary = {}       # 테스트용: 직업 → 전직 id (fallback 파티에만, 전직기획 v1)
 @export var fallback_enh: int = 0                  # 테스트용: 파티 무기·방어구 강화 단계 (등급 상한까지)
 
 var ground_accel: float = 0.0                  # 0보다 크면 미끄러운 바닥 (24층)
@@ -224,7 +225,8 @@ func _party_builds() -> Array:
 		var lv: int = fallback_level_override if fallback_level_override > 0 else int(party_cfg["fallback_level"])
 		var b: Dictionary = {"id": id, "class": cls, "sub": Collection.is_sub(id), "level": lv, "grade": g,
 				"weapon": {"kind": _tuning["class_weapon"][cls], "grade": g, "enh": mini(fallback_enh, Grades.enhance_cap(g))},
-				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": mini(fallback_enh, Grades.enhance_cap(g))}}
+				"armor": {"kind": _tuning["class_armor"][cls], "grade": g, "enh": mini(fallback_enh, Grades.enhance_cap(g))},
+				"advance": String(advance_override.get(cls, "")) if not Collection.is_sub(id) else ""}
 		if fallback_set != "":
 			var mg: String = String(Mythic.cfg()["craft_grade"])
 			for i: int in mini(fallback_set_pieces, Mythic.SLOTS.size()):
@@ -565,6 +567,16 @@ func _apply_synergy() -> void:
 		p.cooldown_mult *= float(syn["cooldown"].get(p.class_id, 1.0))
 		p.element_taken_mult = float(syn["element_taken"])
 		p.apply_team(syn["team"])
+	# 전직 패시브 파티 효과 (워로드 지휘관: 주는 피해, 타임 위버 흐름 조율: 쿨타임)
+	for src: Player in party:
+		var ap: Dictionary = src.adv_passive
+		if ap.has("party_damage"):
+			var v: float = float(ap["party_damage_leader"]) if src == party[0] and ap.has("party_damage_leader") else float(ap["party_damage"])
+			for p: Player in party:
+				p.party_damage_bonus += v
+		if ap.has("party_cooldown"):
+			for p: Player in party:
+				p.cooldown_mult *= 1.0 - float(ap["party_cooldown"])
 	if not syn["lines"].is_empty():
 		print("[FloorStage] 시너지: %s" % ", ".join(syn["lines"]))
 
@@ -1352,9 +1364,12 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	emult *= atk_member.team_damage_mult(element)   # 직업 조합 시너지·스테이지 유리한 직업 (2026-12-06)
 	emult *= atk_member.option_damage_mult(m, element, String(p.get("skill", "")))   # 장비 추가 옵션 (2-1)
 	emult *= m.mark_mult()   # 팔라딘 심판의 낙인 (2026-12-06)
-	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.stats["crit_rate"])
+	emult *= m.status.taken_mult()   # 섀도우 캐스터 침식 (전직기획 4-6)
+	emult *= atk_member.consume_next_hit()   # 어쌔신 그림자 은신: 다음 타격
+	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.crit_rate_vs(m))
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
-	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense, emult, Combat.CRIT_MULT if crit else 1.0)
+	var crit_mult: float = Combat.CRIT_MULT + float(p.get("crit_bonus", 0.0)) if crit else 1.0   # 암살: 치명 피해 +30%
+	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense * m.status.defense_mult(), emult, crit_mult)
 	var hit: Dictionary = {
 		"damage": dmg, "crit": crit, "element": element, "from_x": attacker.position.x, "attacker": attacker, "skill": p.get("skill", ""),
 		"knockback": float(p.get("knockback", 0.0)), "knockdown": p.get("knockdown", false),
@@ -1364,6 +1379,10 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 		var role: Dictionary = _tuning.get("class_roles", {}).get(atk_member.class_id, {})
 		hit["stagger"] = float(hit["stagger"]) * float(role.get("boss_stagger_mult", 1.0))
 		hit["part_mult"] = float(role.get("part_mult", 1.0))
+		if atk_member.adv("part_break_mult") > 0.0:   # 룬 브레이커: 부위 파괴 ×2.0 (기본 ×1.5 대신)
+			hit["part_mult"] = atk_member.adv("part_break_mult")
+		hit["part_mult"] = float(hit["part_mult"]) * float(p.get("part_mult", 1.0))   # 천벌의 십자·대지 분쇄
+		hit["ignore_shield"] = bool(p.get("shield_break", false))   # 포격: 드래곤 속성 보호막 무시
 	m.receive_hit(hit)
 	dmg = int(hit["damage"])   # 몬스터 특성(물리 감소·가드)으로 바뀐 값
 	if atk_member.controlled or crit:
@@ -1371,8 +1390,21 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	if m is Boss and (m as Boss).shield_active:
 		AudioBus.sfx("shield")
 	var st: Array = p.get("status", [])
+	if m.is_boss and p.has("boss_status"):   # 시간 정지장: 보스는 정지 대신 둔화
+		st = p["boss_status"]
+	var dur_mult: float = atk_member.debuff_time_mult()   # 섀도우 캐스터 디버프 시간 +20%
 	if st.size() >= 2 and not m.is_dead:
-		m.status.apply(st[0], int(st[1]))
+		m.status.apply(st[0], int(st[1]), dur_mult)
+	for es: Variant in p.get("extra_status", []):   # 공포의 장막·심연의 문
+		if not m.is_dead and (es as Array).size() >= 2:
+			m.status.apply(es[0], int(es[1]), dur_mult)
+	if String(p.get("skill", "")) == "" and not m.is_dead:   # 기본 공격: 검의 극의 검기, 바람 정령 빙의 번개
+		atk_member.on_basic_hit(m)
+		for bid: String in atk_member.buffs:
+			var eh: Dictionary = atk_member.buffs[bid]["cfg"].get("extra_hit", {})
+			if not eh.is_empty():
+				deal_hit(atk_member, m, {"coef": float(eh["coef"]), "element": String(eh.get("element", "physical")), "skill": bid,
+						"stagger": 0, "hitstop": 0.0, "shake": 0.0})
 	for oh: Dictionary in atk_member.set_on_hit:   # 신화 3세트 (기획서 6-2): 확률, 쌓는 상한, 캐릭터별 간격
 		var sid: String = String(oh["status"])
 		if m.is_dead or atk_member.clock < float(atk_member.set_proc_next.get(sid, 0.0)):
@@ -1415,7 +1447,7 @@ func enemy_attack(source: Node2D, target: Node2D, coef: float, opts: Dictionary)
 		show_number(p, 0, "miss")
 		return
 	var taken: float = incoming_damage_mult * (p.element_taken_mult if m.element != "physical" else 1.0)   # 시너지: 속성 피해 감소
-	var dmg: int = roundi(float(Combat.calc_damage(m.attack_value(), coef, p.effective_defense())) * taken)
+	var dmg: int = roundi(float(Combat.calc_damage(m.attack_value(), coef, p.effective_defense())) * taken * m.status.dealt_mult())   # 쇠약
 	var hit: Dictionary = {"damage": dmg, "element": m.element, "from_x": source.position.x, "attacker": source,
 			"knockback": float(opts.get("knockback", 0.0)), "knockdown": opts.get("knockdown", false),
 			"stagger": 0.0 if opts.get("no_flinch", false) else float(opts.get("stagger", 20.0))}
@@ -1652,6 +1684,12 @@ func _show_rewards() -> void:
 			_clear_info["shards"] = sh
 			GameState.run["results"].append({"type": "shards", "set": sh["set"], "amount": sh["amount"], "grade": "C"})
 			_hud.show_banner(tr("MYTHIC_SHARDS_GOT") % [tr("SET_" + String(sh["set"]).to_upper()), int(sh["amount"])], 4.0)
+	# 드래곤 첫 처치 (이 난이도 슬롯에서 처음): 재전직용 망각의 성수 (전직기획 1-1)
+	if plan["type"] == "dragon" and bool(_clear_info["first"]):
+		var n: int = Advance.on_dragon_first_clear()
+		var mat: String = Advance.readvance_item()
+		GameState.run["results"].append({"type": "material", "id": mat, "amount": n, "grade": "C"})
+		_hud.show_banner(tr("MATERIAL_GOT") % [tr("ITEM_" + mat.to_upper()), n], 4.0)
 	# 처음 깬 층: 고른 카드와 따로 경험치팩 덤 (2026-11-28 테스트: 팩 카드를 고르면 손해라서)
 	if bool(_clear_info["first"]):
 		var bonus: Dictionary = CardRewards.first_clear_bonus(floor_num)

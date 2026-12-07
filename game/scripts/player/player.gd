@@ -13,7 +13,8 @@ const ACTIONS: Array[String] = ["move_left", "move_right", "attack_light", "atta
 		"skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]
 
 var class_id: String = "fighter"   # 직업 (하위 캐릭터도 직업으로 묶임)
-var char_id: String = "fighter"    # 캐릭터 그림·이름 (squire 등)
+var char_id: String = "fighter"    # 캐릭터 이름 (squire 등)
+var art_id: String = "fighter"     # 그림 id: 전직했으면 전직 그림(blademaster 등), 아니면 char_id
 var is_sub: bool = false
 var stance: String = "attack"     # AI 성향 (공격형·방어형·지원형, 기획서 2-7) — 동료·자동 전투일 때
 var row: int = 1                  # 출진 줄 (1 근접 · 2 보조 · 3 후방) — 동료·자동 전투일 때 서는 자리와 역할
@@ -55,6 +56,17 @@ var opts: Dictionary = {}             # 장비 추가 옵션 합계 {id: %} (기
 var uniques: Array = []               # 장비 고유 효과 id
 var last_stand_ready: bool = false    # 방어구 고유: 이번 층에서 아직 안 썼으면 true
 var _crit_ready_until: float = -1.0  # 숲의 감각: 회피 뒤 이 시각까지 다음 공격 치명타
+var advance: String = ""             # 전직 id (전직기획 v1, "" = 전직 안 함)
+var adv_bonus: Dictionary = {}        # 갈래 보정 {crit, poise, move, range, …} (class_advance.csv)
+var adv_passive: Dictionary = {}      # 전직 패시브 (tuning advance.passives, 기본 패시브가 열려 있을 때)
+var party_damage_bonus: float = 0.0   # 워로드 지휘관: 파티 주는 피해 + (층 시작 때 FloorStage가 넣음)
+var shield_hp: int = 0                # 세인트 가디언 성역의 장벽 보호막
+var _shield_until: float = -1.0
+var _negate_until: float = -1.0       # 성역: 이 시각까지 피격 1회 무효
+var _next_hit_mult: float = 1.0       # 그림자 은신: 다음 타격 배율 (한 번)
+var _basic_hits: int = 0              # 검의 극의: 기본 공격 맞힌 수
+var _shot_count: int = 0              # 롱보우 사격: 몇 번째 화살
+var _elem_chain: Array[String] = []   # 원소 지배: 최근 스킬 속성
 var damage_dealt: int = 0         # 통계 (테스트·결과 화면용)
 var skills_cast: int = 0
 
@@ -89,6 +101,7 @@ var _squash_t: float = 0.0
 func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	char_id = build["id"]
 	class_id = build.get("class", char_id)
+	art_id = Collection.art_for(char_id, String(build.get("advance", "")))
 	is_sub = bool(build.get("sub", false))
 	member_uid = int(build.get("uid", 0))
 	level = int(build.get("level", 1))
@@ -142,6 +155,7 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 			cooldowns[row["slot"]] = 0.0
 
 	_setup_passive(unlock_all)
+	_setup_advance(String(build.get("advance", "")))
 	_setup_options()
 
 	status = StatusEffects.new()
@@ -150,8 +164,8 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	var hurt: Array = _cfg["hurtbox"]
 	setup_body(Vector2(float(hurt[0]), float(hurt[1])), LAYER_PLAYER_HURT, LAYER_ENEMY_HURT)
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = Player.frames_for(char_id)
-	_sprite.offset = _foot_offset("characters/%s/base" % char_id)
+	_sprite.sprite_frames = Player.frames_for(art_id)
+	_sprite.offset = _foot_offset("characters/%s/base" % art_id)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_sprite.frame_changed.connect(_on_frame_changed)
 	body.add_child(_sprite)
@@ -183,6 +197,152 @@ func _setup_passive(unlock_all: bool) -> void:
 	_mp_regen *= float(passive.get("mp_regen_mult", 1.0))
 	_speed *= float(passive.get("speed_mult", 1.0))
 	cooldown_mult *= float(passive.get("cooldown_mult", 1.0))
+
+
+## 전직 (전직기획 v1 3·4장): 갈래 보정, 상위 스킬·필살기 교체(열린 칸만), 전직 패시브(기본 패시브가 열려 있으면)
+func _setup_advance(adv_id: String) -> void:
+	advance = ""
+	adv_bonus = {}
+	adv_passive = {}
+	if adv_id == "" or is_sub:
+		return
+	var row: Dictionary = DataDB.get_advance(adv_id)
+	if row.is_empty() or row.get("class", "") != class_id:
+		return
+	advance = adv_id
+	adv_bonus = stats.get("advance_bonus", {})
+	poise *= 1.0 + adv("poise")
+	_speed *= 1.0 + adv("move")
+	cooldown_mult *= maxf(0.5, 1.0 + adv("cooldown"))
+	_mp_regen *= 1.0 + adv("mp_regen")
+	for s: Dictionary in DataDB.get_advance_skills(advance):
+		var slot: String = String(s["slot"])
+		if not skills.has(slot):
+			continue   # 기본 공격·패시브 행, 아직 안 열린 칸
+		var base: Dictionary = skills[slot]
+		var effect: String = ""
+		if String(s.get("coef", "")) != "":
+			var hits: int = int(s["hits"]) if String(s.get("hits", "")) != "" else 1
+			effect = "%s%%" % String(s["coef"]) + (" × %d회" % hits if hits > 1 else "")
+		skills[slot] = {"class": class_id, "id": s["id"], "slot": slot, "unlock_level": base.get("unlock_level", "1"),
+				"element": String(s["element"]) if String(s.get("element", "")) != "" else String(base.get("element", "physical")),
+				"effect": effect, "mp": base.get("mp", "0"),
+				"cooldown": String(s["cooldown"]) if String(s.get("cooldown", "")) != "" else String(base.get("cooldown", "")),
+				"base_skill": s.get("base_skill", ""), "advanced": true}
+	if not passive.is_empty():
+		adv_passive = DataDB.get_tuning().get("advance", {}).get("passives", {}).get(advance, {})
+	poise *= float(adv_passive.get("poise_mult", 1.0))
+	cooldown_mult *= float(adv_passive.get("cooldown_mult", 1.0))
+	_mp_regen *= float(adv_passive.get("mp_regen_mult", 1.0))
+	stats["crit_rate"] = float(stats["crit_rate"]) + float(adv_passive.get("crit", 0.0))
+
+
+## 갈래 보정 값 (없으면 0)
+func adv(key: String) -> float:
+	return float(adv_bonus.get(key, 0.0))
+
+
+## 전투 거리 띠: 전직하면 갈래 띠 (class_advance.csv), 아니면 직업 띠 (tuning combat_range.class_band)
+func band() -> String:
+	if advance != "":
+		return String(DataDB.get_advance(advance).get("band", "melee"))
+	return String(DataDB.get_tuning().get("combat_range", {}).get("class_band", {}).get(class_id, "melee"))
+
+
+## AI가 적과 두는 거리 (px): 갈래 사거리가 있으면 그 값, 아니면 띠 거리
+func band_distance() -> float:
+	if advance != "":
+		var r: String = String(DataDB.get_advance(advance).get("range", ""))
+		if r != "":
+			return float(r)
+	return float(DataDB.get_tuning().get("combat_range", {}).get("bands", {}).get(band(), {}).get("distance", 0))
+
+
+## 기본 공격 투사체 설정 (전직하면 tuning advance.basic_shot[갈래], 없으면 근접). 비면 쏘지 않음
+func shot_cfg() -> Dictionary:
+	if advance != "":
+		return DataDB.get_tuning().get("advance", {}).get("basic_shot", {}).get(advance, {})
+	return DataDB.get_tuning().get("combat_range", {}).get("basic_shot", {}).get(class_id, {})
+
+
+## 사거리 배율 (레인저 사거리 +25%)
+func range_mult() -> float:
+	return 1.0 + adv("range") + float(adv_passive.get("range", 0.0))
+
+
+## 폭발 범위 배율 (봄바디어 +25%)
+func blast_mult() -> float:
+	return 1.0 + adv("blast_radius") + float(adv_passive.get("blast_radius", 0.0))
+
+
+## 치유량 배율 (세인트 가디언 +20%)
+func heal_mult() -> float:
+	return 1.0 + adv("heal")
+
+
+## 디버프 지속 시간 배율 (섀도우 캐스터 +20%)
+func debuff_time_mult() -> float:
+	return 1.0 + adv("debuff_time")
+
+
+## 회피 확률 (숲의 감각 + 윈드 댄서 갈래 보정)
+func evade_chance() -> float:
+	return float(passive.get("evade_chance", 0.0)) + adv("evade")
+
+
+## 치명타 확률 (어쌔신 급소 찌르기: 보스에게 +15%)
+func crit_rate_vs(target: Node2D) -> float:
+	var r: float = float(stats["crit_rate"])
+	if target is Monster and (target as Monster).is_boss:
+		r += float(adv_passive.get("boss_crit", 0.0))
+	return r
+
+
+## 그림자 은신: 다음 타격 배율 (쓰면 1로)
+func consume_next_hit() -> float:
+	var m: float = _next_hit_mult
+	_next_hit_mult = 1.0
+	return m
+
+
+func set_next_hit(mult: float) -> void:
+	_next_hit_mult = maxf(_next_hit_mult, mult)
+
+
+func add_shield(amount: int, duration: float) -> void:
+	shield_hp = maxi(shield_hp, amount)
+	_shield_until = clock + duration
+
+
+func set_negate(duration: float) -> void:
+	_negate_until = clock + duration
+
+
+## 원소 지배: 다른 원소 스킬을 연속 elem_chain번째로 쓰면 계수 +elem_chain_bonus (쓰면 처음부터)
+func elem_chain_mult(element: String) -> float:
+	var need: int = int(adv_passive.get("elem_chain", 0))
+	if need <= 0 or element in ["physical", "none", ""]:
+		return 1.0
+	if not _elem_chain.is_empty() and _elem_chain[-1] == element:
+		_elem_chain.clear()
+	_elem_chain.append(element)
+	if _elem_chain.size() >= need:
+		_elem_chain.clear()
+		return 1.0 + float(adv_passive.get("elem_chain_bonus", 0.0))
+	return 1.0
+
+
+## 기본 공격이 맞았을 때 (검의 극의: 5타마다 검기)
+func on_basic_hit(target: Node2D) -> void:
+	var every: int = int(adv_passive.get("auto_wave_every", 0))
+	if every <= 0:
+		return
+	_basic_hits += 1
+	if _basic_hits % every == 0:
+		stage.spawn_projectile({"shooter": self, "pos": position + Vector2(14 * facing, 0), "velocity": Vector2(320.0 * facing, 0),
+				"radius": 10.0, "life": 0.3, "shape": "crescent", "color": Color.html("a0c8ff"), "pierce": true,
+				"hit": {"coef": float(adv_passive.get("auto_wave_coef", 1.0)), "element": "physical", "skill": "sword_mastery",
+					"stagger": 20, "knockback": 30.0 * facing, "hitstop": 0.03, "shake": 1.0}})
 
 
 ## 장비 추가 옵션 중 능력치 밖의 것 (강인도·쿨타임·MP 회복·고유 효과)
@@ -222,7 +382,7 @@ func has_passive() -> bool:
 ## 내가 때릴 때 피해 배율 (백전노장 HP 50% 이하 공격 +15%, 신앙의 방패 신성 +10%, 그림자 걸음 백어택 +30%)
 func passive_damage_mult(target: Node2D, element: String) -> float:
 	if passive.is_empty():
-		return 1.0
+		return advance_damage_mult(target, element)
 	var m: float = 1.0
 	if passive.has("low_hp_attack") and float(hp) <= float(max_hp) * float(passive["low_hp_ratio"]):
 		m += float(passive["low_hp_attack"])
@@ -230,12 +390,38 @@ func passive_damage_mult(target: Node2D, element: String) -> float:
 		m += float(passive["holy_damage"])
 	if passive.has("backstab_damage") and target is BeltActor and is_behind(target as BeltActor):
 		m += float(passive["backstab_damage"])
+	return m * advance_damage_mult(target, element)
+
+
+## 전직 피해 배율: 갈래 보정(신성·암흑·속성 피해, 백어택) + 전직 패시브(화염, 표식, 디버프 걸린 적, 드래곤 보호막)
+func advance_damage_mult(target: Node2D, element: String) -> float:
+	if advance == "":
+		return 1.0
+	var m: float = 1.0
+	if element == "holy":
+		m += adv("holy_damage")
+	if element == "dark":
+		m += adv("dark_damage")
+	if element == "fire":
+		m += float(adv_passive.get("fire_damage", 0.0))
+	if not element in ["physical", "none", "", "poison"]:
+		m += adv("element_damage")
+	if target is BeltActor and is_behind(target as BeltActor):
+		m += adv("back_attack")
+	var mon: Monster = target as Monster
+	if mon != null:
+		if mon.mark_mult() > 1.0:
+			m += float(adv_passive.get("mark_damage", 0.0))
+		if mon.status.has_any():
+			m += float(adv_passive.get("debuffed_damage", 0.0))
+		if mon is Boss and (mon as Boss).shield_active:
+			m += float(adv_passive.get("shield_damage", 0.0))
 	return m
 
 
 ## 직업 조합 시너지 + 스테이지 유리한 직업(조작 중) 피해 배율
 func team_damage_mult(element: String) -> float:
-	var m: float = 1.0 + float(team.get("damage", 0.0)) + float(team.get(element + "_damage", 0.0))
+	var m: float = 1.0 + float(team.get("damage", 0.0)) + float(team.get(element + "_damage", 0.0)) + party_damage_bonus
 	if element != "physical" and element != "none":
 		m += float(team.get("elem_damage", 0.0))
 	if affinity_active:
@@ -281,6 +467,8 @@ func skill_coef_mult(slot: String) -> float:
 		m *= 1.3
 	if g >= Grades.step("SSS"):
 		m *= 1.15
+	if advance != "" and not skills.get(slot, {}).get("advanced", false):   # 전직: 상위 스킬로 안 바뀐 스킬 ×1.15
+		m *= float(DataDB.get_advance_rule("other_skill_mult", "1"))
 	return m
 
 
@@ -584,21 +772,31 @@ func _on_frame_changed() -> void:
 
 func _is_shot(attack_name: String) -> bool:
 	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
-	return cr.get("basic_shot", {}).has(class_id) and attack_name in cr.get("shot_attacks", [])
+	return not shot_cfg().is_empty() and attack_name in cr.get("shot_attacks", [])
 
 
 ## 중·원거리 직업의 기본 공격 투사체 (2026-12-06, tuning combat_range.basic_shot). 쏘면 true
 func _fire_basic_shot(atk: Dictionary) -> bool:
 	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
-	var shot: Dictionary = cr.get("basic_shot", {}).get(class_id, {})
+	var shot: Dictionary = shot_cfg()
 	if shot.is_empty() or not _attack_name in cr.get("shot_attacks", []):
 		return false
 	var element: String = String(shot.get("element", ring_element if ring_element != "" else "physical"))
 	if ring_element != "":
 		element = ring_element
+	var life: float = float(shot["life"]) * range_mult()   # 레인저 사거리 +25%
+	var vel: Vector2 = Vector2(float(shot["speed"]) * facing, 0)
+	if shot.get("lob", false):   # 봄바디어 포탄: 사거리 안 가장 가까운 적 자리에 떨어짐
+		var reach: float = float(shot["speed"]) * life
+		var t: Node2D = stage.nearest_enemy(position, reach)
+		var land: Vector2 = t.position if t != null else position + Vector2(reach * facing, 0)
+		vel = (land - position) / life
+	_shot_count += 1
+	var every: int = int(shot.get("pierce_every", 0))
 	stage.spawn_projectile({"shooter": self, "pos": position + Vector2(14 * facing, 0),
-			"velocity": Vector2(float(shot["speed"]) * facing, 0), "radius": float(shot.get("radius", 8)),
-			"life": float(shot["life"]), "shape": String(shot.get("shape", "arrow")), "color": Color.html(String(shot.get("color", "ffffff"))),
+			"velocity": vel, "radius": float(shot.get("radius", 8)), "lob": shot.get("lob", false),
+			"explode": float(shot.get("explode", 0)) * blast_mult(), "pierce": every > 0 and _shot_count % every == 0,
+			"life": life, "shape": String(shot.get("shape", "arrow")), "color": Color.html(String(shot.get("color", "ffffff"))),
 			"hit": {"coef": _attack_coef(atk) * float(shot.get("coef_mult", 1.0)), "element": element,
 				"knockback": float(atk["knockback"]) * 0.5 * facing, "knockdown": atk.get("knockdown", false),
 				"stagger": float(atk.get("stagger", 20)), "hitstop": float(atk["hitstop"]) * 0.6, "shake": float(atk["shake"]) * 0.5}})
@@ -663,8 +861,10 @@ func _start_dodge(input: Vector2) -> void:
 	_attack_name = ""
 	_combo_queued = ""
 	_sound("dodge")
-	if passive.get("crit_after_dodge", false):
-		_crit_ready_until = clock + float(passive.get("crit_window", 3.0))
+	if passive.get("crit_after_dodge", false) or adv_passive.get("crit_after_dodge", false):
+		_crit_ready_until = clock + float(adv_passive.get("crit_window", passive.get("crit_window", 3.0)))
+	if adv_passive.has("dodge_speed"):   # 바람의 춤: 회피 뒤 잠깐 이동 +30%
+		add_buff("wind_dance", float(adv_passive.get("dodge_speed_time", 1.5)), {"speed_mult": float(adv_passive["dodge_speed"])})
 	_set_state(State.DODGE)
 	_play("dodge")
 
@@ -734,6 +934,14 @@ func buff_value(key: String, default: float) -> float:
 	return v
 
 
+## 모든 버프에서 같은 이름의 값을 더함 (반격 계수 등)
+func buff_sum(key: String) -> float:
+	var v: float = 0.0
+	for id: String in buffs:
+		v += float(buffs[id]["cfg"].get(key, 0.0))
+	return v
+
+
 func effective_defense() -> float:
 	return defense * buff_value("defense_mult", 1.0)
 
@@ -798,8 +1006,13 @@ func _release_grab() -> void:
 func receive_hit(hit: Dictionary) -> void:
 	if is_invulnerable() or state == State.VICTORY:
 		return
-	# 숲의 감각: 적 공격을 일정 확률로 흘림 (지형 피해는 못 피함)
-	if hit.get("attacker", null) != null and randf() < float(passive.get("evade_chance", 0.0)):
+	# 성역: 피격 1회 무효
+	if hit.get("attacker", null) != null and clock < _negate_until:
+		_negate_until = -1.0
+		stage.show_number(self, 0, "miss")
+		return
+	# 숲의 감각·윈드 댄서: 적 공격을 일정 확률로 흘림 (지형 피해는 못 피함)
+	if hit.get("attacker", null) != null and randf() < evade_chance():
 		hit["evaded"] = true
 		stage.show_number(self, 0, "miss")
 		return
@@ -842,6 +1055,15 @@ func receive_hit(hit: Dictionary) -> void:
 	dmg = roundi(dmg * status.consume_freeze_bonus())
 	if opts.has("dmg_taken"):
 		dmg = roundi(dmg * (1.0 - float(opts["dmg_taken"]) / 100.0))
+	dmg = roundi(dmg * buff_value("taken_mult", 1.0) * float(adv_passive.get("self_taken", 1.0)))   # 전장의 함성, 수호 서약
+	dmg = _guardian_share(dmg)
+	if shield_hp > 0 and clock < _shield_until:   # 성역의 장벽 보호막
+		var absorbed: int = mini(shield_hp, dmg)
+		shield_hp -= absorbed
+		dmg -= absorbed
+	var thorns: float = buff_sum("thorns")
+	if thorns > 0.0 and attacker != null and is_instance_valid(attacker):   # 룬 강철: 맞으면 반격
+		stage.deal_hit(self, attacker, {"coef": thorns, "element": "physical", "skill": "rune_steel", "stagger": 10, "hitstop": 0.02, "shake": 0.5})
 	# 방어구 고유 효과: 층마다 한 번, 쓰러질 피해를 HP 1로 버팀
 	if last_stand_ready and dmg >= hp and hp > 1:
 		last_stand_ready = false
@@ -870,6 +1092,34 @@ func receive_hit(hit: Dictionary) -> void:
 		set_facing(signi(roundi(float(hit["from_x"]) - position.x)))
 		_enter_hurt(0.0 if knock_immune else float(hit.get("knockback", 0.0)))
 	# 강인도가 더 높으면 경직 없이 맞기만 함 (슈퍼아머)
+
+
+## 수호 서약: 근처 세인트 가디언이 받는 피해의 일부를 대신 받음. 남은 피해를 돌려줌
+func _guardian_share(dmg: int) -> int:
+	if dmg <= 0:
+		return dmg
+	for a: Player in stage.allies():
+		if a == self or a.is_dead or not a.adv_passive.has("guard_share"):
+			continue
+		if a.position.distance_to(position) > float(a.adv_passive.get("guard_radius", 120)):
+			continue
+		var share: int = roundi(float(dmg) * float(a.adv_passive["guard_share"]))
+		if share > 0:
+			a.take_shared(share)
+			return dmg - share
+	return dmg
+
+
+## 다른 아군 대신 받는 피해 (경직·넘어짐 없음, 자기 받는 피해 감소는 적용)
+func take_shared(amount: int) -> void:
+	if is_dead or is_invulnerable():
+		return
+	var dmg: int = maxi(1, roundi(float(amount) * float(adv_passive.get("self_taken", 1.0))))
+	if last_stand_ready and dmg >= hp:
+		dmg = hp - 1
+	hp = maxi(1, hp - dmg)
+	hp_changed.emit(hp, max_hp)
+	stage.show_number(self, dmg, "player")
 
 
 func _enter_hurt(knockback: float) -> void:
@@ -930,6 +1180,8 @@ func _play(anim: String) -> void:
 		name = ANIM_FALLBACK.get(anim, "idle")
 	if _sprite.sprite_frames.has_animation(name):
 		_sprite.speed_scale = 1.0   # 걷기 속도 맞춤이 다른 동작(공격 타이밍)에 남지 않게
+		if anim.begins_with("attack_"):
+			_sprite.speed_scale = buff_value("attack_speed", 1.0)   # 바람 정령 빙의
 		_sprite.play(name)
 	else:
 		push_warning("[Party] %s: 없는 동작 %s" % [char_id, anim])

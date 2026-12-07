@@ -46,6 +46,7 @@ var _rig: BossRig = BossRig.new()   # 부위 움직임 (config/boss_rigs.json)
 func spawn_boss(id: String, pos: Vector2, floor_num: int) -> void:
 	boss_id = id
 	is_boss = true
+	status.boss = true   # 쇠약: 보스는 이동 안 줄고 주는 피해 -12%
 	is_elite = false
 	is_training = false
 	_bcfg = DataDB.get_tuning()["bosses"][id]
@@ -537,7 +538,7 @@ func receive_hit(hit: Dictionary) -> void:
 	if state == State.INACTIVE or is_dead or is_invulnerable():
 		return
 	var dmg: int = int(hit["damage"])
-	if shield_active:
+	if shield_active and not hit.get("ignore_shield", false):
 		dmg = maxi(1, roundi(float(dmg) * float(DifficultyRules.cfg().get("shield_damage_mult", 0.25))))
 		hit["damage"] = dmg
 		if randf() < 0.25:

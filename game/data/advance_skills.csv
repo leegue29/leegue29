@@ -1,0 +1,52 @@
+advance,slot,base_skill,id,element,coef,hits,effect,cooldown,id_ko
+blademaster,skill_1,crescent_slash,crescent_wave,physical,215,1,"215%, 끌어모은 뒤 검기가 80px 날아감 (중거리까지)",,초승 검기
+blademaster,skill_3,whirlwind_strike,storm_blade_dance,physical,107,5,"107% × 5 + 마지막 회오리 120%, 맞힌 적 출혈",,폭풍 검무
+blademaster,ultimate,blade_storm,myriad_swords,physical,1420,1,"1420%, 화면 위에서 검 수십 자루 낙하",,만검귀환
+blademaster,passive_adv,,sword_mastery,,,,"5타마다 검기 자동 발사 100%, 치명타 +10%",,검의 극의
+warlord,skill_2,iron_rush,charge_order,physical,260,1,260% 돌진 + 파티 공격·이동 +10% 6초,,돌격 명령
+warlord,skill_3,whirlwind_strike,battle_cry,,,,주변 적 4초 도발 + 아군 받는 피해 -15% 8초,14초,전장의 함성
+warlord,ultimate,blade_storm,banner_spear,physical,1400,1,1400% 범위 찌르기 + 파티 HP 15% 회복,,군기의 창
+warlord,passive_adv,,commander,,,,파티 주는 피해 +6% (워로드가 리더면 +10%),,지휘관
+crusader,skill_1,light_judgment,hammer_of_judgment,holy,240,1,"240%, 표식 받는 피해 ×1.20 8초, 언데드·암흑 ×1.6",,심판의 망치
+crusader,skill_3,sacred_aura,crusade_aura,,,,파티 주는 피해 ×1.15 + 방어 +25% 10초,,성전의 오라
+crusader,ultimate,divine_cross,wrath_cross,holy,1200,1,"1200% + 보스 부위 피해 ×2, 일반 언데드 즉사",,천벌의 십자
+crusader,passive_adv,,crusader_oath,,,,표식 대상에게 주는 피해 +20%,,성전사의 맹세
+saint_guardian,skill_2,aegis_reflect,sanctuary_wall,holy,180,1,"반사 180%, 창 1.2초, 주변 아군 보호막 (최대 HP 12%)",,성역의 장벽
+saint_guardian,skill_4,healing_light,blessed_light,holy,,,파티 HP 30% 회복 + 상태이상 모두 정화,20초,축복의 빛
+saint_guardian,ultimate,divine_cross,sanctuary,holy,1000,1,1000% + 6초 동안 파티원 각자 피격 1회 무효,,성역
+saint_guardian,passive_adv,,guardian_vow,,,,"근처 아군이 받는 피해의 20%를 대신 받고, 자신은 받는 피해 -20%",,수호 서약
+ranger,basic,basic,longbow_shot,physical,95,1,"화살 95%, 사거리 190, 3번째 화살 관통",,롱보우 사격
+ranger,skill_2,elemental_arrow,elemental_volley,lightning|ice,64,3,3발 × 64% + 마비/빙결 2스택 (합 192%),,속성 연사
+ranger,skill_3,wind_cutter,piercing_snipe,physical,330,1,"0.5초 조준 후 330% 라인 관통, 사거리 260",,관통 저격
+ranger,ultimate,starfall_arrow,sky_arrow_rain,physical,1080,1,"1080%, 화면 전체 화살비",,천궁의 비
+ranger,passive_adv,,hawk_eye,,,,"원거리 띠에서 치명타 +15%, 사거리 +25%",,매의 눈
+wind_dancer,skill_1,swift_dance,gale_flurry,physical,71,6,"71% × 6 + 마지막 타 번개 속성, 스텝 거리 +30%",,질풍 난무
+wind_dancer,skill_4,spirit_summon,wind_possession,lightning,40,,"10초 동안 공격 속도 +25%, 타격마다 번개 40% 추가",,바람 정령 빙의
+wind_dancer,ultimate,starfall_arrow,sky_blade_dance,physical,1080,1,"1080%, 화면을 가로지르는 연속 베기",,천공 검무
+wind_dancer,passive_adv,,wind_dance,,,,"회피 +12%, 회피 성공 후 1.5초 이동 +30%·다음 공격 치명타",,바람의 춤
+rune_breaker,skill_1,earth_shaker,rune_quake,physical,240,1,240% 띄우기 + 1.5초 기절 (보스는 경직),,룬 지진
+rune_breaker,skill_3,stone_skin,rune_steel,,50,,"받는 피해 -45%, 밀림 면역, 맞을 때 반격 50%",,룬 강철
+rune_breaker,ultimate,mountain_breaker,earth_shatter,physical,1540,1,"1540%, 부위 즉시 파괴 1곳 (드래곤은 부위 HP 50%)",,대지 분쇄
+rune_breaker,passive_adv,,rune_of_ruin,,,,"부위 파괴 ×2.0, 방어막 파괴 피해 +30%",,파괴의 룬
+bombardier,basic,basic,cannonball,physical,85,1,"포물선 85%, 폭발 반경 30px",,포탄
+bombardier,skill_2,blast_charge,bombard,fire,300,1,"300% 범위 폭발 + 화상, 방어막 파괴",,포격
+bombardier,skill_4,powder_storm,carpet_bombing,fire,95,8,"95% × 8, 앞쪽 일직선으로 차례로 폭발",,융단 폭격
+bombardier,ultimate,mountain_breaker,cannon_barrage,fire,1540,1,"1540%, 화면 오른쪽 끝까지 포격",,대포 일제사격
+bombardier,passive_adv,,powder_master,,,,"화염 피해 +20%, 폭발 범위 +25%",,화약 장인
+archmage,skill_1,fireball,inferno,fire,260,1,"260%, 폭발 범위 +30%, 화상 2스택",,인페르노
+archmage,skill_4,meteor,meteor_shower,fire,240,3,"3발 × 240% (합 720%), 낙하 예고 1초",,유성우
+archmage,ultimate,arcane_apocalypse,elemental_collapse,none,1300,1,"1300%, 불·얼음·번개 순서로 3단 폭발",,원소 붕괴
+archmage,passive_adv,,elemental_dominion,,,,"속성 피해 +12%, 다른 원소 스킬 연속 3번째 +30%",,원소 지배
+time_weaver,skill_2,chain_lightning,haste_chain,lightning,175,5,"175% 5체 연쇄, 맞힌 적 수만큼 아군 쿨타임 -0.5초",,가속 연쇄
+time_weaver,skill_3,ice_nova,time_stop_field,ice,290,1,290% + 범위 적 3초 정지 (보스는 이동·공격 속도 -50%),,시간 정지장
+time_weaver,ultimate,arcane_apocalypse,time_rewind,none,1100,1,1100% + 파티 HP 20% 되돌림·필살기 게이지 +20%,,시간 역행
+time_weaver,passive_adv,,flow_tuning,,,,"파티 쿨타임 -8%, 자신 MP 재생 +30%",,흐름 조율
+assassin,skill_1,shadow_step,assassinate,physical,205,1,"205%, 뒤에서 치명 확정, 치명 피해 +30%",,암살
+assassin,skill_4,smoke_bomb,shadow_cloak,physical,400,1,"3초 은신(노려지지 않음), 다음 공격 400%",,그림자 은신
+assassin,ultimate,thousand_blades,reaper_dance,physical,118,12,"118% × 12, 마지막 타 보스 경직",,사신의 춤
+assassin,passive_adv,,vital_strike,,,,"보스에게 치명타 +15%, 백어택 피해 +20%",,급소 찌르기
+shadow_caster,basic,basic,dark_dagger,dark,95,1,암흑 속성 투척 95%,,어둠 단검
+shadow_caster,skill_2,poison_fan,cursed_daggers,dark,75,3,암흑 3발 × 75% (합 225%) + 침식,,저주의 단검
+shadow_caster,skill_4,smoke_bomb,veil_of_dread,dark,220,1,범위 암흑 220% + 쇠약 + 실명 3초,,공포의 장막
+shadow_caster,ultimate,thousand_blades,abyss_gate,dark,1180,1,"1180% 암흑 범위, 맞은 적 모두 침식·쇠약",,심연의 문
+shadow_caster,passive_adv,,dark_pact,,,,"디버프 걸린 적에게 피해 +20%, 디버프 시간 +20%",,어둠의 계약

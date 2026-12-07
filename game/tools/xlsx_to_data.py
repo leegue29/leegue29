@@ -87,6 +87,9 @@ SHEET_NAMES: dict[int, str] = {
     53: "concurrency_limits",
     54: "controls",
     55: "settings_menu",
+    56: "class_advance",
+    57: "advance_skills",
+    58: "advance_rules",
 }
 
 SKIP_SHEETS = {"목차"}
@@ -122,7 +125,34 @@ SKILL_IDS = {
 }
 # 해금 레벨 → 조작 칸 (기획서 1-6: 1/3/6/10(필살기)/15(패시브)/25)
 SKILL_SLOTS = {"1": "skill_1", "3": "skill_2", "6": "skill_3", "10": "ultimate", "15": "passive", "25": "skill_4"}
-STATUS_IDS = {"화상": "burn", "빙결": "freeze", "마비": "paralysis", "중독": "poison", "기절": "stun", "실명": "blind"}
+STATUS_IDS = {"화상": "burn", "빙결": "freeze", "마비": "paralysis", "중독": "poison", "기절": "stun", "실명": "blind",
+              "침식": "erosion", "쇠약": "wither"}
+
+# 전직 갈래 (전직기획 v1)
+ADVANCE_IDS = {"블레이드마스터": "blademaster", "워로드": "warlord", "크루세이더": "crusader",
+               "세인트 가디언": "saint_guardian", "레인저": "ranger", "윈드 댄서": "wind_dancer",
+               "룬 브레이커": "rune_breaker", "봄바디어": "bombardier", "아크메이지": "archmage",
+               "타임 위버": "time_weaver", "어쌔신": "assassin", "섀도우 캐스터": "shadow_caster"}
+ADVANCE_SKILL_IDS = {
+    "초승 검기": "crescent_wave", "폭풍 검무": "storm_blade_dance", "만검귀환": "myriad_swords", "검의 극의": "sword_mastery",
+    "돌격 명령": "charge_order", "전장의 함성": "battle_cry", "군기의 창": "banner_spear", "지휘관": "commander",
+    "심판의 망치": "hammer_of_judgment", "성전의 오라": "crusade_aura", "천벌의 십자": "wrath_cross", "성전사의 맹세": "crusader_oath",
+    "성역의 장벽": "sanctuary_wall", "축복의 빛": "blessed_light", "성역": "sanctuary", "수호 서약": "guardian_vow",
+    "롱보우 사격": "longbow_shot", "속성 연사": "elemental_volley", "관통 저격": "piercing_snipe", "천궁의 비": "sky_arrow_rain", "매의 눈": "hawk_eye",
+    "질풍 난무": "gale_flurry", "바람 정령 빙의": "wind_possession", "천공 검무": "sky_blade_dance", "바람의 춤": "wind_dance",
+    "룬 지진": "rune_quake", "룬 강철": "rune_steel", "대지 분쇄": "earth_shatter", "파괴의 룬": "rune_of_ruin",
+    "포탄": "cannonball", "포격": "bombard", "융단 폭격": "carpet_bombing", "대포 일제사격": "cannon_barrage", "화약 장인": "powder_master",
+    "인페르노": "inferno", "유성우": "meteor_shower", "원소 붕괴": "elemental_collapse", "원소 지배": "elemental_dominion",
+    "가속 연쇄": "haste_chain", "시간 정지장": "time_stop_field", "시간 역행": "time_rewind", "흐름 조율": "flow_tuning",
+    "암살": "assassinate", "그림자 은신": "shadow_cloak", "사신의 춤": "reaper_dance", "급소 찌르기": "vital_strike",
+    "어둠 단검": "dark_dagger", "저주의 단검": "cursed_daggers", "공포의 장막": "veil_of_dread", "심연의 문": "abyss_gate",
+    "어둠의 계약": "dark_pact",
+}
+STAT_IDS = {"힘": "str", "민첩": "dex", "지능": "int", "지혜": "wis", "체력": "con"}
+ADVANCE_BONUS_IDS = {"치명타": "crit", "강인도": "poise", "방어": "def", "신성 피해": "holy_damage", "치유량": "heal",
+                     "MP": "mp", "사거리": "range", "회피": "evade", "이동": "move", "부위 파괴 배율": "part_break_mult",
+                     "폭발 범위": "blast_radius", "속성 피해": "element_damage", "쿨타임": "cooldown", "MP 재생": "mp_regen",
+                     "백어택 피해": "back_attack", "암흑 피해": "dark_damage", "디버프 시간": "debuff_time"}
 
 FLOOR_TYPES = {"도입 + 튜토리얼": "intro", "도입 + 튜토리얼 (분기)": "intro_branch", "일반": "normal",
                "이벤트": "event", "이벤트 (분기)": "event_branch", "정예보스": "elite_boss",
@@ -146,6 +176,39 @@ BOSS_SCHEMA = {
 GRADE_IDS = {"C · 일반": "C", "B · 고급": "B", "A · 희귀": "A", "S · 영웅": "S", "SS · 전설": "SS", "SSS · 신화": "SSS"}
 
 TABLE_SCHEMAS: dict[str, dict] = {
+    "class_advance": {
+        "columns": {"직업": "class", "갈래": "branch", "전직": "id", "역할": "role", "거리 띠": "band", "사거리": "range",
+                    "주 능력치": "main_stats", "보정 1": "bonus_1", "보정 1 값": "bonus_1_value",
+                    "보정 2": "bonus_2", "보정 2 값": "bonus_2_value", "무기 외형": "weapon_look"},
+        "values": {"class": CLASS_IDS, "id": ADVANCE_IDS, "band": {"근": "melee", "중": "mid", "원": "ranged"},
+                   "main_stats": {k: "|".join(STAT_IDS[x] for x in k.split("·"))
+                                  for k in ("힘·민첩", "힘·체력", "힘·지혜", "지혜·체력", "민첩·지능", "지능·지혜", "민첩·힘")},
+                   "bonus_1": ADVANCE_BONUS_IDS, "bonus_2": ADVANCE_BONUS_IDS},
+        "keep_ko": ["id"],
+    },
+    "advance_skills": {
+        "columns": {"전직": "advance", "칸": "slot", "기존 스킬": "base_skill", "전직 스킬": "id", "속성": "element",
+                    "계수": "coef", "타수": "hits", "계수·효과": "effect", "쿨타임": "cooldown"},
+        "values": {"advance": ADVANCE_IDS, "slot": {"필살기": "ultimate", "패시브+": "passive_adv", "기본 공격": "basic",
+                            **{f"skill_{i}": f"skill_{i}" for i in range(1, 5)}},
+                   "base_skill": {**SKILL_IDS, "기본 공격": "basic", "-": ""}, "id": ADVANCE_SKILL_IDS,
+                   "element": {**ELEMENT_IDS, "전격/냉기 전환": "lightning|ice", "무속성": "none", "-": ""}},
+        "keep_ko": ["id"],
+    },
+    "advance_rules": {
+        "columns": {"항목": "item", "값": "value", "설명": "note"},
+        "values": {"item": {"전직 조건 등급 (쉬움)": "required_grade_0", "전직 조건 등급 (보통)": "required_grade_1",
+                            "전직 조건 등급 (어려움)": "required_grade_2", "전직 조건 레벨 (쉬움)": "required_level_0",
+                            "전직 조건 레벨 (보통)": "required_level_1", "전직 조건 레벨 (어려움)": "required_level_2",
+                            "전직 금화": "advance_gold",
+                            "능력치 전체 배율": "stat_mult", "주 능력치 추가 배율": "main_stat_mult",
+                            "나머지 스킬 계수 배율": "other_skill_mult", "재전직 아이템": "readvance_item",
+                            "재전직 아이템 수": "readvance_item_count", "재전직 금화": "readvance_gold",
+                            "재전직 후 레벨": "readvance_level"},
+
+                   "value": {"망각의 성수": "oblivion_water"}},
+        "partial_values": ["value"],  # 숫자·등급은 그대로 두고 아이템 이름만 바꿈
+    },
     "skills": {
         "columns": {"직업": "class", "스킬": "id", "해금 Lv": "unlock_level", "속성": "element",
                     "계수·효과": "effect", "MP": "mp", "쿨타임": "cooldown"},
@@ -267,7 +330,7 @@ def apply_schema(name: str, rows: list[list[str]]) -> list[list[str]]:
                 extra.append(r[i])
             if table and r[i] in table:
                 out[i] = table[r[i]]
-            elif table and r[i]:
+            elif table and r[i] and col not in schema.get("partial_values", []):
                 print(f"  ! {name}: '{col}' 열의 값 '{r[i]}'에 영어 id가 없음")
         for new_col, (src_col, table) in derive.items():
             extra.append(table.get(r[header.index(src_col)], ""))

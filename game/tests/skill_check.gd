@@ -28,6 +28,14 @@ func _ready() -> void:
 	_stage = scene.instantiate() as FloorStage
 	_stage.auto_waves = false
 	_stage.roster_override = CLASSES.duplicate()
+	# -- --advance=A 또는 B: 직업마다 그 갈래로 전직해서 상위 스킬·필살기 점검 (전직기획 v1)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--advance="):
+			party_cfg["fallback_level"] = 25   # 전직 패시브는 기본 패시브(15)가 열려야
+			party_cfg["fallback_grade"] = "S"
+			for row: Dictionary in DataDB.get_table("class_advance"):
+				if row["branch"] == arg.trim_prefix("--advance="):
+					_stage.advance_override[row["class"]] = row["id"]
 	add_child(_stage)
 	for p: Player in _stage.party:
 		p.controls_enabled = false
@@ -49,6 +57,9 @@ func _physics_process(_delta: float) -> void:
 		_frames = 0
 		return
 	_frames += 1
+	for m: Monster in _dummies:   # 짧은 상태이상(기절 1.5초)도 놓치지 않게 기다리는 동안 본 것을 모음
+		for s: String in m.status.list():
+			_before["seen"][s] = true
 	if _frames == 2:
 		var p: Player = _current[0]
 		if not p.try_skill(_current[1]):
@@ -85,7 +96,7 @@ func _prepare(p: Player, slot: String) -> void:
 		m.hp = DUMMY_HP
 		m.ai_enabled = false
 		m.status.clear_all()
-	_before = {"hp": _dummy_hp(), "ally_hp": _ally_hp()}
+	_before = {"hp": _dummy_hp(), "ally_hp": _ally_hp(), "seen": {}}
 
 
 ## 반격 자세가 열려 있는 동안 앞에서 한 대 맞혀 봄
@@ -128,7 +139,7 @@ func _check() -> void:
 	var id: String = p.skills[slot]["id"]
 	var kind: String = Skills.cfg(id).get("kind", "")
 	var dmg: int = _before["hp"] - _dummy_hp()
-	var statuses: Array = []
+	var statuses: Array = (_before["seen"] as Dictionary).keys()
 	for m: Monster in _dummies:
 		for s: String in m.status.list():
 			if not statuses.has(s):

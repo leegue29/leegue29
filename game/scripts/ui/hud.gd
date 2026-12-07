@@ -428,7 +428,7 @@ func bind_party(members: Array[Player]) -> void:
 		var x: float = party_x + i * MEMBER_W
 		var frame: Control = _slot_box(Vector2(x, 2), Vector2(PORTRAIT_SIZE, PORTRAIT_SIZE), FRAME_LIGHT)
 		var face: TextureRect = _face(Vector2(x, 2))
-		var path: String = PORTRAIT_DIR + members[i].char_id + ".png"
+		var path: String = PORTRAIT_DIR + members[i].art_id + ".png"
 		face.texture = load(path) if ResourceLoader.exists(path) else null
 		var bx: float = x + PORTRAIT_SIZE + 5.0
 		var bw: float = MEMBER_W - PORTRAIT_SIZE - 9.0
@@ -490,7 +490,7 @@ func _warm_textures(members: Array[Player]) -> void:
 		for k: String in SLOT_KEYS:
 			if m.skills.has(k):
 				_tex(ICON_DIR + String(m.skills[k].get("id", "")) + ".png")
-		_tex(PORTRAIT_DIR + m.char_id + ".png")
+		_tex(PORTRAIT_DIR + m.art_id + ".png")
 		_tex("res://assets/ui/keyart/%s.png" % m.class_id)
 
 
@@ -507,7 +507,7 @@ func set_leader(p: Player) -> void:
 			var path: String = ICON_DIR + String(p.skills[SLOT_KEYS[i]].get("id", "")) + ".png" if p.skills.has(SLOT_KEYS[i]) else ""
 			(_slots[i][3] as TextureRect).texture = _tex(path)
 		_name_label.text = "%s Lv%d" % [Collection.char_name(p.char_id), p.level]
-		var face: String = PORTRAIT_DIR + p.char_id + ".png"   # 하위 캐릭터(견습 검사 등)도 자기 얼굴
+		var face: String = PORTRAIT_DIR + p.art_id + ".png"   # 하위 캐릭터(견습 검사 등)도 자기 얼굴
 		_portrait.texture = _tex(face)
 		_portrait_flash = 0.25   # 바뀐 순간 테두리가 잠깐 밝게
 
@@ -699,7 +699,7 @@ func _build_cutin() -> void:
 ## 필살기 컷인: 누가 쓰든 (리더·동료). 등급 색 테두리, 직업 키아트가 왼쪽에서 들어옴
 func ult_cutin(member: Player, skill_text: String, tint: Color) -> void:
 	var art: String = "res://assets/ui/keyart/%s.png" % member.class_id
-	var face: String = PORTRAIT_DIR + member.char_id + ".png"
+	var face: String = PORTRAIT_DIR + member.art_id + ".png"
 	_cut_art.texture = _tex(art) if _tex(art) != null else _tex(face)
 	var gc: Color = Grades.color(member.grade)
 	_cut_edge_top.color = gc

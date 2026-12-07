@@ -752,3 +752,142 @@ CLASS_ROLE_DWARF,"보스 부위 파괴 +50%, 방어막 파괴","Boss part breaki
 CLASS_ROLE_ELF,"활로 멀리서 연사, 마비·빙결","Rapid bow fire from afar, shock and freeze",远处弓箭连射，麻痹·冰冻
 CLASS_ROLE_MAGE,"광역 원소 마법, 속성 약점 공략","Area elemental magic, exploits weaknesses",范围元素魔法，攻击属性弱点
 CLASS_ROLE_THIEF,"단검 투척, 백어택 치명타·독·실명","Throwing knives, back-attack crits, poison, blind",飞刀，背击暴击·毒·致盲
+ITEM_OBLIVION_WATER,망각의 성수,Water of Oblivion,遗忘圣水
+MATERIAL_GOT,%s +%d,%s +%d,%s +%d
+ADVANCE_SUB,하위 캐릭터는 전직할 수 없어요,Sub characters can't advance,副角色无法转职
+ADVANCE_ALREADY,이미 전직했어요,Already advanced,已经转职
+ADVANCE_WRONG_BRANCH,이 직업의 갈래가 아니에요,Not a branch of this class,不是该职业的分支
+ADVANCE_NEED_GRADE,%s등급부터 전직할 수 있어요,Advancement requires %s grade or higher,%s级起才能转职
+ADVANCE_NEED_LEVEL,Lv%d부터 전직할 수 있어요,Advancement requires Lv%d or higher,Lv%d起才能转职
+ADVANCE_NO_GOLD,금화가 모자라요,Not enough gold,金币不足
+READVANCE_NOT_YET,아직 전직하지 않았어요,Not advanced yet,尚未转职
+READVANCE_SAME,지금과 같은 갈래예요,Same branch as now,与当前分支相同
+READVANCE_NO_ITEM,망각의 성수가 필요해요,Requires Water of Oblivion,需要遗忘圣水
+SKILL_CRESCENT_WAVE,초승 검기,Crescent Wave,新月剑气
+SKILL_STORM_BLADE_DANCE,폭풍 검무,Storm Blade Dance,风暴剑舞
+SKILL_MYRIAD_SWORDS,만검귀환,Myriad Swords,万剑归宗
+SKILL_SWORD_MASTERY,검의 극의,Sword Mastery,剑之极意
+SKILL_CHARGE_ORDER,돌격 명령,Charge Order,突击号令
+SKILL_BATTLE_CRY,전장의 함성,Battle Cry,战场怒吼
+SKILL_BANNER_SPEAR,군기의 창,Banner Spear,军旗之枪
+SKILL_COMMANDER,지휘관,Commander,指挥官
+SKILL_HAMMER_OF_JUDGMENT,심판의 망치,Hammer of Judgment,审判之锤
+SKILL_CRUSADE_AURA,성전의 오라,Crusade Aura,圣战光环
+SKILL_WRATH_CROSS,천벌의 십자,Cross of Wrath,天罚十字
+SKILL_CRUSADER_OATH,성전사의 맹세,Crusader's Oath,圣战士誓约
+SKILL_SANCTUARY_WALL,성역의 장벽,Sanctuary Wall,圣域壁垒
+SKILL_BLESSED_LIGHT,축복의 빛,Blessed Light,祝福之光
+SKILL_SANCTUARY,성역,Sanctuary,圣域
+SKILL_GUARDIAN_VOW,수호 서약,Guardian's Vow,守护誓约
+SKILL_LONGBOW_SHOT,롱보우 사격,Longbow Shot,长弓射击
+SKILL_ELEMENTAL_VOLLEY,속성 연사,Elemental Volley,元素连射
+SKILL_PIERCING_SNIPE,관통 저격,Piercing Snipe,贯穿狙击
+SKILL_SKY_ARROW_RAIN,천궁의 비,Rain of Sky Arrows,天弓箭雨
+SKILL_HAWK_EYE,매의 눈,Hawk Eye,鹰眼
+SKILL_GALE_FLURRY,질풍 난무,Gale Flurry,疾风乱舞
+SKILL_WIND_POSSESSION,바람 정령 빙의,Wind Spirit Possession,风灵附身
+SKILL_SKY_BLADE_DANCE,천공 검무,Sky Blade Dance,天空剑舞
+SKILL_WIND_DANCE,바람의 춤,Wind Dance,风之舞
+SKILL_RUNE_QUAKE,룬 지진,Rune Quake,符文地震
+SKILL_RUNE_STEEL,룬 강철,Rune Steel,符文钢铁
+SKILL_EARTH_SHATTER,대지 분쇄,Earth Shatter,大地粉碎
+SKILL_RUNE_OF_RUIN,파괴의 룬,Rune of Ruin,破坏符文
+SKILL_CANNONBALL,포탄,Cannonball,炮弹
+SKILL_BOMBARD,포격,Bombard,炮击
+SKILL_CARPET_BOMBING,융단 폭격,Carpet Bombing,地毯轰炸
+SKILL_CANNON_BARRAGE,대포 일제사격,Cannon Barrage,大炮齐射
+SKILL_POWDER_MASTER,화약 장인,Powder Master,火药匠人
+SKILL_INFERNO,인페르노,Inferno,炼狱
+SKILL_METEOR_SHOWER,유성우,Meteor Shower,流星雨
+SKILL_ELEMENTAL_COLLAPSE,원소 붕괴,Elemental Collapse,元素崩坏
+SKILL_ELEMENTAL_DOMINION,원소 지배,Elemental Dominion,元素支配
+SKILL_HASTE_CHAIN,가속 연쇄,Haste Chain,加速连锁
+SKILL_TIME_STOP_FIELD,시간 정지장,Time Stop Field,时间停止领域
+SKILL_TIME_REWIND,시간 역행,Time Rewind,时间逆流
+SKILL_FLOW_TUNING,흐름 조율,Flow Tuning,流动调律
+SKILL_ASSASSINATE,암살,Assassinate,暗杀
+SKILL_SHADOW_CLOAK,그림자 은신,Shadow Cloak,暗影隐身
+SKILL_REAPER_DANCE,사신의 춤,Reaper's Dance,死神之舞
+SKILL_VITAL_STRIKE,급소 찌르기,Vital Strike,要害突刺
+SKILL_DARK_DAGGER,어둠 단검,Dark Dagger,暗影短剑
+SKILL_CURSED_DAGGERS,저주의 단검,Cursed Daggers,诅咒短剑
+SKILL_VEIL_OF_DREAD,공포의 장막,Veil of Dread,恐惧帷幕
+SKILL_ABYSS_GATE,심연의 문,Abyss Gate,深渊之门
+SKILL_DARK_PACT,어둠의 계약,Dark Pact,黑暗契约
+ADV_BLADEMASTER,블레이드마스터,Blademaster,剑圣
+ADV_WARLORD,워로드,Warlord,战争领主
+ADV_CRUSADER,크루세이더,Crusader,十字军
+ADV_SAINT_GUARDIAN,세인트 가디언,Saint Guardian,圣守护者
+ADV_RANGER,레인저,Ranger,游侠
+ADV_WIND_DANCER,윈드 댄서,Wind Dancer,风之舞者
+ADV_RUNE_BREAKER,룬 브레이커,Rune Breaker,符文破坏者
+ADV_BOMBARDIER,봄바디어,Bombardier,炮击手
+ADV_ARCHMAGE,아크메이지,Archmage,大魔导师
+ADV_TIME_WEAVER,타임 위버,Time Weaver,时间编织者
+ADV_ASSASSIN,어쌔신,Assassin,刺客
+ADV_SHADOW_CASTER,섀도우 캐스터,Shadow Caster,暗影施法者
+ADV_ROLE_BLADEMASTER,근접 딜·검기,"Melee damage, sword waves",近战输出·剑气
+ADV_ROLE_WARLORD,탱커·파티 지휘 버프,"Tank, party command buffs",坦克·队伍指挥增益
+ADV_ROLE_CRUSADER,신성 보스 딜·표식,"Holy boss damage, marks",神圣首领输出·烙印
+ADV_ROLE_SAINT_GUARDIAN,힐·보호막 탱커,Healing and shield tank,治疗·护盾坦克
+ADV_ROLE_RANGER,활 원거리 저격,Long-range bow sniper,弓箭远程狙击
+ADV_ROLE_WIND_DANCER,쌍곡도 속성 검무·회피,"Twin-blade elemental dance, evasion",双弯刀属性剑舞·闪避
+ADV_ROLE_RUNE_BREAKER,부위 파괴·방어 깨기 탱커,"Part-breaking, guard-shattering tank",部位破坏·破防坦克
+ADV_ROLE_BOMBARDIER,핸드 캐논 화약 포격,Hand cannon bombardment,手炮火药炮击
+ADV_ROLE_ARCHMAGE,원소 폭딜,Elemental burst damage,元素爆发输出
+ADV_ROLE_TIME_WEAVER,정지·둔화·아군 가속,"Stop, slow, ally haste",停止·减速·队友加速
+ADV_ROLE_ASSASSIN,보스 단일 딜·은신,"Single-target boss damage, stealth",首领单体输出·隐身
+ADV_ROLE_SHADOW_CASTER,암흑 마법 딜 + 침식·쇠약,"Dark magic damage, Erosion and Wither",暗黑魔法输出+侵蚀·衰弱
+ADV_PASSIVE_DESC_BLADEMASTER,5타마다 검기 자동 발사 100%,Every 5th hit fires a sword wave (100%),每5次攻击自动发射剑气100%
+ADV_PASSIVE_DESC_WARLORD,파티 주는 피해 +6% (리더면 +10%),Party damage +6% (+10% as leader),队伍伤害+6%（作为队长时+10%）
+ADV_PASSIVE_DESC_CRUSADER,표식 대상에게 주는 피해 +20%,+20% damage to marked foes,对烙印目标伤害+20%
+ADV_PASSIVE_DESC_SAINT_GUARDIAN,근처 아군 피해 20%를 대신 받고 자신은 받는 피해 -20%,Takes 20% of nearby allies' damage; own damage taken -20%,代替附近队友承受20%伤害，自身受到伤害-20%
+ADV_PASSIVE_DESC_RANGER,치명타 +15%,Crit +15%,暴击+15%
+ADV_PASSIVE_DESC_WIND_DANCER,"회피 뒤 1.5초 이동 +30%, 다음 공격 치명타","After a dodge: move +30% for 1.5s, next hit crits",闪避后1.5秒移动+30%，下次攻击必定暴击
+ADV_PASSIVE_DESC_RUNE_BREAKER,방어막 상대 피해 +30%,+30% damage against shields,对护盾伤害+30%
+ADV_PASSIVE_DESC_BOMBARDIER,화염 피해 +20%,Fire damage +20%,火焰伤害+20%
+ADV_PASSIVE_DESC_ARCHMAGE,다른 원소 스킬 3번 연속이면 +30%,Third different-element skill in a row +30%,连续第3个不同元素技能+30%
+ADV_PASSIVE_DESC_TIME_WEAVER,파티 쿨타임 -8%,Party cooldowns -8%,队伍冷却-8%
+ADV_PASSIVE_DESC_ASSASSIN,보스에게 치명타 +15%,Crit +15% against bosses,对首领暴击+15%
+ADV_PASSIVE_DESC_SHADOW_CASTER,디버프 걸린 적에게 피해 +20%,+20% damage to debuffed foes,对带减益的敌人伤害+20%
+ADV_BONUS_CRIT,치명타 %s,Crit %s,暴击 %s
+ADV_BONUS_POISE,강인도 %s,Poise %s,韧性 %s
+ADV_BONUS_DEF,방어 %s,Defense %s,防御 %s
+ADV_BONUS_HOLY_DAMAGE,신성 피해 %s,Holy damage %s,神圣伤害 %s
+ADV_BONUS_HEAL,치유량 %s,Healing %s,治疗量 %s
+ADV_BONUS_MP,MP %s,MP %s,MP %s
+ADV_BONUS_RANGE,사거리 %s,Range %s,射程 %s
+ADV_BONUS_EVADE,회피 %s,Evasion %s,闪避 %s
+ADV_BONUS_MOVE,이동 %s,Move speed %s,移动 %s
+ADV_BONUS_PART_BREAK_MULT,부위 파괴 %s,Part break %s,部位破坏 %s
+ADV_BONUS_BLAST_RADIUS,폭발 범위 %s,Blast radius %s,爆炸范围 %s
+ADV_BONUS_ELEMENT_DAMAGE,속성 피해 %s,Elemental damage %s,属性伤害 %s
+ADV_BONUS_COOLDOWN,쿨타임 %s,Cooldown %s,冷却 %s
+ADV_BONUS_MP_REGEN,MP 재생 %s,MP regen %s,MP回复 %s
+ADV_BONUS_BACK_ATTACK,백어택 피해 %s,Back attack damage %s,背击伤害 %s
+ADV_BONUS_DARK_DAMAGE,암흑 피해 %s,Dark damage %s,暗黑伤害 %s
+ADV_BONUS_DEBUFF_TIME,디버프 시간 %s,Debuff duration %s,减益持续 %s
+ADV_SLOT_SKILL_1,[1],[1],[1]
+ADV_SLOT_SKILL_2,[2],[2],[2]
+ADV_SLOT_SKILL_3,[3],[3],[3]
+ADV_SLOT_SKILL_4,[4],[4],[4]
+ADV_SLOT_ULTIMATE,[필살],[ULT],[必杀]
+ADV_SLOT_BASIC,[기본],[Basic],[普攻]
+ADV_SLOT_PASSIVE,[패시브] %s: %s,[Passive] %s: %s,[被动] %s：%s
+ADV_BUTTON,전직,Advance,转职
+ADV_RE_BUTTON,재전직,Re-advance,重新转职
+ADV_TITLE,%s 전직 — 갈래 고르기,Advance %s — choose a path,%s 转职——选择分支
+ADV_RE_TITLE,%s 재전직 — 다른 갈래로,Re-advance %s — switch path,%s 重新转职——换分支
+ADV_COST,금화 %s · %s등급 Lv%d부터 · 한 번 고르면 바꾸기 어려워요,%s Gold · %s grade Lv%d or higher · hard to change later,金币 %s · %s级 Lv%d起 · 选定后很难更改
+ADV_RE_COST,금화 %s + %s %d개 (가진 수 %d),%s Gold + %s ×%d (you have %d),金币 %s + %s ×%d（持有 %d）
+ADV_RE_WARN,재전직하면 레벨이 1이 됩니다 (등급·장비는 그대로),Re-advancing resets level to 1 (grade and gear stay),重新转职后等级变为1（等级品质与装备保留）
+ADV_MAIN_STATS,"주 능력치 %s (+20.75%%), 나머지 +15%%","Main stats %s (+20.75%%), others +15%%",主属性 %s（+20.75%%），其余 +15%%
+ADV_SKILLS,바뀌는 스킬,Skills that change,变化的技能
+ADV_DO,이 갈래로 전직,Advance to this path,转职为此分支
+ADV_RE_DO,이 갈래로 재전직,Re-advance to this path,重新转职为此分支
+ADV_CONFIRM,한 번 더 누르면 전직,Press again to advance,再按一次转职
+ADV_RE_CONFIRM,레벨 1이 됩니다! 한 번 더 누르면 재전직,Level resets to 1! Press again,等级将变为1！再按一次
+ADV_CURRENT,지금 갈래,Current path,当前分支
+ADV_BACK,돌아가기,Back,返回
+ADV_DONE,%s → %s 전직!,%s advanced to %s!,%s 转职为 %s！
+ADV_RE_DONE,%s → %s 재전직 (레벨 1),%s re-advanced to %s (Level 1),%s 重新转职为 %s（等级1）

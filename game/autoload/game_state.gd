@@ -8,7 +8,7 @@ enum Difficulty { EASY, NORMAL, HARD }
 ## 마지막으로 쓴 입력 기기가 바뀜 (keyboard / xbox / playstation / deck) → 화면의 버튼 이름을 다시 씀
 signal input_device_changed(device: String)
 
-const PROFILE_VERSION: int = 1
+const PROFILE_VERSION: int = 2   # 2: 캐릭터 advance(전직)·profile.materials (2026-12-07)
 
 var difficulty: Difficulty = Difficulty.NORMAL
 var current_floor: int = 0
@@ -70,6 +70,7 @@ func _blank_profile(diff: int, start_class: String) -> Dictionary:
 		"chars": [], "items": [], "roster": [],
 		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
 		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
+		"materials": {Advance.OBLIVION_WATER: 0},
 		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
 	}
 
@@ -113,6 +114,11 @@ func sanitize(data: Dictionary) -> int:
 		if int(data["packs"][k]) < 0:
 			data["packs"][k] = 0
 			fixes += 1
+	for k: Variant in data["materials"].keys():
+		var n: Variant = data["materials"][k]
+		if not (n is int or n is float) or int(n) < 0:
+			data["materials"][k] = 0   # 재료 개수가 숫자가 아니거나 음수
+			fixes += 1
 	# 캐릭터
 	var char_ids: Array[String] = Collection.class_ids()
 	for c: String in Collection.class_ids():
@@ -127,6 +133,7 @@ func sanitize(data: Dictionary) -> int:
 			fixes += 1
 			continue
 		fixes += _fix_entry(e, Grades.level_cap(_fixed_grade(e)))
+		fixes += Advance.sanitize_char(e)
 		seen[int(e["uid"])] = true
 		max_uid = maxi(max_uid, int(e["uid"]))
 		chars.append(e)

@@ -36,8 +36,29 @@ static func fx(m: Player, params: Dictionary) -> void:
 				"color": Color.html(String(g.get("glitter_color", "#FFEC96"))), "life": life * 2.5, "count": int(g["glitter"])})
 
 
+static var _adv_cfg_cache: Dictionary = {}
+
+
+## 스킬 모양 (tuning skills). 전직 스킬은 기존 스킬 모양에 tuning advance.skills[id]를 덮어씀 (전직기획 4장)
 static func cfg(skill_id: String) -> Dictionary:
-	return DataDB.get_tuning()["skills"].get(skill_id, {})
+	var t: Dictionary = DataDB.get_tuning()
+	if t["skills"].has(skill_id):
+		return t["skills"][skill_id]
+	if _adv_cfg_cache.has(skill_id):
+		return _adv_cfg_cache[skill_id]
+	var over: Dictionary = t.get("advance", {}).get("skills", {}).get(skill_id, {})
+	var from: String = String(over.get("from", ""))
+	if not over.has("from"):
+		for row: Dictionary in DataDB.get_table("advance_skills"):
+			if row["id"] == skill_id:
+				from = String(row.get("base_skill", ""))
+				break
+	var out: Dictionary = (t["skills"].get(from, {}) as Dictionary).duplicate(true)
+	for k: String in over:
+		if k != "from" and not k.begins_with("_"):
+			out[k] = over[k]
+	_adv_cfg_cache[skill_id] = out
+	return out
 
 
 static func _color(c: Dictionary, default: Color = Color.WHITE) -> Color:
@@ -55,20 +76,31 @@ static func per_hit(row: Dictionary, c: Dictionary) -> Dictionary:
 	return {"coef": coef, "hits": hits}
 
 
+## 스킬을 쓰고 시전자가 묶여 있는 시간(초)을 돌려줌. 모양별 타격 뒤에 전직 스킬 덧붙임 효과(파티 버프 등)
 static func cast(m: Player, row: Dictionary) -> float:
-	var stage: FloorStage = m.stage
-	var id: String = row["id"]
-	var c: Dictionary = cfg(id)
+	var c: Dictionary = cfg(row["id"])
 	var ph: Dictionary = per_hit(row, c)
-	ph["coef"] = float(ph["coef"]) * m.skill_coef_mult(row.get("slot", ""))   # 하위 캐릭터 70%, 등급 보너스
+	ph["coef"] = float(ph["coef"]) * m.skill_coef_mult(row.get("slot", ""))
 	var element: String = row.get("element", "physical")
 	if element == "lightning|ice":
 		m.elemental_toggle = not m.elemental_toggle
 		element = "ice" if m.elemental_toggle else "lightning"
+	ph["coef"] = float(ph["coef"]) * m.elem_chain_mult(element)   # 원소 지배
+	var t: float = _cast_body(m, row, c, ph, element)
+	_cast_extras(m, row, c, ph, element)
+	return t
+
+
+static func _cast_body(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary, element: String) -> float:
+	var stage: FloorStage = m.stage
+	var id: String = row["id"]
 	var base: Dictionary = {
 		"coef": ph["coef"], "element": element, "stagger": 50,
 		"knockback": 50.0 * m.facing, "hitstop": 0.05, "shake": 1.5, "skill": id,
 	}
+	for k: String in ["crit_bonus", "part_mult", "extra_status", "boss_status", "shield_break"]:   # 전직 스킬 타격 값
+		if c.has(k):
+			base[k] = c[k]
 	if c.has("status"):
 		base["status"] = c["status"]
 	if c.has("statuses"):
@@ -110,6 +142,8 @@ static func cast(m: Player, row: Dictionary) -> float:
 						return
 					var hit: Dictionary = base.duplicate()
 					hit["knockback"] = 0.0
+					if i == hits - 1 and c.has("final_stagger"):   # 사신의 춤: 마지막 타 보스 경직
+						hit["stagger"] = float(c["final_stagger"])
 					for t: Node2D in stage.enemies_in_circle(m.position, float(c["radius"])):
 						if c.get("no_damage", false):
 							t.status.apply(c["status"][0], int(c["status"][1]))
@@ -176,13 +210,22 @@ static func cast(m: Player, row: Dictionary) -> float:
 			for t: Node2D in chain:
 				stage.deal_hit(m, t, base)
 				pts.append(t.position + Vector2(randf_range(-4, 4), -30))
+			if c.has("cdr_per_hit"):   # 가속 연쇄: 맞힌 적 수만큼 아군 쿨타임 감소
+				for a: Player in stage.allies():
+					for slot: String in a.cooldowns:
+						a.cooldowns[slot] = maxf(0.0, float(a.cooldowns[slot]) - float(c["cdr_per_hit"]) * chain.size())
 			fx(m, {"kind": "bolt", "pos": Vector2.ZERO, "points": pts, "color": color, "life": 0.3})
 			return 0.35
 		"screen":
 			for i: int in hits:
+				var hit_i: Dictionary = base.duplicate()
+				if c.has("status_cycle"):   # 원소 붕괴: 불·얼음·번개 차례
+					hit_i["status"] = c["status_cycle"][i % (c["status_cycle"] as Array).size()]
+				if i == hits - 1 and c.has("final_stagger"):   # 사신의 춤: 마지막 타 경직
+					hit_i["stagger"] = float(c["final_stagger"])
 				stage.schedule(0.15 + i * interval, func() -> void:
 					for t: Node2D in stage.enemies_on_screen():
-						stage.deal_hit(m, t, base)
+						stage.deal_hit(m, t, hit_i)
 						fx(m, {"kind": c.get("fx", "ring") if c.get("fx", "") != "bolt" else "bolt", "pos": t.position if c.get("fx", "") != "bolt" else Vector2.ZERO,
 								"points": PackedVector2Array([t.position + Vector2(8, -200), t.position + Vector2(-4, -60), t.position + Vector2(2, -20)]),
 								"radius": 40.0, "color": color, "life": 0.3})
@@ -206,7 +249,9 @@ static func cast(m: Player, row: Dictionary) -> float:
 		"heal":
 			for a: Player in stage.allies():
 				if a.position.distance_to(m.position) <= float(c["radius"]):
-					a.heal(roundi(a.max_hp * float(c["ratio"])))
+					a.heal(roundi(a.max_hp * float(c["ratio"]) * m.heal_mult()))
+					if c.get("cleanse_all", false):   # 축복의 빛: 상태이상 모두 정화
+						a.status.clear_all()
 					fx(m, {"kind": "ring", "pos": a.position, "radius": 20.0, "color": color, "life": 0.5})
 			return 0.4
 		"counter":
@@ -250,8 +295,9 @@ static func _cast_projectiles(m: Player, stage: FloorStage, c: Dictionary, base:
 		hits: int, interval: float, color: Color) -> void:
 	var speed: float = float(c["speed"])
 	var life: float = float(c["life"])
+	var windup: float = float(c.get("windup", 0.0))   # 관통 저격: 조준한 뒤 쏨
 	for i: int in hits:
-		stage.schedule(i * interval if c.has("interval") else 0.0, func() -> void:
+		stage.schedule(windup + (i * interval if c.has("interval") else 0.0), func() -> void:
 			if m.is_dead:
 				return
 			var vel: Vector2 = Vector2(speed * m.facing, 0)
@@ -260,8 +306,67 @@ static func _cast_projectiles(m: Player, stage: FloorStage, c: Dictionary, base:
 				vel = Vector2(cos(ang) * speed * m.facing, sin(ang) * speed * 0.5)
 			if c.get("lob", false):
 				var land: Vector2 = m.position + Vector2((40.0 + randf() * float(c.get("spread", 60))) * m.facing, randf_range(-20, 20))
+				if c.get("line", false):   # 융단 폭격: 앞쪽 일직선으로 차례로
+					land = m.position + Vector2((40.0 + float(c.get("line_step", 22)) * i) * m.facing, 0)
 				vel = (land - m.position) / life
 			stage.spawn_projectile({"shooter": m, "hit": base, "pos": m.position + Vector2(10 * m.facing, 0),
 					"velocity": vel, "radius": float(c.get("radius", 10)), "life": life,
-					"pierce": c.get("pierce", false), "explode": float(c.get("explode", 0)),
+					"pierce": c.get("pierce", false), "explode": float(c.get("explode", 0)) * m.blast_mult(),
 					"lob": c.get("lob", false), "shape": c.get("shape", "orb"), "color": color}))
+
+
+## 전직 스킬 덧붙임 효과 (tuning advance.skills): 검기·마무리 회오리, 도발, 파티 버프·회복·필살기·보호막·피격 무효, 은신
+static func _cast_extras(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary, element: String) -> void:
+	var stage: FloorStage = m.stage
+	var id: String = row["id"]
+	var color: Color = _color(c)
+	var hit: Dictionary = {"coef": ph["coef"], "element": element, "stagger": 40, "knockback": 40.0 * m.facing,
+			"hitstop": 0.04, "shake": 1.0, "skill": id}
+	if c.has("wave"):   # 초승 검기: 끌어모은 뒤 검기가 날아감
+		var w: Dictionary = c["wave"]
+		var wh: Dictionary = hit.duplicate()
+		wh["coef"] = float(ph["coef"]) * float(w.get("coef_ratio", 1.0))
+		stage.schedule(0.12, func() -> void:
+			if m.is_dead:
+				return
+			stage.spawn_projectile({"shooter": m, "hit": wh, "pos": m.position + Vector2(16 * m.facing, 0),
+					"velocity": Vector2(float(w["speed"]) * m.facing, 0), "radius": float(w.get("radius", 10)),
+					"life": float(w["life"]), "pierce": true, "shape": String(w.get("shape", "crescent")), "color": color}))
+	if c.has("finisher"):   # 폭풍 검무: 마지막 회오리
+		var f: Dictionary = c["finisher"]
+		var fh: Dictionary = hit.duplicate()
+		fh["coef"] = float(f["coef"]) * m.skill_coef_mult(row.get("slot", ""))
+		fh["knockback"] = 0.0
+		var delay: float = int(ph["hits"]) * float(c.get("interval", 0.1)) + 0.05
+		stage.schedule(delay, func() -> void:
+			if m.is_dead:
+				return
+			for t: Node2D in stage.enemies_in_circle(m.position, float(f["radius"])):
+				stage.deal_hit(m, t, fh)
+			fx(m, {"kind": "ring", "pos": m.position, "radius": float(f["radius"]), "color": color, "life": 0.3}))
+	if c.has("taunt") and String(c.get("kind", "")) != "counter":   # 전장의 함성: 주변 적 도발
+		for t: Node2D in stage.enemies_in_circle(m.position, float(c.get("taunt_radius", 160))):
+			(t as Monster).taunt(m, float(c["taunt"]))
+	if c.has("party_buff"):   # 돌격 명령
+		var pb: Dictionary = c["party_buff"]
+		for a: Player in stage.allies():
+			a.add_buff(String(pb.get("id", id + "_party")), float(pb["duration"]), pb)
+	if c.has("party_heal"):   # 군기의 창·시간 역행
+		for a: Player in stage.allies():
+			a.heal(roundi(a.max_hp * float(c["party_heal"]) * m.heal_mult()))
+	if c.has("party_ult"):   # 시간 역행: 필살기 게이지
+		for a: Player in stage.allies():
+			a.ult = minf(100.0, a.ult + float(c["party_ult"]))
+	if c.has("party_shield"):   # 성역의 장벽
+		var sh: Dictionary = c["party_shield"]
+		for a: Player in stage.allies():
+			if a.position.distance_to(m.position) <= float(sh.get("radius", 160)):
+				a.add_shield(roundi(a.max_hp * float(sh["ratio"]) * m.heal_mult()), float(sh["duration"]))
+				fx(m, {"kind": "ring", "pos": a.position, "follow": a, "radius": 20.0, "color": color, "life": 0.6})
+	if c.has("party_negate"):   # 성역: 파티원 각자 피격 1회 무효
+		for a: Player in stage.allies():
+			a.set_negate(float(c["party_negate"]))
+	if c.has("invuln"):   # 그림자 은신
+		m.set_invulnerable(float(c["invuln"]))
+	if c.has("next_hit_mult"):
+		m.set_next_hit(float(c["next_hit_mult"]))

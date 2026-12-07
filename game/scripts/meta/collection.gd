@@ -31,6 +31,17 @@ static func sub_skill_slots() -> Array:
 	return tuning().get("difficulty", {}).get("sub_skills", {}).get(str(int(GameState.difficulty)), ["skill_1", "skill_2"])
 
 
+## 그림 id: 전직했고 전직 그림이 있으면 전직 id(blademaster 등), 아니면 캐릭터 id (전직기획 5단계)
+static func art_id(c: Dictionary) -> String:
+	return art_for(String(c.get("id", "")), Advance.of(c))
+
+
+static func art_for(char_id: String, advance_id: String) -> String:
+	if advance_id != "" and ResourceLoader.exists("res://assets/characters/%s/base.png" % advance_id):
+		return advance_id
+	return char_id
+
+
 static func class_of(id: String) -> String:
 	return tuning()["sub_characters"].get(id, id)
 
@@ -283,7 +294,8 @@ static func party_avg_grade() -> String:
 ## Player.setup에 넘길 출진 정보
 static func member_build(c: Dictionary) -> Dictionary:
 	var b: Dictionary = {"uid": c["uid"], "id": c["id"], "class": class_of(c["id"]), "sub": is_sub(c["id"]),
-			"level": int(c["level"]), "grade": c["grade"], "stars": int(c.get("stars", 0)), "stance": String(c.get("stance", stance_default())), "row": row_of(c)}
+			"level": int(c["level"]), "grade": c["grade"], "stars": int(c.get("stars", 0)), "stance": String(c.get("stance", stance_default())), "row": row_of(c),
+			"advance": Advance.of(c)}
 	for slot: String in SLOTS:
 		var it: Dictionary = equipped(int(c["uid"]), slot)
 		if not it.is_empty():
@@ -316,6 +328,11 @@ static func row_default(id: String) -> int:
 
 
 static func row_of(c: Dictionary) -> int:
+	if not c.has("row") and Advance.is_advanced(c):   # 전직하면 갈래 거리 띠의 줄 (봄바디어 드워프 → 3열)
+		var band: String = String(DataDB.get_advance(Advance.of(c)).get("band", ""))
+		var by_band: Dictionary = tuning()["formation"].get("band_default_row", {})
+		if by_band.has(band):
+			return int(by_band[band])
 	return int(c.get("row", row_default(String(c["id"]))))
 
 

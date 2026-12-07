@@ -14,7 +14,7 @@
     {
       "file": "status_effects.csv",
       "sheet": "03 1-3. 속성과 상태이상",
-      "rows": 6
+      "rows": 8
     },
     {
       "file": "class_base_stats.csv",
@@ -275,6 +275,21 @@
       "file": "settings_menu.csv",
       "sheet": "55 9-5. 조작과 설정 메뉴 2",
       "rows": 5
+    },
+    {
+      "file": "class_advance.csv",
+      "sheet": "56 전직 갈래",
+      "rows": 12
+    },
+    {
+      "file": "advance_skills.csv",
+      "sheet": "57 전직 스킬",
+      "rows": 51
+    },
+    {
+      "file": "advance_rules.csv",
+      "sheet": "58 전직 규칙",
+      "rows": 14
     }
   ]
 }

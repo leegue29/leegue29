@@ -28,10 +28,10 @@ func _init(owner: Player) -> void:
 	me = owner
 	_cfg = DataDB.get_tuning()["ai"]
 	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
-	_band = String(cr.get("class_band", {}).get(owner.class_id, "melee"))
-	_band_dist = float(cr.get("bands", {}).get(_band, {}).get("distance", 0))
+	_band = owner.band()   # 전직하면 갈래 띠·사거리 (전직기획 2장)
+	_band_dist = owner.band_distance()
 	_body_gap = _band in cr.get("body_gap_bands", [])
-	_shoots = cr.get("basic_shot", {}).has(owner.class_id)
+	_shoots = not owner.shot_cfg().is_empty()
 	_ranged = _band != "melee"
 	_skill_timer = randf_range(0.5, 1.5)
 	_form = DataDB.get_tuning()["formation"]
@@ -163,10 +163,9 @@ func think(delta: float) -> Dictionary:
 ## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
 ## 가장 앞(적 쪽)에 선 근접 아군의 x (없으면 NAN). side -1이면 적은 오른쪽이라 가장 큰 x
 func _melee_front(stage: FloorStage, side: float) -> float:
-	var bands: Dictionary = DataDB.get_tuning().get("combat_range", {}).get("class_band", {})
 	var front: float = NAN
 	for p: Player in stage.allies():
-		if p == me or String(bands.get(p.class_id, "melee")) != "melee":
+		if p == me or p.band() != "melee":
 			continue
 		if is_nan(front) or (p.position.x > front if side < 0.0 else p.position.x < front):
 			front = p.position.x

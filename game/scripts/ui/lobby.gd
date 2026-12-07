@@ -20,6 +20,7 @@ var _picker: String = ""          # equip_slot
 var _sel_uid: int = 0              # 출진 배치 칸: 고른 캐릭터 (0 = 없음)
 var _picker_arg: Variant = null
 var _confirm_dismantle: int = 0
+var _advance_pick: String = ""     # 전직 화면: 한 번 누른 갈래 (한 번 더 누르면 전직)
 var _confirm_auto: bool = false     # 자동 합성 버튼도 두 번 눌러야
 var _confirm_recommend: bool = false   # 추천 명단 버튼도 두 번 눌러야 (명단·장비를 바꿈)
 var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더 높은 등급)는 두 번 눌러야 합성
@@ -46,7 +47,7 @@ func _ready() -> void:
 	if ResourceLoader.load_threaded_get_status(FLOOR_SCENE) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(FLOOR_SCENE)
 	Player.warm_frames(GameState.profile["roster"].map(func(uid: Variant) -> String:
-		return String(Collection.char_by_uid(int(uid)).get("id", ""))))
+		return Collection.art_id(Collection.char_by_uid(int(uid)))))
 	_backdrop = MenuBackdrop.new()
 	add_child(_backdrop)
 	_backdrop.setup(String(FloorPlan.build(clampi(GameState.current_floor, 1, _max_floor()))["background"]), [],
@@ -152,6 +153,7 @@ func _max_floor() -> int:
 func _set_tab(t: String) -> void:
 	_tab = t
 	_picker = ""
+	_advance_pick = ""
 	_confirm_dismantle = 0
 	_confirm_fusion = 0
 	_confirm_recommend = false
@@ -637,7 +639,7 @@ func _build_formation(box: VBoxContainer) -> void:
 func _cell_button(c: Dictionary, leader: bool, on_press: Callable) -> Button:
 	var b: Button = UiKit.button("", on_press, CELL_SIZE)
 	b.tooltip_text = Collection.char_name(c["id"])
-	var face: Control = UiKit.portrait_slot(String(c["id"]), 26, leader)
+	var face: Control = UiKit.portrait_slot(Collection.art_id(c), 26, leader)
 	face.position = Vector2(3, 3)
 	b.add_child(face)
 	var n: Label = UiKit.label(Collection.char_name(c["id"]), 7, UiKit.TEXT)
@@ -653,6 +655,10 @@ func _cell_button(c: Dictionary, leader: bool, on_press: Callable) -> Button:
 	g.clip_text = true
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(g)
+	if Advance.is_advanced(c):   # 전직 갈래 문장 (얼굴 오른쪽 아래)
+		var em: BranchEmblem = BranchEmblem.make(Advance.of(c), 9.0)
+		em.position = Vector2(22, 20)
+		b.add_child(em)
 	if leader:
 		var crown: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_crown.png", 11.0)
 		crown.position = Vector2(-2, -4)
@@ -715,6 +721,10 @@ func _result_summary() -> String:
 			var sk: String = tr("MYTHIC_SHARDS_SUM") % tr("SET_" + String(c["set"]).to_upper())
 			counts[sk] = int(counts.get(sk, 0)) + int(c["amount"])
 			continue
+		if c["type"] == "material":
+			var mk: String = tr("ITEM_" + String(c["id"]).to_upper())
+			counts[mk] = int(counts.get(mk, 0)) + int(c["amount"])
+			continue
 		var key: String = c["type"] if not c["type"] in ["character", "equip"] else "%s_%s" % [c["type"], c["grade"]]
 		counts[key] = int(counts.get(key, 0)) + 1
 	var parts: Array[String] = []
@@ -753,6 +763,9 @@ func _build_chars() -> void:
 	if _picker == "equip_slot":
 		_build_equip_picker(detail, c2, String(_picker_arg))
 		return
+	if _picker == "advance":
+		_build_advance_picker(detail, c2)
+		return
 	_char_detail(detail, c2)
 	if focus != null and _picker == "":
 		focus.grab_focus.call_deferred()
@@ -763,7 +776,7 @@ func _char_row(c: Dictionary, on_press: Callable, in_roster: bool) -> Button:
 	var row: HBoxContainer = UiKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.position = Vector2(3, 1)
-	var icon: TextureRect = UiKit.char_icon(c["id"], 24)
+	var icon: TextureRect = UiKit.char_icon(Collection.art_id(c), 24)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
 	var name: Label = UiKit.label(("★ " if in_roster else "") + Collection.char_name(c["id"]), 8)
@@ -771,6 +784,8 @@ func _char_row(c: Dictionary, on_press: Callable, in_roster: bool) -> Button:
 	row.add_child(name)
 	row.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	row.add_child(UiKit.label("Lv%d" % int(c["level"]), 8, UiKit.DIM))
+	if Advance.is_advanced(c):   # 전직 갈래 문장
+		row.add_child(BranchEmblem.make(Advance.of(c), 10.0))
 	b.add_child(row)
 	return b
 
@@ -785,11 +800,16 @@ func _select_char(uid: int) -> void:
 func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	var top: HBoxContainer = UiKit.hbox(8)
 	box.add_child(top)
-	top.add_child(UiKit.char_icon(c["id"], 64))
+	top.add_child(UiKit.char_icon(Collection.art_id(c), 64))
 	var info: VBoxContainer = UiKit.vbox(2)
 	top.add_child(info)
 	info.add_child(UiKit.label(Collection.char_name(c["id"]) + ("  " + tr("CHAR_SUB_TAG") if Collection.is_sub(c["id"]) else ""), 11))
 	info.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
+	if Advance.is_advanced(c):   # 전직 갈래 이름 + 문장
+		var adv_row: HBoxContainer = UiKit.hbox(3)
+		adv_row.add_child(BranchEmblem.make(Advance.of(c), 10.0))
+		adv_row.add_child(UiKit.label(tr("ADV_" + Advance.of(c).to_upper()), 8, Color(0.75, 0.9, 1.0)))
+		info.add_child(adv_row)
 	info.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(c["level"]), Grades.level_cap(c["grade"])], 8))
 	info.add_child(UiKit.bar(float(c["exp"]) / float(Collection.level_need(int(c["level"]))), 120, Color(0.4, 0.8, 1)))
 	info.add_child(UiKit.label(tr("CHAR_FUSION"), 8, UiKit.DIM))   # 합성치는 숫자 없이 막대로만
@@ -807,6 +827,13 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 				pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				pl.custom_minimum_size.x = 230
 				info.add_child(pl)
+				if Advance.is_advanced(c):   # 전직 패시브 (기본 패시브와 같이 열림)
+					var aid: String = Advance.of(c).to_upper()
+					var al: Label = UiKit.label(tr("CHAR_PASSIVE") % [tr("SKILL_" + _adv_passive_id(Advance.of(c)).to_upper()), tr("ADV_PASSIVE_DESC_" + aid)]
+							+ ("" if open else " " + tr("CHAR_PASSIVE_LOCKED") % int(row["unlock_level"])), 7, Color(0.75, 0.9, 1.0) if open else UiKit.DIM)
+					al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					al.custom_minimum_size.x = 230
+					info.add_child(al)
 	var build: Dictionary = Collection.member_build(c)
 	var s: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", build["class"]), build)
 	box.add_child(UiKit.label(tr("CHAR_STATS") % [int(s["max_hp"]), int(s["max_mp"]), roundi(s["phys_attack"]),
@@ -838,8 +865,164 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 	box.add_child(row)
 	var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
 	row.add_child(UiKit.button(tr("CHAR_ROSTER_OUT" if in_roster else "CHAR_ROSTER_IN"), _toggle_roster.bind(int(c["uid"])), Vector2(120, 18)))
+	if not Collection.is_sub(String(c["id"])):   # 전직 (S등급부터, 전직기획 1장)
+		row.add_child(UiKit.button(tr("ADV_RE_BUTTON" if Advance.is_advanced(c) else "ADV_BUTTON"), _open_advance_picker, Vector2(60, 18)))
 	var dis_text: String = tr("CHAR_DISMANTLE_CONFIRM") % Grades.dismantle_gold(c["grade"]) if _confirm_dismantle == int(c["uid"]) else tr("CHAR_DISMANTLE")
 	row.add_child(UiKit.button(dis_text, _dismantle_char.bind(int(c["uid"])), Vector2(170, 18)))
+
+
+# ---------------------------------------------------------------- 전직 (전직기획 v1)
+
+func _open_advance_picker() -> void:
+	_picker = "advance"
+	_advance_pick = ""
+	_refresh()
+
+
+func _adv_passive_id(adv_id: String) -> String:
+	for s: Dictionary in DataDB.get_advance_skills(adv_id):
+		if s["slot"] == "passive_adv":
+			return String(s["id"])
+	return ""
+
+
+## 두 갈래 비교 카드: 이름·역할·거리, 주 능력치·보정, 바뀌는 스킬, 전직 패시브, 전직(재전직) 버튼
+func _build_advance_picker(box: VBoxContainer, c: Dictionary) -> void:
+	var readv: bool = Advance.is_advanced(c)
+	box.add_child(UiKit.label(tr("ADV_RE_TITLE" if readv else "ADV_TITLE") % Collection.char_name(c["id"]), 10, UiKit.FOCUS))
+	var cost: String = tr("ADV_RE_COST") % [UiKit.num(Advance.readvance_gold()), tr("ITEM_" + Advance.readvance_item().to_upper()),
+			Advance.readvance_item_count(), Advance.material_count(Advance.readvance_item())] if readv else tr("ADV_COST") % [UiKit.num(Advance.gold_cost()), Advance.required_grade(), Advance.required_level()]
+	box.add_child(UiKit.label(cost, 7, UiKit.DIM))
+	if readv:
+		box.add_child(UiKit.label(tr("ADV_RE_WARN"), 7, Color(1, 0.55, 0.4)))
+	var cards: HBoxContainer = UiKit.hbox(6)
+	box.add_child(cards)
+	var focus: Button = null
+	for row: Dictionary in Advance.branches(c):
+		var b: Button = _advance_card(cards, c, row, readv)
+		if focus == null and not b.disabled:
+			focus = b
+	box.add_child(UiKit.button(tr("ADV_BACK"), _close_picker, Vector2(80, 16)))
+	if focus != null:
+		focus.grab_focus.call_deferred()
+
+
+func _advance_card(parent: HBoxContainer, c: Dictionary, row: Dictionary, readv: bool) -> Button:
+	var adv_id: String = String(row["id"])
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiKit.frame_box(Color(0.9, 0.95, 1.2) if Advance.of(c) == adv_id else Color.WHITE, 2))
+	panel.custom_minimum_size = Vector2(176, 0)
+	parent.add_child(panel)
+	var v: VBoxContainer = UiKit.vbox(1)
+	panel.add_child(v)
+	var head: HBoxContainer = UiKit.hbox(3)
+	head.add_child(BranchEmblem.make(adv_id, 12.0))
+	head.add_child(UiKit.label(tr("ADV_" + adv_id.to_upper()), 10, Color(0.75, 0.9, 1.0)))
+	v.add_child(head)
+	var range_txt: String = tr("BAND_" + String(row["band"]).to_upper())
+	if String(row.get("range", "")) != "":
+		range_txt += " %s" % String(row["range"])
+	v.add_child(UiKit.label(tr("CLASS_ROLE_LINE") % [range_txt, tr("ADV_ROLE_" + adv_id.to_upper())], 7))
+	var mains: PackedStringArray = []
+	for s: String in String(row["main_stats"]).split("|"):
+		mains.append(tr("STAT_" + s.to_upper()))
+	v.add_child(UiKit.label(tr("ADV_MAIN_STATS") % " · ".join(mains), 7, UiKit.FOCUS))
+	var bonuses: PackedStringArray = []
+	for k: String in Combat.advance_bonus(row):
+		var val: float = float(Combat.advance_bonus(row)[k])
+		var vs: String = "×%.1f" % val if k == "part_break_mult" else ("%+d%%" % roundi(val * 100.0))
+		bonuses.append(tr("ADV_BONUS_" + k.to_upper()) % vs)
+	v.add_child(UiKit.label(", ".join(bonuses), 7, Color(0.6, 1, 0.7)))
+	v.add_child(UiKit.label(tr("ADV_SKILLS"), 7, UiKit.DIM))
+	for s: Dictionary in DataDB.get_advance_skills(adv_id):
+		var slot: String = String(s["slot"])
+		var line: String = tr("SKILL_" + String(s["id"]).to_upper())
+		if slot == "passive_adv":
+			line = tr("ADV_SLOT_PASSIVE") % [line, tr("ADV_PASSIVE_DESC_" + adv_id.to_upper())]
+		else:
+			if String(s.get("coef", "")) != "":
+				var hits: int = int(s["hits"]) if String(s.get("hits", "")) != "" else 1
+				line += "  %s%%" % String(s["coef"]) + (" ×%d" % hits if hits > 1 else "")
+			line = tr("ADV_SLOT_" + slot.to_upper()) + " " + line
+		v.add_child(UiKit.label(line, 7))
+	UiKit.wrap_labels(v, 156)
+	var reason: String = Advance.can_readvance(c, adv_id) if readv else Advance.can_advance(c, adv_id)
+	var text: String
+	if readv and Advance.of(c) == adv_id:
+		text = tr("ADV_CURRENT")
+	elif _advance_pick == adv_id:
+		text = tr("ADV_RE_CONFIRM" if readv else "ADV_CONFIRM")
+	else:
+		text = tr("ADV_RE_DO" if readv else "ADV_DO")
+	var b: Button = UiKit.button(text, _press_advance.bind(int(c["uid"]), adv_id), Vector2(156, 18))
+	b.disabled = reason != ""
+	v.add_child(b)
+	if reason != "" and not (readv and Advance.of(c) == adv_id):
+		v.add_child(UiKit.label(Advance.reason_text(reason), 7, Color(1, 0.6, 0.4)))
+	return b
+
+
+func _close_picker() -> void:
+	_picker = ""
+	_advance_pick = ""
+	_refresh()
+
+
+## 한 번 누르면 확인, 한 번 더 누르면 전직 (재전직은 레벨 1 경고가 버튼에 뜸)
+func _press_advance(uid: int, adv_id: String) -> void:
+	var c: Dictionary = Collection.char_by_uid(uid)
+	if c.is_empty():
+		return
+	if _advance_pick != adv_id:
+		_advance_pick = adv_id
+		_refresh()
+		return
+	var readv: bool = Advance.is_advanced(c)
+	var reason: String = Advance.readvance(c, adv_id) if readv else Advance.advance(c, adv_id)
+	_advance_pick = ""
+	if reason != "":
+		_say(Advance.reason_text(reason))
+		_refresh()
+		return
+	_say(tr("ADV_RE_DONE" if readv else "ADV_DONE") % [Collection.char_name(c["id"]), tr("ADV_" + adv_id.to_upper())])
+	AudioBus.sfx("level_up")
+	_picker = ""
+	_save()
+	_refresh()
+	_advance_fx(adv_id)
+
+
+## 전직 연출: 화면 가운데 빛기둥 + 갈래 문장이 커졌다 사라짐 (그림 없이 코드로)
+func _advance_fx(adv_id: String) -> void:
+	var col: Color = Color.html(String(DataDB.get_tuning().get("advance", {}).get("emblem_colors", {}).get(adv_id, "ffffff")))
+	var layer: Control = Control.new()
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var vp: Vector2 = get_viewport_rect().size
+	var pillar: ColorRect = ColorRect.new()
+	pillar.color = Color(col.r, col.g, col.b, 0.0)
+	pillar.size = Vector2(60, vp.y)
+	pillar.position = Vector2(vp.x * 0.5 - 30, 0)
+	pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(pillar)
+	var em: BranchEmblem = BranchEmblem.make(adv_id, 48.0)
+	em.position = vp * 0.5 - Vector2(24, 24)
+	em.pivot_offset = Vector2(24, 24)
+	em.scale = Vector2(0.2, 0.2)
+	layer.add_child(em)
+	var name_l: Label = UiKit.label(tr("ADV_" + adv_id.to_upper()), 14, UiKit.FOCUS)
+	name_l.position = vp * 0.5 + Vector2(-80, 30)
+	name_l.size = Vector2(160, 20)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(name_l)
+	var tw: Tween = create_tween()
+	tw.tween_property(pillar, "color:a", 0.55, 0.25)
+	tw.parallel().tween_property(em, "scale", Vector2(1.2, 1.2), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(em, "scale", Vector2.ONE, 0.15)
+	tw.tween_interval(0.7)
+	tw.tween_property(layer, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(layer.queue_free)
 
 
 func _toggle_roster(uid: int) -> void:

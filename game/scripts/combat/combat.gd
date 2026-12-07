@@ -47,6 +47,17 @@ static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary
 	var s: Dictionary = level_stats(class_row, level)
 	for k: String in s:
 		s[k] = float(s[k]) * mult
+	# 전직 (전직기획 3장): 모든 능력치 ×1.15, 갈래 주 능력치 2개 ×1.05 더 (advance_rules.csv, class_advance.csv)
+	var adv: Dictionary = {}
+	if String(build.get("advance", "")) != "" and not build.get("sub", false):
+		adv = DataDB.get_advance(String(build["advance"]))
+	if not adv.is_empty():
+		var all_mult: float = float(DataDB.get_advance_rule("stat_mult", "1"))
+		var main_mult: float = float(DataDB.get_advance_rule("main_stat_mult", "1"))
+		var mains: PackedStringArray = String(adv.get("main_stats", "")).split("|", false)
+		for k: String in s:
+			s[k] = float(s[k]) * all_mult * (main_mult if k in mains else 1.0)
+	var bonus: Dictionary = advance_bonus(adv)
 	var unarmed: Dictionary = tuning["unarmed"]
 	var w_atk: float = float(unarmed["attack"])
 	var w_mag: float = float(unarmed["magic"])
@@ -72,18 +83,30 @@ static func member_stats(class_row: Dictionary, build: Dictionary) -> Dictionary
 	var ot: Dictionary = EquipOptions.totals(build)
 	var o: Dictionary = ot["sum"]
 	var atk_mult: float = 1.0 + float(o.get("attack_pct", 0)) / 100.0
-	return {
+	var out: Dictionary = {
 		"max_hp": roundi((100.0 + s["con"] * 12.0 + level * 8.0 + hp_bonus) * (1.0 + float(o.get("hp_pct", 0)) / 100.0)),
-		"max_mp": roundi((50.0 + (s["int"] + s["wis"]) * 5.0) * (1.0 + float(o.get("mp_pct", 0)) / 100.0)),
+		"max_mp": roundi((50.0 + (s["int"] + s["wis"]) * 5.0) * (1.0 + float(o.get("mp_pct", 0)) / 100.0) * (1.0 + float(bonus.get("mp", 0.0)))),
 		"phys_attack": phys * atk_mult,
 		"magic_attack": (w_mag + s["int"] * 2.5) * atk_mult,
 		"holy_attack": (w_mag + s["wis"] * 2.0) * atk_mult,
-		"crit_rate": 0.05 + s["dex"] * 0.003 + float(o.get("crit_rate", 0)) / 100.0,
-		"defense": def * (1.0 + float(o.get("def_pct", 0)) / 100.0),
+		"crit_rate": 0.05 + s["dex"] * 0.003 + float(o.get("crit_rate", 0)) / 100.0 + float(bonus.get("crit", 0.0)),
+		"defense": def * (1.0 + float(o.get("def_pct", 0)) / 100.0) * (1.0 + float(bonus.get("def", 0.0))),
 		"ring_element": ring_element,
 		"opts": o,
 		"uniques": ot["unique"],
+		"advance_bonus": bonus,
 	}
+	return out
+
+
+## 전직 갈래 보정 (class_advance.csv 보정 1·2): {crit: 0.1, poise: 0.3, …}. 전직 안 했으면 {}
+static func advance_bonus(adv: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for i: int in [1, 2]:
+		var key: String = String(adv.get("bonus_%d" % i, ""))
+		if key != "":
+			out[key] = float(adv.get("bonus_%d_value" % i, 0))
+	return out
 
 
 ## 속성에 맞는 공격력 (물리·독 → 물리공격, 신성 → 신성공격, 나머지 원소 → 마법공격과 물리공격 중 큰 쪽)

@@ -12,8 +12,13 @@
 
 실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_characters.py [--set=cute] fighter [동작 ...]
   --set=cute : 귀여운 그림체(2026-12-05 그래픽 업그레이드)로 다시 그린 원본 01_캐릭터_v2/원본_TopView_cute/<캐릭터>/ 를 씀
+  --set=advance <전직 id ...|all> : 전직 12갈래 그림(원본_TopView_cute/advance/<직업>_<전직 id>/)을
+      assets/characters/<전직 id>/ 로. 프레임 수·발밑은 기본 직업 띠를 따르고, base.png(서 있기 첫 프레임)·
+      <전직 id>_frames.tres(기본 직업 것을 경로만 바꿔 복사)·sprite_meta.json 항목도 만듦
 """
+import json
 import math
+import re
 import os
 import sys
 
@@ -42,6 +47,13 @@ HEIGHT_RANGE = (0.6, 1.6)   # 띠 배율이 이 밖이면 그림이 크게 어�
 # --set=cute 원본은 투명 배경을 딱딱한 경계로 마젠타에 채운 것이라 번짐이 없음 → 정확한 마젠타만 지우고
 # 분홍 번짐 정리는 하지 않음 (느슨하게 지우면 도둑 복면 같은 진짜 보라색에 구멍이 남)
 STRICT_KEY = False
+# 전직 그림 중 마젠타가 불투명 배경으로 칠해져 와서 가장자리에 분홍 번짐이 남은 띠 (눈으로 확인)
+# → 투명과 닿은 분홍 픽셀만 바깥부터 벗겨 냄 (옷 안쪽의 진짜 보라색은 투명과 안 닿아서 남음)
+FRINGE_FIX: set[tuple[str, str]] = {
+    ("wind_dancer", "dash"), ("rune_breaker", "combo34"), ("shadow_caster", "cast"), ("assassin", "dashatk_grab"),
+}
+FRINGE_PASSES = 6     # 원본 해상도에서 벗겨 낼 최대 겹 수
+FRINGE = False        # 지금 가공 중인 띠가 FRINGE_FIX인지
 
 
 def is_key(r: int, g: int, b: int) -> bool:
@@ -59,6 +71,33 @@ def key_out(im: Image.Image) -> Image.Image:
             r, g, b, _ = px[x, y]
             if is_key(r, g, b):
                 px[x, y] = (0, 0, 0, 0)
+    return peel_fringe(rgba) if FRINGE else rgba
+
+
+def is_fringe(r: int, g: int, b: int) -> bool:
+    """마젠타와 섞인 가장자리 색 (밝은 분홍~진한 자주). 푸른 보라(옷)는 b가 r보다 훨씬 커서 빠짐"""
+    return r > g + 60 and b > g + 60 and abs(r - b) < 70 and g < 0.55 * min(r, b)
+
+
+def peel_fringe(rgba: Image.Image) -> Image.Image:
+    from PIL import ImageChops, ImageFilter
+    px = rgba.load()
+    w, h = rgba.size
+    cand = Image.new("L", (w, h))
+    cp = cand.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a and is_fringe(r, g, b):
+                cp[x, y] = 255
+    for _ in range(FRINGE_PASSES):
+        hole = rgba.getchannel("A").point(lambda v: 255 if v == 0 else 0).filter(ImageFilter.MaxFilter(3))
+        peel = ImageChops.multiply(hole, cand)
+        if peel.getbbox() is None:
+            break
+        alpha = ImageChops.subtract(rgba.getchannel("A"), peel)
+        rgba.putalpha(alpha)
+        cand = ImageChops.subtract(cand, peel)
     return rgba
 
 
@@ -81,7 +120,7 @@ def shrink(im: Image.Image, size: tuple[int, int]) -> Image.Image:
 
 def despill_edges(im: Image.Image) -> Image.Image:
     """투명과 닿은 가장자리 픽셀의 분홍·보라 번짐을 무채색으로 (옷 안쪽의 진짜 보라색은 건드리지 않음)"""
-    if STRICT_KEY:
+    if STRICT_KEY and not FRINGE:
         return im
     src = im.copy().load()
     px = im.load()
@@ -89,7 +128,7 @@ def despill_edges(im: Image.Image) -> Image.Image:
     for y in range(h):
         for x in range(w):
             r, g, b, a = src[x, y]
-            if a == 0 or not (r > g + 20 and b > g + 20):
+            if a == 0 or not (is_fringe(r, g, b) if FRINGE else (r > g + 20 and b > g + 20)):
                 continue
             if any(not (0 <= x + dx < w and 0 <= y + dy < h) or src[x + dx, y + dy][3] == 0
                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
@@ -150,11 +189,12 @@ def strip_scale(frames: list[Image.Image], olds: list[Image.Image], label: str) 
     return r
 
 
-def load_frames(char: str, anim: str) -> tuple[list[Image.Image], list[Image.Image]]:
+def load_frames(char: str, anim: str, src_dir: str = "") -> tuple[list[Image.Image], list[Image.Image]]:
+    """char = 예전 띠·격자 기준 캐릭터, src_dir = 새 그림 폴더 (없으면 SRC/char)"""
     old_strip = Image.open(os.path.join(OLD, f"anim_{char}_{anim}.png")).convert("RGBA")
     n = old_strip.width // CELL
     cols, rows = (math.ceil(n / 2), 2) if n > 3 else (n, 1)
-    grid = Image.open(os.path.join(SRC, char, f"{anim}.png"))
+    grid = Image.open(os.path.join(src_dir or os.path.join(SRC, char), f"{anim}.png"))
     if grid.mode == "RGBA":   # GPT Image 2.5는 마젠타 대신 투명 배경(안 보이는 빛 번짐 색이 남음)으로 줌 → 마젠타로 채움
         flat = Image.new("RGB", grid.size, (255, 0, 255))
         flat.paste(grid.convert("RGB"), (0, 0), grid.getchannel("A").point(lambda v: 255 if v >= 128 else 0))
@@ -186,8 +226,10 @@ def upright_height(frames: list[Image.Image]) -> float | None:
     return hs[len(hs) // 2]
 
 
-def process(char: str, anim: str, target: float, fallback: float) -> None:
-    frames, olds = load_frames(char, anim)
+def process(char: str, anim: str, target: float, fallback: float, src_dir: str = "", out_id: str = "") -> None:
+    global FRINGE
+    FRINGE = (out_id, anim) in FRINGE_FIX
+    frames, olds = load_frames(char, anim, src_dir)
     # 띠마다 AI가 그린 크기가 조금씩 달라, 서 있는 자세의 키를 서 있기 동작과 같게 맞춤
     h = upright_height(frames)
     scale = target / h if h else fallback
@@ -198,14 +240,64 @@ def process(char: str, anim: str, target: float, fallback: float) -> None:
     out = Image.new("RGBA", (CELL * len(frames), CELL))
     for i, (f, o) in enumerate(zip(frames, olds)):
         out.paste(despill_edges(place(f, o, scale)), (i * CELL, 0))
-    dst = os.path.join(OUT, char, f"{anim}.png")
+    dst = os.path.join(OUT, out_id or char, f"{anim}.png")
     out.save(dst, optimize=True)
-    print(f"{char} {anim}: {len(frames)}프레임, 배율 ×{scale:.2f}")
+    print(f"{out_id or char} {anim}: {len(frames)}프레임, 배율 ×{scale:.2f}")
+
+
+def advance_classes() -> dict[str, str]:
+    """data/class_advance.csv → {전직 id: 기본 직업}"""
+    import csv
+    with open(os.path.join(ROOT, "data", "class_advance.csv"), encoding="utf-8") as f:
+        return {r["id"]: r["class"] for r in csv.DictReader(f)}
+
+
+def process_advance(adv: str, cls: str) -> None:
+    src_dir = os.path.join(SRC, f"{cls}_{adv}")
+    os.makedirs(os.path.join(OUT, adv), exist_ok=True)
+    anims = sorted(os.path.splitext(f)[0] for f in os.listdir(src_dir) if f.endswith(".png"))
+    idle_new, idle_old = load_frames(cls, "idle", src_dir)
+    base = strip_scale(idle_new, idle_old, f"{adv}/idle")
+    target = (upright_height(idle_new) or 0) * base
+    if target <= 0:   # 서 있기 그림이 모두 옆으로 넓은 자세(칼을 든 등)면 기본 직업 게임 그림의 서 있는 키를 기준으로
+        strip = Image.open(os.path.join(OUT, cls, "idle.png")).convert("RGBA")
+        target = upright_height([strip.crop((i * CELL, 0, i * CELL + CELL, CELL)) for i in range(strip.width // CELL)]) or 64
+    print(f"{adv}({cls}): 서 있기 배율 ×{base:.2f}, 서 있는 키 {target:.0f}px")
+    for anim in anims:
+        process(cls, anim, target, base, src_dir, adv)
+    # base.png = 서 있기 첫 프레임 (기본 직업과 같은 규칙)
+    Image.open(os.path.join(OUT, adv, "idle.png")).crop((0, 0, CELL, CELL)).save(os.path.join(OUT, adv, "base.png"), optimize=True)
+    # SpriteFrames: 기본 직업 것과 프레임 수·순서가 같으므로 경로만 바꿈
+    with open(os.path.join(OUT, cls, f"{cls}_frames.tres"), encoding="utf-8") as f:
+        tres = f.read()
+    tres = tres.replace(f"res://assets/characters/{cls}/", f"res://assets/characters/{adv}/")
+    tres = re.sub(r' uid="uid://[^"]*"', "", tres)
+    with open(os.path.join(OUT, adv, f"{adv}_frames.tres"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(tres)
+    # sprite_meta: 발밑은 기본 직업 위치에 맞춰 놓았으므로 같은 값
+    meta_path = os.path.join(ROOT, "assets", "sprite_meta.json")
+    with open(meta_path, encoding="utf-8") as f:
+        meta = json.load(f)
+    for key in [k for k in meta if k.startswith(f"characters/{cls}/")]:
+        info = dict(meta[key])
+        if "sprite_frames" in info:
+            info["sprite_frames"] = f"res://assets/characters/{adv}/{adv}_frames.tres"
+        meta[key.replace(f"characters/{cls}/", f"characters/{adv}/")] = info
+    with open(meta_path, "w", encoding="utf-8") as f:   # prepare_sprites.py와 같은 모양 (이름순, 들여쓰기 1)
+        f.write(json.dumps(dict(sorted(meta.items())), ensure_ascii=False, indent=1) + "
+")
 
 
 def main() -> None:
     global SRC, STRICT_KEY
     args = [a for a in sys.argv[1:] if not a.startswith("--set=")]
+    if "--set=advance" in sys.argv[1:]:
+        SRC = os.path.join(REPO, "01_캐릭터_v2", "원본_TopView_cute", "advance")
+        STRICT_KEY = True
+        table = advance_classes()
+        for adv in (sorted(table) if not args or args == ["all"] else args):
+            process_advance(adv, table[adv])
+        return
     for a in sys.argv[1:]:
         if a.startswith("--set="):
             SRC = os.path.join(REPO, "01_캐릭터_v2", "원본_TopView_" + a.split("=", 1)[1])
