@@ -125,9 +125,15 @@ func _brains() -> void:
 		p.position = Vector2(320, 290)
 	_ok(_run(front, 1)[1] > 0.0, "1열: 적에게 다가감")
 	_ok(_run(rear, 1)[1] < 0.0, "3열: 적과 거리를 벌림 (%dpx에 섬)" % int(rear.brain._row["distance"]))
-	# 2열이 제자리(75px)에 서 있으면 기본 공격은 안 함
-	mid.position = Vector2(420 - float(mid.brain._row["distance"]), 290 - 4)
-	_ok(_run(mid, 20)[0] == 0, "2열: 떨어져 서서 기본 공격 안 함")
+	# 2열 근접 직업(팔라딘)이 제자리(75px)에 서 있으면 기본 공격은 안 함
+	var mid_melee: Player = _member("paladin", 2)
+	mid_melee.position = Vector2(420 - float(mid_melee.brain._row["distance"]), 290 - 4)
+	_ok(_run(mid_melee, 20)[0] == 0, "2열 근접 직업: 떨어져 서서 기본 공격 안 함")
+	# 2026-12-06 원거리 직업(엘프)은 2열이어도 자기 거리(원거리 띠 + 몸 반폭)에서 기본 공격(화살)을 쏨
+	var want: float = float(DataDB.get_tuning()["combat_range"]["bands"]["ranged"]["distance"]) + m.body_half()
+	mid.position = Vector2(420 - want, 290 - 4)
+	mid.facing = 1
+	_ok(_run(mid, 20)[0] > 0, "2열 원거리 직업: %dpx에서 활을 쏨" % int(want))
 	# 1열이 붙으면 기본 공격
 	front.position = Vector2(420 - 24, 290)
 	_ok(_run(front, 20)[0] > 0, "1열: 붙어서 기본 공격")

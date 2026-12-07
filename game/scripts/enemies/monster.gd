@@ -60,6 +60,10 @@ var _revealed_until: float = 0.0
 var _dormant: bool = false
 var _blast_armed: bool = false
 var _entered: bool = false
+var _mark_until: float = 0.0     # 팔라딘 심판의 낙인 (받는 피해 증가)
+var _mark_mult: float = 1.0
+var _taunt_until: float = 0.0    # 팔라딘 도발: 이때까지 _taunt_by만 노림
+var _taunt_by: BeltActor = null
 
 
 func setup(owner_stage: FloorStage) -> void:
@@ -154,6 +158,10 @@ func _reset_runtime() -> void:
 	_dormant = _cfg.has("dormant")
 	_blast_armed = false
 	_entered = false
+	_mark_until = 0.0
+	_mark_mult = 1.0
+	_taunt_until = 0.0
+	_taunt_by = null
 	_sprite.rotation = 0.0
 	_sprite.modulate = Color.WHITE
 	_hp_back.visible = false
@@ -188,6 +196,45 @@ func _set_state(s: State) -> void:
 
 func cfg(key: String, default: Variant = null) -> Variant:
 	return _cfg.get(key, default)
+
+
+## 거리 띠 (2026-12-06): melee 근거리 / mid 중거리 / ranged 원거리. tuning에 band가 없으면 keep_distance로
+func band() -> String:
+	if _cfg.has("band"):
+		return String(_cfg["band"])
+	var keep: float = float(_cfg.get("keep_distance", 0.0))
+	if keep <= 0.0:
+		return "melee"
+	return "mid" if keep <= 100.0 else "ranged"
+
+
+## 몸 반폭(px): 원거리 아군이 큰 보스 몸 밖에 서도록 거리에 더함
+func body_half() -> float:
+	return (_hurt_shape.shape as RectangleShape2D).size.x * 0.5
+
+
+## 팔라딘 심판의 낙인: duration초 동안 받는 피해 ×mult (겹치면 큰 값, 시간은 새로)
+func mark(mult: float, duration: float) -> void:
+	_mark_mult = maxf(mult, _mark_mult if clock < _mark_until else 1.0)
+	_mark_until = clock + duration
+
+
+func mark_mult() -> float:
+	return _mark_mult if clock < _mark_until else 1.0
+
+
+## 팔라딘 도발: seconds초 동안 by만 노림
+func taunt(by: BeltActor, seconds: float) -> void:
+	_taunt_by = by
+	_taunt_until = clock + seconds
+	target = by
+	_retarget = seconds
+
+
+func taunted_by() -> BeltActor:
+	if _taunt_by != null and clock < _taunt_until and not _taunt_by.is_dead:
+		return _taunt_by
+	return null
 
 
 ## 지금 공격력 (주술사 강화 포함)
@@ -325,7 +372,10 @@ func _think(delta: float) -> void:
 
 func _approach(delta: float, speed: Vector2) -> void:
 	_retarget -= delta
-	if target == null or target.is_dead or _retarget <= 0.0:
+	var taunter: BeltActor = taunted_by()
+	if taunter != null:
+		target = taunter
+	elif target == null or target.is_dead or _retarget <= 0.0:
 		target = stage.nearest_ally(position)
 		_retarget = 1.0
 	if target == null:

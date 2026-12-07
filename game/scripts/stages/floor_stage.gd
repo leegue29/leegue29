@@ -1351,6 +1351,7 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	emult *= atk_member.passive_damage_mult(m, element)   # 패시브 (기획서 1-6)
 	emult *= atk_member.team_damage_mult(element)   # 직업 조합 시너지·스테이지 유리한 직업 (2026-12-06)
 	emult *= atk_member.option_damage_mult(m, element, String(p.get("skill", "")))   # 장비 추가 옵션 (2-1)
+	emult *= m.mark_mult()   # 팔라딘 심판의 낙인 (2026-12-06)
 	var crit: bool = bool(p.get("crit", false)) or atk_member.consume_dodge_crit() or Combat.roll_crit(atk_member.stats["crit_rate"])
 	var attack: float = Combat.attack_for_element(atk_member.stats, element)
 	var dmg: int = Combat.calc_damage(attack, float(p.get("coef", 1.0)), m.defense, emult, Combat.CRIT_MULT if crit else 1.0)
@@ -1359,6 +1360,10 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 		"knockback": float(p.get("knockback", 0.0)), "knockdown": p.get("knockdown", false),
 		"launch": p.get("launch", false), "stagger": float(p.get("stagger", 20)),
 	}
+	if m.is_boss:   # 직업 고유 역할 (2026-12-06, tuning class_roles): 파이터 그로기, 드워프 부위 파괴
+		var role: Dictionary = _tuning.get("class_roles", {}).get(atk_member.class_id, {})
+		hit["stagger"] = float(hit["stagger"]) * float(role.get("boss_stagger_mult", 1.0))
+		hit["part_mult"] = float(role.get("part_mult", 1.0))
 	m.receive_hit(hit)
 	dmg = int(hit["damage"])   # 몬스터 특성(물리 감소·가드)으로 바뀐 값
 	if atk_member.controlled or crit:

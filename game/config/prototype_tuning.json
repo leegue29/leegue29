@@ -73,6 +73,9 @@
   "enemy_spawn_sides": [1],
   "battle_line": {"_설명": "전투 줄 (2026-12-06 사용자 요청): 몬스터는 오른쪽에서만 나와 왼쪽으로, 출진 인원은 왼쪽에서 오른쪽으로 가며 싸우는 것이 기본. party_side -1 = AI 동료·자동 리더는 늘 적의 왼쪽에 섬 (예전엔 서 있던 쪽). enemy_side 1 = 몬스터는 늘 아군의 오른쪽에 섬 (화면 끝에서도 반대편으로 돌아가지 않음), 마법사형 순간이동·보스 소환도 오른쪽에. 암살자 등 뒤 기습(stealth.backstab)만 예외. ranged_min_distance = 원거리 직업(ranged_classes)이 1열이어도 적과 두는 최소 거리, ranged_behind_melee = 원거리 직업은 가장 앞 근접 아군보다 이만큼(px) 뒤에",
     "party_side": -1, "enemy_side": 1, "ranged_min_distance": 70, "ranged_behind_melee": 28},
+  "combat_range": {"_설명": "직업별 전투 거리 (2026-12-06 사용자 요청: 원거리 캐릭터가 보스 몸 아래에서 싸워서). class_band = 직업 → melee(근거리)·mid(중거리)·ranged(원거리). bands[띠].distance = AI가 적과 두는 거리(px, 줄 거리보다 길면 이 값). mid·ranged는 상대 몸 반폭(보스 hurtbox 너비의 반)을 더해서 큰 보스 몸 밖에 섬 (그린 드래곤 반폭 75px > 예전 원거리 최소 70px이라 몸 아래였음). 근거리는 보스 패턴 판정이 몸 가운데 기준이라 그대로. basic_shot = 중·원거리 직업의 기본 공격(콤보 1~4타)이 투사체: shape·speed·life·radius·color, coef_mult = 기본 공격 계수 배율(멀리서 안전하게 치는 대가), element = 속성(없으면 반지 속성·물리). 줄 배치 2·3열이어도 기본 공격을 쏨", "class_band": {"fighter": "melee", "paladin": "melee", "dwarf": "melee", "thief": "mid", "elf": "ranged", "mage": "ranged"}, "bands": {"melee": {"distance": 26}, "mid": {"distance": 85}, "ranged": {"distance": 150}}, "body_gap_bands": ["mid", "ranged"], "shot_attacks": ["attack_1", "attack_2", "attack_3", "attack_4"], "basic_shot": {"thief": {"shape": "knife", "speed": 340, "life": 0.4, "radius": 8, "color": "e0e0f0", "coef_mult": 0.85}, "elf": {"shape": "arrow", "speed": 400, "life": 0.62, "radius": 8, "color": "f0e0b0", "coef_mult": 0.8}, "mage": {"shape": "orb", "speed": 320, "life": 0.75, "radius": 8, "color": "c080ff", "coef_mult": 0.8, "element": "none"}}},
+  "class_roles": {"_설명": "직업 고유 역할 (2026-12-06 사용자 요청: 모든 직업이 사냥에 필요하게). boss_stagger_mult = 보스 그로기 게이지를 쌓는 양 배율(파이터: 보스를 눕혀 딜 타임), part_mult = 보스 부위 파괴 피해 배율(드워프: 날개·꼬리를 빨리 부숴 패턴 봉인). 팔라딘은 스킬 쪽(skills.light_judgment.mark 심판의 낙인, aegis_reflect.taunt 도발, sacred_aura.damage_mult), 엘프 마비·빙결로 패턴 끊기, 매지션 광역·속성 약점, 씨프 백어택·실명·강탈은 원래 스킬", "fighter": {"boss_stagger_mult": 1.3}, "dwarf": {"part_mult": 1.5}},
+  "boss_bands": {"_설명": "보스 패턴 거리 구분 (2026-12-06 사용자 요청). kind_band = 패턴 종류 → melee(앞 연타·주변 강타)·mid(돌진·브레스·내려찍기)·ranged(투사체 부채꼴·장판·소환). 패턴을 고를 때 그 거리 띠 안에 아군이 있으면 가중치 ×match_weight, 아무도 없으면 ×miss_weight. 거리 띠는 아군과 보스 몸 가장자리 사이 거리(|dx| - 몸 반폭): zone.melee 이하 근거리, zone.mid 이하 중거리, 그보다 멀면 원거리. 목표: 근거리 패턴은 가장 가까운 아군, 중거리 패턴은 중거리 띠의 아군, 원거리 패턴은 가장 먼 아군(뒷줄 원거리 직업). 원거리 패턴은 ranged_fire_from px 안이면 걸어가지 않고 제자리에서 씀 (0 = 끔). 2026-12-07 측정: 2.5/0.5·320이면 보통 1~20층 진 판 11→69라서 1.25/0.85·0으로 낮춤", "kind_band": {"combo": "melee", "circle": "melee", "charge": "mid", "breath": "mid", "dive": "mid", "volley": "ranged", "hazard": "ranged", "summon": "ranged"}, "zone": {"melee": 50, "mid": 140}, "match_weight": 1.25, "miss_weight": 0.85, "ranged_fire_from": 0},
   "floor_band": [
     258,
     344
@@ -343,14 +346,25 @@
       "bonus": 1.5,
       "delay": 0.15,
       "fx": "pillar",
-      "color": "fff2a0"
+      "color": "fff2a0",
+      "aim": 150,
+      "mark": {
+        "taken_mult": 1.15,
+        "duration": 6.0
+      },
+      "cooldown_mult": 0.8,
+      "_팔라딘": "2026-12-06 보스전 역할: aim px 안 가장 가까운 적 자리에 빛기둥(중거리), 맞은 적에 심판의 낙인(파티 모두에게 받는 피해 ×taken_mult, duration초), 쿨타임 ×cooldown_mult"
     },
     "aegis_reflect": {
       "kind": "counter",
-      "window": 0.6,
+      "window": 0.9,
       "stun": true,
       "fx": "ring",
-      "color": "a0d0ff"
+      "color": "a0d0ff",
+      "taunt": 3.0,
+      "taunt_radius": 200,
+      "cooldown_mult": 0.67,
+      "_팔라딘": "2026-12-06: 쓰면 taunt_radius px 안 적·보스가 taunt초 동안 팔라딘만 노림(뒷줄 보호), 반격 자세 window초, 쿨타임 ×cooldown_mult(6→4초)"
     },
     "sacred_aura": {
       "kind": "buff",
@@ -358,7 +372,8 @@
       "duration": 10,
       "cleanse_every": 2,
       "fx": "ring",
-      "color": "fff2a0"
+      "color": "fff2a0",
+      "damage_mult": 1.1
     },
     "divine_cross": {
       "kind": "screen",
@@ -426,7 +441,7 @@
       "duration": 10,
       "interval": 1.0,
       "speed": 320,
-      "range": 220,
+      "range": 300,
       "shape": "orb",
       "color": "a0e0ff"
     },
@@ -498,7 +513,7 @@
     },
     "chain_lightning": {
       "kind": "chain",
-      "range": 150,
+      "range": 240,
       "jump": 90,
       "max_targets": 5,
       "status": [
@@ -536,7 +551,8 @@
         1
       ],
       "fx": "pillar",
-      "color": "ff6020"
+      "color": "ff6020",
+      "aim": 260
     },
     "shadow_step": {
       "kind": "teleport",
@@ -998,7 +1014,8 @@
         ],
         "cooldown": 5.0,
         "color": "c0a060"
-      }
+      },
+      "band": "mid"
     },
     "11": {
       "_name": "들개 늑대",
@@ -1010,7 +1027,7 @@
       ],
       "windup": 0.35,
       "lunge": 40,
-      "attack_range": 44,
+      "attack_range": 60,
       "hurtbox": [
         40,
         28
@@ -1020,7 +1037,8 @@
         -24,
         40,
         20
-      ]
+      ],
+      "band": "mid"
     },
     "12": {
       "_name": "산적 견습생",
@@ -1124,7 +1142,8 @@
       "attack_status": [
         "poison",
         1
-      ]
+      ],
+      "band": "mid"
     },
     "19": {
       "_name": "목재 골렘",
@@ -1187,7 +1206,7 @@
       "kind": "ranged",
       "base_hp": 160,
       "base_attack": 22,
-      "keep_distance": 120,
+      "keep_distance": 90,
       "windup": 0.6,
       "attack_cooldown": [
         1.6,
@@ -1201,9 +1220,10 @@
         "speed": 220,
         "shape": "crescent",
         "color": "d0c8b0",
-        "life": 1.5,
+        "life": 0.7,
         "radius": 10
-      }
+      },
+      "band": "mid"
     },
     "23": {
       "_name": "오크 전사",
@@ -1287,7 +1307,7 @@
       ],
       "windup": 0.35,
       "lunge": 40,
-      "attack_range": 44,
+      "attack_range": 60,
       "hurtbox": [
         40,
         28
@@ -1302,7 +1322,8 @@
       "attack_status": [
         "freeze",
         2
-      ]
+      ],
+      "band": "mid"
     },
     "27": {
       "_name": "아이스 임프",
@@ -1394,13 +1415,14 @@
       ],
       "hover": 26,
       "lunge": 44,
-      "attack_range": 40,
+      "attack_range": 60,
       "hurtbox": [
         40,
         34
       ],
       "ignore_token": true,
-      "knockdown": true
+      "knockdown": true,
+      "band": "mid"
     },
     "32": {
       "_name": "스톤 가고일",
@@ -1430,15 +1452,16 @@
         72,
         46
       ],
-      "attack_range": 52,
+      "attack_range": 72,
       "hitbox": [
-        4,
-        -36,
-        58,
-        16
+        6,
+        -34,
+        72,
+        18
       ],
       "windup": 0.55,
-      "lunge": 22
+      "lunge": 22,
+      "band": "mid"
     },
     "34": {
       "_name": "리자드맨 투사",
@@ -1672,7 +1695,7 @@
     "_rare_glow_grade": "카드를 뒤집었을 때 이 등급 이상이면 카드 뒤에 등급 색 빛 + 등급 글자가 튀어 오름"
   },
   "monster_defaults": {
-    "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진), bomber(포물선 폭약: 바닥 예고 후 범위 폭발). 섹터 2 특성: super_armor(이 값보다 약한 경직은 무시), berserk([HP 비율, 속도 배율]), buff(주변 몬 공격 강화), stealth(반투명 + 뒤로 순간이동 기습), dormant(석상으로 대기, 받는 피해 감소), death_blast(죽으면 예고 후 자폭), regen(초당 최대 HP 비율 회복, block_element에 맞으면 block_time초 멈춤), front_guard(앞에서 온 가벼운 공격 피해 배율), tint(그림 색), row(데이터 표에 없는 몬스터의 이름·속성).",
+    "_설명": "모든 몬스터 기본값. monsters의 각 번호에서 다른 값만 덮어씀. texture가 없으면 assets/monsters/mob_NNN.png. kind: melee(근접), ranged(거리 두고 투사체), caster(순간이동+투사체), support(포자 장판), pull(혀로 끌어당김), spin(회전 공격+돌진), bomber(포물선 폭약: 바닥 예고 후 범위 폭발). 섹터 2 특성: super_armor(이 값보다 약한 경직은 무시), berserk([HP 비율, 속도 배율]), buff(주변 몬 공격 강화), stealth(반투명 + 뒤로 순간이동 기습), dormant(석상으로 대기, 받는 피해 감소), death_blast(죽으면 예고 후 자폭), regen(초당 최대 HP 비율 회복, block_element에 맞으면 block_time초 멈춤), front_guard(앞에서 온 가벼운 공격 피해 배율), tint(그림 색), row(데이터 표에 없는 몬스터의 이름·속성). band(2026-12-06): 거리 띠 melee(근거리)·mid(중거리: 늑대·하피 덮치기, 리자드맨 창, 홉고블린 손도끼, 개구리 혀, 마이코니드 포자)·ranged(원거리: 활·투창·마법). 없으면 keep_distance로 정함 (0 근거리, 100 이하 중거리, 그보다 멀면 원거리)",
     "base_hp": 120,
     "base_attack": 18,
     "defense": 0,
@@ -2011,6 +2034,16 @@
             "count": 2,
             "weight": 1,
             "cooldown": 10
+          },
+          {
+            "kind": "charge",
+            "distance": 220,
+            "speed": 340,
+            "width": 22,
+            "coef": 1.0,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ]
       ]
@@ -2068,6 +2101,22 @@
             "count": 2,
             "weight": 1,
             "cooldown": 12
+          },
+          {
+            "kind": "breath",
+            "length": 150,
+            "width": 26,
+            "duration": 1.0,
+            "ticks": 4,
+            "coef": 0.3,
+            "status": [
+              "poison",
+              1
+            ],
+            "color": "c0a060",
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ]
       ]
@@ -2108,6 +2157,18 @@
             "coef": 1.4,
             "knockdown": true,
             "weight": 2
+          },
+          {
+            "kind": "volley",
+            "count": 3,
+            "spread_deg": 24,
+            "speed": 240,
+            "coef": 0.6,
+            "shape": "crescent",
+            "color": "d0c8b0",
+            "weight": 1,
+            "cooldown": 7,
+            "_band": "원거리 채움: 손도끼 던지기 (2026-12-06)"
           }
         ],
         [
@@ -2140,6 +2201,18 @@
             "extra_monster": "3",
             "weight": 2,
             "cooldown": 9
+          },
+          {
+            "kind": "volley",
+            "count": 3,
+            "spread_deg": 24,
+            "speed": 240,
+            "coef": 0.6,
+            "shape": "crescent",
+            "color": "d0c8b0",
+            "weight": 1,
+            "cooldown": 7,
+            "_band": "원거리 채움: 손도끼 던지기 (2026-12-06)"
           }
         ]
       ]
@@ -2440,6 +2513,33 @@
             ],
             "weight": 2,
             "cooldown": 6
+          },
+          {
+            "kind": "charge",
+            "distance": 260,
+            "speed": 360,
+            "width": 26,
+            "coef": 1.1,
+            "knockdown": true,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
+          },
+          {
+            "kind": "volley",
+            "count": 4,
+            "spread_deg": 30,
+            "speed": 220,
+            "coef": 0.5,
+            "status": [
+              "freeze",
+              1
+            ],
+            "shape": "orb",
+            "color": "c0f0ff",
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "원거리 채움: 얼음 바위 (2026-12-06)"
           }
         ],
         [
@@ -2481,6 +2581,17 @@
             "count": 2,
             "weight": 1,
             "cooldown": 12
+          },
+          {
+            "kind": "charge",
+            "distance": 260,
+            "speed": 360,
+            "width": 26,
+            "coef": 1.1,
+            "knockdown": true,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ]
       ]
@@ -2544,6 +2655,17 @@
             "placement": "targets",
             "color": "a0d8ff",
             "weight": 1
+          },
+          {
+            "kind": "charge",
+            "distance": 240,
+            "speed": 340,
+            "width": 24,
+            "coef": 1.1,
+            "knockdown": true,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ]
       ]
@@ -2551,7 +2673,14 @@
     "cryos": {
       "floor": 39,
       "category": "dragon_sub",
-      "parts": [{"id": "core", "rule": "back", "hp_ratio": 0.1, "seals": "hazard"}],
+      "parts": [
+        {
+          "id": "core",
+          "rule": "back",
+          "hp_ratio": 0.1,
+          "seals": "hazard"
+        }
+      ],
       "texture": "res://assets/bosses/boss_glacier_golem_cryos.png",
       "hurtbox": [
         110,
@@ -2601,6 +2730,17 @@
             ],
             "coef": 1.1,
             "weight": 2
+          },
+          {
+            "kind": "charge",
+            "distance": 260,
+            "speed": 380,
+            "width": 26,
+            "coef": 1.1,
+            "knockdown": true,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ],
         [
@@ -2653,6 +2793,17 @@
               "lord_choice",
               "trust"
             ]
+          },
+          {
+            "kind": "charge",
+            "distance": 260,
+            "speed": 380,
+            "width": 26,
+            "coef": 1.1,
+            "knockdown": true,
+            "weight": 1,
+            "cooldown": 8,
+            "_band": "중거리 채움 (2026-12-06)"
           }
         ]
       ]

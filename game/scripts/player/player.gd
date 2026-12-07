@@ -240,7 +240,7 @@ func team_damage_mult(element: String) -> float:
 		m += float(team.get("elem_damage", 0.0))
 	if affinity_active:
 		m *= float(Synergy.affinity_cfg().get("leader_damage_mult", 1.0))
-	return m
+	return m * buff_value("damage_mult", 1.0)   # 팔라딘 세이크리드 오라 (2026-12-06)
 
 
 ## 시너지 효과를 이 캐릭터에 (층 시작 때 한 번)
@@ -540,6 +540,8 @@ func _start_attack(attack_name: String) -> void:
 		_set_state(State.ATTACK)
 		set_facing(signi(roundi(float(_intent["move"].x) * 10.0)))
 		_velocity = Vector2(float(_attacks[attack_name]["lunge"]) * 8.0 * facing, 0)
+		if _is_shot(attack_name):
+			_velocity = Vector2.ZERO   # 쏘는 기본 공격은 앞으로 내딛지 않음 (원거리가 보스 몸 아래로 밀려 들어가던 원인)
 	_state_timer = 0.0
 	_play(attack_name)
 
@@ -569,13 +571,38 @@ func _on_frame_changed() -> void:
 	var atk: Dictionary = _attacks[_attack_name]
 	# 대신 쓰는 동작은 프레임이 적을 수 있어서 마지막 앞 프레임까지로 맞춤
 	var hit_frame: int = mini(int(atk["hit_frame"]), maxi(0, _sprite.sprite_frames.get_frame_count(_sprite.animation) - 2))
-	if _sprite.frame == hit_frame:
+	if _sprite.frame == hit_frame and _fire_basic_shot(atk):
+		pass   # 중·원거리 직업: 기본 공격이 투사체
+	elif _sprite.frame == hit_frame:
 		open_hitbox(atk["hitbox"])
 	elif _sprite.frame == hit_frame + 1:
 		close_hitbox()
 		_attack_hit_done = true
 		if _combo_queued != "" and state == State.ATTACK:
 			_start_attack(_combo_queued)
+
+
+func _is_shot(attack_name: String) -> bool:
+	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
+	return cr.get("basic_shot", {}).has(class_id) and attack_name in cr.get("shot_attacks", [])
+
+
+## 중·원거리 직업의 기본 공격 투사체 (2026-12-06, tuning combat_range.basic_shot). 쏘면 true
+func _fire_basic_shot(atk: Dictionary) -> bool:
+	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
+	var shot: Dictionary = cr.get("basic_shot", {}).get(class_id, {})
+	if shot.is_empty() or not _attack_name in cr.get("shot_attacks", []):
+		return false
+	var element: String = String(shot.get("element", ring_element if ring_element != "" else "physical"))
+	if ring_element != "":
+		element = ring_element
+	stage.spawn_projectile({"shooter": self, "pos": position + Vector2(14 * facing, 0),
+			"velocity": Vector2(float(shot["speed"]) * facing, 0), "radius": float(shot.get("radius", 8)),
+			"life": float(shot["life"]), "shape": String(shot.get("shape", "arrow")), "color": Color.html(String(shot.get("color", "ffffff"))),
+			"hit": {"coef": _attack_coef(atk) * float(shot.get("coef_mult", 1.0)), "element": element,
+				"knockback": float(atk["knockback"]) * 0.5 * facing, "knockdown": atk.get("knockdown", false),
+				"stagger": float(atk.get("stagger", 20)), "hitstop": float(atk["hitstop"]) * 0.6, "shake": float(atk["shake"]) * 0.5}})
+	return true
 
 
 func _on_animation_finished() -> void:
@@ -668,7 +695,7 @@ func try_skill(slot: String) -> bool:
 		ult = 0.0
 	else:
 		mp -= float(row.get("mp", 0))
-		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0) * cooldown_mult 				* (float(Synergy.affinity_cfg().get("leader_cooldown_mult", 1.0)) if affinity_active else 1.0)
+		cooldowns[slot] = DataDB.parse_number_at(row.get("cooldown", ""), 0, 1.0) * cooldown_mult * float(Skills.cfg(row["id"]).get("cooldown_mult", 1.0)) 				* (float(Synergy.affinity_cfg().get("leader_cooldown_mult", 1.0)) if affinity_active else 1.0)
 	close_hitbox()
 	_attack_name = ""
 	_combo_queued = ""

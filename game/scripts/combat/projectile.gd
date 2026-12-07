@@ -84,7 +84,10 @@ func _physics_process(delta: float) -> void:
 		for target: Node2D in stage.enemies():
 			if _hit.has(target):
 				continue
-			if absf(target.position.x - position.x) <= radius + 10.0 and absf(target.position.y - position.y) <= stage.depth_tolerance:
+			# 2026-12-06: 몸 가장자리에 닿으면 맞음 (예전엔 몸 가운데 ±10px라 큰 보스는 몸 안까지 날아가야 맞았음)
+			var mt: Monster = target as Monster
+			var reach: float = radius + maxf(10.0, mt.body_half() if mt != null else 0.0)
+			if absf(target.position.x - position.x) <= reach and absf(target.position.y - position.y) <= stage.depth_tolerance:
 				_hit.append(target)
 				if explode > 0.0:
 					_explode(stage)
@@ -93,6 +96,17 @@ func _physics_process(delta: float) -> void:
 				if not pierce:
 					_done = true
 					return
+		# 화살·단검으로 상자·우리·화약통도 부숨 (기본 공격이 투사체인 직업, 2026-12-06)
+		if not _done:
+			for b: Breakable in stage.breakables:
+				if b.is_dead or _hit.has(b):
+					continue
+				if absf(b.position.x - position.x) <= radius + 10.0 and absf(b.position.y - position.y) <= stage.depth_tolerance:
+					_hit.append(b)
+					stage.deal_hit(shooter, b, hit_params)
+					if not pierce:
+						_done = true
+						return
 	if _time >= life:
 		if explode > 0.0:
 			_explode(stage)

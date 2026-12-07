@@ -221,6 +221,9 @@ func _drive(p: Player) -> void:
 		Input.action_press("move_up" if p.position.y > (_stage.band.x + _stage.band.y) / 2.0 else "move_down")
 		return
 	var reach: float = 60.0 if target.is_boss else 28.0
+	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
+	if cr.get("basic_shot", {}).has(p.class_id):   # 2026-12-06 쏘는 직업은 자기 거리 띠 + 몸 반폭에서
+		reach = float(cr["bands"][String(cr["class_band"][p.class_id])]["distance"]) + target.body_half()
 	var side: float = -1.0 if target.position.x > p.position.x else 1.0
 	var goal: Vector2 = target.position + Vector2(reach * side, 0)
 	var diff: Vector2 = goal - p.position

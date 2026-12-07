@@ -121,6 +121,10 @@ func _show(c: String) -> void:
 			" · ".join(mains), tr("ARMOR_" + String(row["armor"]).to_upper())], 7,
 			DIFF_COLORS[diff] if diff >= 0 else UiKit.TEXT)
 	_detail.add_child(info)
+	# 2026-12-06 전투 거리(근·중·원거리)와 직업 고유 역할 (tuning combat_range.class_band)
+	var band: String = String(DataDB.get_tuning().get("combat_range", {}).get("class_band", {}).get(c, "melee"))
+	var role: Label = UiKit.label(tr("CLASS_ROLE_LINE") % [tr("BAND_" + band.to_upper()), tr("CLASS_ROLE_" + c.to_upper())], 7, Color(0.75, 0.9, 1.0))
+	_detail.add_child(role)
 	# 능력치 막대 2열 (주 능력치는 금색)
 	var main_ids: PackedStringArray = String(row["main_stat"]).split("|")
 	var grid: GridContainer = GridContainer.new()

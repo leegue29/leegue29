@@ -134,6 +134,10 @@ static func cast(m: Player, row: Dictionary) -> float:
 			return time + 0.15
 		"target_area":
 			var center: Vector2 = m.position + Vector2(float(c.get("offset", 50)) * m.facing, 0)
+			if c.has("aim"):   # 2026-12-06: aim px 안 가장 가까운 적 자리에 (중·원거리에서도 닿게)
+				var aimed: Node2D = stage.nearest_enemy(m.position, float(c["aim"]))
+				if aimed != null:
+					center = aimed.position
 			var delay: float = float(c.get("delay", 0.0))
 			if c.get("telegraph", false):
 				fx(m, {"kind": "telegraph", "pos": center, "radius": float(c["radius"]), "color": color, "life": delay})
@@ -141,6 +145,9 @@ static func cast(m: Player, row: Dictionary) -> float:
 				stage.schedule(delay + i * interval, func() -> void:
 					for t: Node2D in stage.enemies_in_circle(center, float(c["radius"])):
 						stage.deal_hit(m, t, base)
+						if c.has("mark") and t is Monster and not (t as Monster).is_dead:   # 팔라딘 심판의 낙인
+							(t as Monster).mark(float(c["mark"]["taken_mult"]), float(c["mark"]["duration"]))
+							fx(m, {"kind": "ring", "pos": t.position, "follow": t, "radius": 18.0, "color": color, "life": float(c["mark"]["duration"])})
 					fx(m, {"kind": c.get("fx", "ring"), "pos": center, "radius": float(c["radius"]), "color": color, "life": 0.35})
 					stage.add_shake(3.0))
 			return 0.45
@@ -206,6 +213,10 @@ static func cast(m: Player, row: Dictionary) -> float:
 			m.counter = {"until": m.clock + float(c["window"]), "coef": ph["coef"], "element": element,
 					"stun": c.get("stun", false), "skill": id}
 			fx(m, {"kind": "ring", "pos": m.position, "radius": 22.0, "color": color, "life": float(c["window"]), "follow": m})
+			if c.has("taunt"):   # 팔라딘 도발 (2026-12-06): 주변 적·보스가 팔라딘만 노림
+				for t: Node2D in stage.enemies_in_circle(m.position, float(c.get("taunt_radius", 160))):
+					(t as Monster).taunt(m, float(c["taunt"]))
+				fx(m, {"kind": "ring", "pos": m.position, "radius": float(c.get("taunt_radius", 160)) * 0.5, "color": Color(1, 0.5, 0.3), "life": 0.4})
 			return float(c["window"])
 		"teleport":
 			var target: Node2D = stage.nearest_enemy(m.position, float(c["range"]))

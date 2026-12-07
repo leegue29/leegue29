@@ -11,7 +11,11 @@ extends RefCounted
 
 var me: Player
 var _cfg: Dictionary = {}
-var _ranged: bool = false
+var _ranged: bool = false      # 중·원거리 직업 (근접 아군 뒤에 섬)
+var _band: String = "melee"    # 전투 거리 띠 (tuning combat_range.class_band)
+var _band_dist: float = 0.0
+var _body_gap: bool = false    # 상대 몸 반폭을 거리에 더함
+var _shoots: bool = false      # 기본 공격이 투사체 (combat_range.basic_shot)
 var _skill_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _react: Dictionary = {}   # 반응한 적 -> true (한 번 예고에 한 번만)
@@ -23,7 +27,12 @@ var _form: Dictionary = {}
 func _init(owner: Player) -> void:
 	me = owner
 	_cfg = DataDB.get_tuning()["ai"]
-	_ranged = owner.class_id in DataDB.get_tuning()["ranged_classes"]
+	var cr: Dictionary = DataDB.get_tuning().get("combat_range", {})
+	_band = String(cr.get("class_band", {}).get(owner.class_id, "melee"))
+	_band_dist = float(cr.get("bands", {}).get(_band, {}).get("distance", 0))
+	_body_gap = _band in cr.get("body_gap_bands", [])
+	_shoots = cr.get("basic_shot", {}).has(owner.class_id)
+	_ranged = _band != "melee"
 	_skill_timer = randf_range(0.5, 1.5)
 	_form = DataDB.get_tuning()["formation"]
 	set_row(owner.row)
@@ -79,8 +88,10 @@ func think(delta: float) -> Dictionary:
 	# 2026-12-06: 아군은 늘 적의 왼쪽(party_side)에서 싸움 — 적 오른쪽에 있으면 왼쪽으로 돌아옴
 	var side: float = float(line.get("party_side", 0)) if int(line.get("party_side", 0)) != 0 else (-signf(dx) if dx != 0.0 else -1.0)
 	var want_dist: float = float(_row["distance"]) + float(_st.get("distance_add", 0))   # 줄이 정한 거리
-	if _ranged:   # 원거리 직업은 1열이어도 근접 캐릭터 뒤에서
-		want_dist = maxf(want_dist, float(line.get("ranged_min_distance", 0)))
+	if _ranged:   # 2026-12-06 중·원거리 직업은 1열이어도 자기 거리 띠만큼 (combat_range.bands)
+		want_dist = maxf(want_dist, _band_dist)
+	if _body_gap:   # 큰 보스는 몸 반폭만큼 더 떨어져서 (몸 아래로 들어가지 않게)
+		want_dist += target.body_half()
 	# HP가 낮으면 물러남 (방어·지원형): 적 반대쪽으로 거리를 벌리고 스킬만
 	var low: bool = float(me.hp) < float(me.max_hp) * float(_st.get("retreat_hp", 0.0))
 	if low:
@@ -123,9 +134,9 @@ func think(delta: float) -> Dictionary:
 	# 깊이 줄 맞춤: 자기 깊이 줄(_lane_offset)에 선 채로도 칠 수 있게 판정 허용 범위(depth_tolerance ±12) 안쪽이면 공격.
 	# 예전엔 ±5라서 거의 안 움직이는 큰 보스(드래곤) 앞에서 옆 줄 동료가 서 있기만 했음 (7-13)
 	var in_line: bool = absf(dy) <= float(_cfg.get("line_tolerance", 10))
-	var melee_row: bool = bool(_row.get("basic_attack", true))
+	var melee_row: bool = bool(_row.get("basic_attack", true)) or _shoots   # 투사체 기본 공격은 2·3열에서도
 	var cornered: bool = absf(dx) <= float(_form["self_defense"]) and in_line   # 2·3열인데 적이 바짝 붙음 → 기본 공격으로 버팀
-	if cornered and not melee_row and not low:
+	if cornered and (not melee_row or _shoots) and not low:   # 쏘는 직업도 바짝 붙으면 그 자리에서 버팀
 		if (me.facing > 0) != (dx > 0):
 			out["move"] = Vector2(signf(dx), 0)
 		elif _attack_timer <= 0.0:
@@ -133,10 +144,12 @@ func think(delta: float) -> Dictionary:
 			_attack_timer = 0.12
 		return out
 	var in_range: bool = absf(absf(dx) - want_dist) <= 14.0 or (melee_row and absf(dx) <= want_dist + 10.0)
+	if _shoots:   # 쏘는 직업: 띠 거리 -30 ~ +14 안이면 그 자리에서 쏘고, 더 붙으면 물러섬
+		in_range = absf(dx) <= want_dist + 14.0 and absf(dx) >= want_dist - 30.0
 	if in_line and in_range and not low:
 		if (me.facing > 0) != (dx > 0):
 			out["move"] = Vector2(signf(dx), 0)
-		elif melee_row and (not _ranged or absf(dx) < 50.0):
+		elif melee_row and (not _ranged or _shoots or absf(dx) < 50.0):
 			if _attack_timer <= 0.0:
 				out["just"]["attack_light"] = true
 				_attack_timer = 0.12
@@ -150,10 +163,10 @@ func think(delta: float) -> Dictionary:
 ## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
 ## 가장 앞(적 쪽)에 선 근접 아군의 x (없으면 NAN). side -1이면 적은 오른쪽이라 가장 큰 x
 func _melee_front(stage: FloorStage, side: float) -> float:
-	var ranged: Array = DataDB.get_tuning()["ranged_classes"]
+	var bands: Dictionary = DataDB.get_tuning().get("combat_range", {}).get("class_band", {})
 	var front: float = NAN
 	for p: Player in stage.allies():
-		if p == me or p.class_id in ranged:
+		if p == me or String(bands.get(p.class_id, "melee")) != "melee":
 			continue
 		if is_nan(front) or (p.position.x > front if side < 0.0 else p.position.x < front):
 			front = p.position.x
@@ -248,6 +261,7 @@ func _follow_leader(out: Dictionary, stage: FloorStage) -> void:
 
 func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> String:
 	var near: int = stage.enemies_in_circle(me.position, 120.0).size()
+	var half: float = target.body_half() if _body_gap else 0.0   # 큰 보스는 몸 가장자리까지만 닿으면 됨
 	if me.can_use_skill("ultimate") and near >= int(_st["ult_min_enemies"]):
 		return "ultimate"
 	var options: Array[String] = []
@@ -261,18 +275,22 @@ func _pick_skill(stage: FloorStage, target: Monster, adx: float, ady: float) -> 
 		var kind: String = c.get("kind", "")
 		var ok: bool = false
 		match kind:
-			"melee", "circle", "target_area", "dash":
-				ok = adx <= float(c.get("range", c.get("radius", c.get("distance", 60)))) + 10.0 and ady <= 10.0
+			"melee", "circle", "dash":
+				ok = adx <= float(c.get("range", c.get("radius", c.get("distance", 60)))) + 10.0 + half and ady <= 10.0
+			"target_area":
+				ok = adx <= float(c.get("aim", c.get("range", c.get("radius", 60)))) + 10.0 + half and ady <= 10.0
 			"projectile":
-				ok = ady <= 10.0 and adx <= 260.0
-			"chain", "teleport", "summon", "screen":
-				ok = adx <= 200.0
+				ok = ady <= 10.0 and adx <= float(c.get("speed", 300)) * float(c.get("life", 0.9)) + half
+			"chain", "teleport", "summon":
+				ok = adx <= float(c.get("range", 200)) + half
+			"screen":
+				ok = adx <= 200.0 + half
 			"buff":
 				ok = near >= 2
 			"heal":
 				ok = stage.party_needs_heal()
 			"counter":
-				ok = target.state == Monster.State.WINDUP and adx <= 50.0
+				ok = target.state == Monster.State.WINDUP and adx <= 50.0 + half + (target.body_half() if target.is_boss else 0.0)
 		if ok:
 			options.append(slot)
 			if kind in ["heal", "buff"]:

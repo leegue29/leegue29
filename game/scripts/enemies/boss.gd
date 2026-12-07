@@ -198,7 +198,10 @@ func _think(delta: float) -> void:
 			if not ai_enabled:
 				_velocity = Vector2.ZERO
 				return
-			if target == null or target.is_dead:
+			var taunter: BeltActor = taunted_by()
+			if taunter != null:
+				target = taunter   # 팔라딘 도발
+			elif target == null or target.is_dead:
 				target = stage.nearest_ally(position)
 			if target == null:
 				_velocity = Vector2.ZERO
@@ -249,7 +252,13 @@ func _goal_for(p: Dictionary) -> Vector2:
 	match String(p.get("kind", "")):
 		"combo":
 			return Vector2(t.x - 40.0 * _side_to(t), t.y)
-		"breath", "charge", "volley":
+		"breath", "charge":
+			return Vector2(t.x - 150.0 * _side_to(t), t.y)
+		"volley":
+			# 원거리 패턴 (2026-12-06): 닿는 거리면 걸어가지 않고 줄만 맞춰 제자리에서 (뒷줄 원거리 아군을 노림)
+			var reach: float = float(DataDB.get_tuning().get("boss_bands", {}).get("ranged_fire_from", 0))
+			if reach > 0.0 and absf(t.x - position.x) <= reach:
+				return Vector2(position.x, t.y)
 			return Vector2(t.x - 150.0 * _side_to(t), t.y)
 		_:
 			return position   # 제자리에서 써도 되는 패턴
@@ -259,10 +268,56 @@ func _side_to(t: Vector2) -> float:
 	return 1.0 if t.x >= position.x else -1.0
 
 
+## 아군이 서 있는 거리 띠 (보스 몸 가장자리부터, tuning boss_bands.zone)
+func _allies_by_band() -> Dictionary:
+	var zone: Dictionary = DataDB.get_tuning().get("boss_bands", {}).get("zone", {})
+	var out: Dictionary = {"melee": [], "mid": [], "ranged": []}
+	if stage == null:
+		return out
+	for a: Player in stage.allies():
+		if a.is_dead:
+			continue
+		var gap: float = absf(a.position.x - position.x) - body_half()
+		var b: String = "melee" if gap <= float(zone.get("melee", 50)) else ("mid" if gap <= float(zone.get("mid", 140)) else "ranged")
+		(out[b] as Array).append(a)
+	return out
+
+
+func _band_of(p: Dictionary) -> String:
+	return String(DataDB.get_tuning().get("boss_bands", {}).get("kind_band", {}).get(String(p.get("kind", "")), ""))
+
+
+## 패턴의 거리 띠에 맞춰 노릴 아군: 근거리 = 가장 가까운, 중거리 = 중거리 띠에서 가장 가까운, 원거리 = 가장 먼 (뒷줄)
+func _target_for_band(band: String, by_band: Dictionary) -> void:
+	var taunter: BeltActor = taunted_by()
+	if taunter != null:
+		target = taunter
+		return
+	var pool: Array = []
+	match band:
+		"mid":
+			pool = by_band["mid"]
+		"ranged":
+			pool = (by_band["ranged"] as Array) + (by_band["mid"] as Array)
+	if pool.is_empty():
+		target = stage.nearest_ally(position) if stage != null else null
+		return
+	var best: Player = null
+	for a: Player in pool:
+		var d: float = absf(a.position.x - position.x)
+		if best == null or (d > absf(best.position.x - position.x) if band == "ranged" else d < absf(best.position.x - position.x)):
+			best = a
+	target = best
+
+
 func _pick_pattern() -> void:
 	var list: Array = _bcfg["phases"][mini(phase, _bcfg["phases"].size() - 1)]
 	var total: float = 0.0
 	var options: Array = []
+	var weights: Array[float] = []
+	# 2026-12-06 거리 띠: 그 띠에 아군이 있는 패턴을 더 자주 (tuning boss_bands)
+	var bb: Dictionary = DataDB.get_tuning().get("boss_bands", {})
+	var by_band: Dictionary = _allies_by_band()
 	for p: Dictionary in list:
 		if float(_pattern_cd.get(_key(p), 0.0)) > 0.0:
 			continue
@@ -270,15 +325,22 @@ func _pick_pattern() -> void:
 			continue
 		if _sealed.has(String(p.get("kind", ""))):
 			continue   # 부위 파괴로 봉인된 패턴
+		var w: float = float(p.get("weight", 1))
+		var band: String = _band_of(p)
+		if not bb.is_empty() and band != "":
+			w *= float(bb.get("match_weight", 1.0)) if not (by_band[band] as Array).is_empty() else float(bb.get("miss_weight", 1.0))
 		options.append(p)
-		total += float(p.get("weight", 1))
-	var roll: float = randf() * total
-	for p: Dictionary in options:
-		roll -= float(p.get("weight", 1))
-		if roll <= 0.0:
-			_pattern = p
-			return
+		weights.append(w)
+		total += w
 	_pattern = list[0]
+	var roll: float = randf() * total
+	for i: int in options.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			_pattern = options[i]
+			break
+	if not bb.is_empty():
+		_target_for_band(_band_of(_pattern), by_band)
 
 
 func _key(p: Dictionary) -> String:
@@ -554,7 +616,7 @@ func _damage_parts(hit: Dictionary, dmg: int) -> void:
 				best_rate = rate
 	if best.is_empty():
 		return
-	best["hp"] = float(best["hp"]) - float(dmg) * best_rate
+	best["hp"] = float(best["hp"]) - float(dmg) * best_rate * float(hit.get("part_mult", 1.0))   # 드워프 부위 파괴 (class_roles)
 	if float(best["hp"]) <= 0.0:
 		_break_part(best)
 

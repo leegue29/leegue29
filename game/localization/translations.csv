@@ -678,9 +678,9 @@ SKILL_DESC_IRON_RUSH,"돌진해 피해 220%, 경직","Charge for 220% damage, st
 SKILL_DESC_WHIRLWIND_STRIKE,"주변에 피해 90% × 5회","90% damage × 5 around you","周围90%伤害 × 5次"
 SKILL_DESC_BLADE_STORM,피해 1200%,1200% damage,1200%伤害
 SKILL_DESC_PARRY_COUNTER,가드에 성공하면 반격 300%,Counter for 300% after a successful guard,格挡成功时反击300%
-SKILL_DESC_LIGHT_JUDGMENT,"피해 200%, 언데드·암흑 ×1.5","200% damage, ×1.5 vs undead/dark","200%伤害，对亡灵·暗黑 ×1.5"
-SKILL_DESC_AEGIS_REFLECT,"타이밍 가드로 150% 반사, 기절","Timed guard reflects 150%, stuns","精准格挡反射150%，眩晕"
-SKILL_DESC_SACRED_AURA,"10초간 아군 방어 +25%, 상태이상 정화","Allies +25% defense for 10s, cleanses ailments","10秒内友军防御+25%，净化异常状态"
+SKILL_DESC_LIGHT_JUDGMENT,"피해 200%, 언데드·암흑 ×1.5, 중거리 조준. 심판의 낙인: 6초간 받는 피해 +15%","200% damage, ×1.5 vs undead/dark, aims at mid range. Judgment Mark: +15% damage taken for 6s",200%伤害，对亡灵·暗黑 ×1.5，中距离瞄准。审判烙印：6秒内受到伤害+15%
+SKILL_DESC_AEGIS_REFLECT,"타이밍 가드로 150% 반사·기절, 주변 적을 3초 도발 (쿨타임 4초)",Timed guard reflects 150% and stuns; taunts nearby foes for 3s (4s cooldown),精准格挡反射150%并眩晕；嘲讽周围敌人3秒（冷却4秒）
+SKILL_DESC_SACRED_AURA,"10초간 아군 방어 +25%·피해 +10%, 상태이상 정화","Allies +25% defense and +10% damage for 10s, cleanses ailments",10秒内友军防御+25%、伤害+10%，净化异常状态
 SKILL_DESC_DIVINE_CROSS,"피해 1000%, 일반 언데드 즉사","1000% damage, slays normal undead","1000%伤害，普通亡灵即死"
 SKILL_DESC_HEALING_LIGHT,주변 아군 HP 25% 회복,Heals nearby allies 25% HP,恢复周围友军25%生命
 SKILL_DESC_SWIFT_DANCE,"스텝으로 움직이며 60% × 6회","60% × 6 while stepping","移动中60% × 6次"
@@ -742,3 +742,13 @@ GRADE_FX_S,보라 오라 · 스킬 파편,Purple aura · skill sparks,紫色光�
 GRADE_FX_SS,주황 오라와 불꽃 · 불꽃 파편,Orange aura and flames · flame sparks,橙色光环与火焰 · 火焰碎片
 GRADE_FX_SSS,금빛 오라와 입자 · 금빛 반짝이,Golden aura and motes · golden glitter,金色光环与粒子 · 金色闪光
 RETRY_ASSIST_HINT,재도전 보정: 보스 체력 -%d%%,Retry assist: boss HP -%d%%,重试辅助：首领生命 -%d%%
+BAND_MELEE,근거리,Melee,近战
+BAND_MID,중거리,Mid-range,中距离
+BAND_RANGED,원거리,Ranged,远程
+CLASS_ROLE_LINE,%s · %s,%s · %s,%s · %s
+CLASS_ROLE_FIGHTER,"보스 그로기 +30%, 적 끌어모으기","Boss stagger +30%, gathers foes",首领硬直+30%，聚拢敌人
+CLASS_ROLE_PALADIN,"심판의 낙인·도발로 보스전 지원, 회복","Judgment Mark and taunt for boss fights, healing",审判烙印与嘲讽辅助首领战，治疗
+CLASS_ROLE_DWARF,"보스 부위 파괴 +50%, 방어막 파괴","Boss part breaking +50%, shield breaker",首领部位破坏+50%，破盾
+CLASS_ROLE_ELF,"활로 멀리서 연사, 마비·빙결","Rapid bow fire from afar, shock and freeze",远处弓箭连射，麻痹·冰冻
+CLASS_ROLE_MAGE,"광역 원소 마법, 속성 약점 공략","Area elemental magic, exploits weaknesses",范围元素魔法，攻击属性弱点
+CLASS_ROLE_THIEF,"단검 투척, 백어택 치명타·독·실명","Throwing knives, back-attack crits, poison, blind",飞刀，背击暴击·毒·致盲
