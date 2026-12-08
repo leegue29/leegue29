@@ -52,6 +52,16 @@ static func rule(item: String, default: float = 0.0) -> float:
 	return default
 
 
+## 아이콘 그림 경로 (tools/prepare_consumable_icons.py가 만듦)
+static func icon_path(id: String) -> String:
+	return "res://assets/consumables/item_%s.png" % id
+
+
+static func icon_texture(id: String) -> Texture2D:
+	var path: String = icon_path(id)
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
 static func item_name(id: String) -> String:
 	return TranslationServer.translate("ITEM_" + id.to_upper())
 

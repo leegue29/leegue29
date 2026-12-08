@@ -236,6 +236,22 @@ static func item_icon(item: Dictionary, size: int = 32) -> TextureRect:
 	return r
 
 
+## 소모품 아이콘 (강화석·물약 등)
+static func consumable_icon(id: String, size: int = 32) -> TextureRect:
+	var r: TextureRect = TextureRect.new()
+	r.texture = Consumables.icon_texture(id)
+	r.custom_minimum_size = Vector2(size, size)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return r
+
+
+## 버튼 앞에 작은 소모품 아이콘을 붙임
+static func set_consumable_icon(b: Button, id: String, size: int = 16) -> void:
+	b.icon = Consumables.icon_texture(id)
+	b.add_theme_constant_override("icon_max_width", size)
+
+
 ## 등급 배지: 색 + 글자 (색만으로 구분하지 않게 등급 이름도 같이, 기획서 2-2)
 static func grade_badge(grade: String, equipment: bool, stars: int = 0) -> Label:
 	var l: Label = label(Grades.label(grade, equipment, stars), 8, Grades.color(grade))

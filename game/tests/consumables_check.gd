@@ -50,6 +50,12 @@ func _check_data() -> void:
 		if int(r["price"]) <= 0 or float(r["value"]) <= 0.0 or not (Consumables.category(id) in ["enhance", "growth", "hunt"]):
 			bad.append(id)
 	_ok(bad.is_empty(), "가격·효과 값·분류가 모두 있음 %s" % str(bad))
+	var no_icon: Array = []
+	for id: String in ids:
+		var tex: Texture2D = Consumables.icon_texture(id)
+		if tex == null or tex.get_width() != 40:
+			no_icon.append(id)
+	_ok(no_icon.is_empty(), "아이콘 13종 모두 있음 (40px) %s" % str(no_icon))
 	var missing: Array = []
 	for loc: String in ["ko", "en", "zh_CN"]:
 		TranslationServer.set_locale(loc)

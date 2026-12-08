@@ -1422,6 +1422,7 @@ func _build_shop() -> void:
 		var id: String = String(e["id"])
 		var ib: Button = UiKit.button("%s\n%s" % [Consumables.item_name(id), tr("SHOP_ITEM_LEFT") % [UiKit.num(Consumables.price(id)), int(e["left"])]],
 				_buy_item.bind(i), Vector2(118, 30))
+		UiKit.set_consumable_icon(ib, id, 16)
 		ib.tooltip_text = Consumables.item_desc(id)
 		ib.disabled = int(e["left"]) <= 0
 		ib.add_theme_font_size_override("font_size", 8)
@@ -1514,6 +1515,7 @@ func _build_item_use(v: VBoxContainer) -> void:
 		var b: Button = UiKit.button("%s  %s  [%s]" % [Consumables.item_name(id), tr("ITEM_COUNT") % int(e["count"]),
 				tr("ITEM_CAT_" + Consumables.category(id).to_upper())], _item_select.bind(id), Vector2(212, 18))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.set_consumable_icon(b, id)
 		b.tooltip_text = Consumables.item_desc(id)
 		list.add_child(b)
 		if id == _item_sel:
@@ -1523,6 +1525,7 @@ func _build_item_use(v: VBoxContainer) -> void:
 		if Consumables.count(String(id)) <= 0:
 			var b: Button = UiKit.button("%s  ✓" % Consumables.item_name(String(id)), _item_select.bind(String(id)), Vector2(212, 18))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			UiKit.set_consumable_icon(b, String(id))
 			list.add_child(b)
 			if String(id) == _item_sel:
 				focus = b
@@ -1535,7 +1538,12 @@ func _build_item_use(v: VBoxContainer) -> void:
 			(list.get_child(0) as Button).grab_focus.call_deferred()
 		return
 	var id: String = _item_sel
-	right.add_child(UiKit.label("%s  %s" % [Consumables.item_name(id), tr("ITEM_COUNT") % Consumables.count(id)], 10, UiKit.FOCUS))
+	var head: HBoxContainer = UiKit.hbox(6)
+	right.add_child(head)
+	head.add_child(UiKit.consumable_icon(id, 32))
+	var title: Label = UiKit.label("%s  %s" % [Consumables.item_name(id), tr("ITEM_COUNT") % Consumables.count(id)], 10, UiKit.FOCUS)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
 	var d: Label = UiKit.label(Consumables.item_desc(id), 8)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(370, 0)
@@ -1672,10 +1680,12 @@ func _build_enhance(v: VBoxContainer) -> void:
 	right.add_child(tg)
 	var bb: Button = UiKit.button(("☑ " if _enh_blessed else "☐ ") + tr("ENH_BLESSED_TOGGLE") % Consumables.count(Consumables.BLESSED),
 			_enh_toggle.bind("blessed"), Vector2(170, 16))
+	UiKit.set_consumable_icon(bb, Consumables.BLESSED, 14)
 	bb.disabled = Consumables.count(Consumables.BLESSED) <= 0 and not _enh_blessed
 	tg.add_child(bb)
 	var pb: Button = UiKit.button(("☑ " if _enh_protect else "☐ ") + tr("ENH_PROTECT_TOGGLE") % Consumables.count(Consumables.PROTECT),
 			_enh_toggle.bind("protect"), Vector2(170, 16))
+	UiKit.set_consumable_icon(pb, Consumables.PROTECT, 14)
 	pb.disabled = Consumables.count(Consumables.PROTECT) <= 0 and not _enh_protect
 	tg.add_child(pb)
 	var reason: String = Consumables.enhance_reason(it, _enh_blessed, _enh_protect)
