@@ -335,8 +335,11 @@ func _check_stage() -> void:
 	var s: FloorStage = _make_stage(2)
 	await get_tree().process_frame
 	_ok(s.floor_buffs.size() == 3 and Consumables.pending_buffs().is_empty(), "층에 들어가면 사냥 아이템 3개 적용, 대기 목록 비움")
-	_ok(is_equal_approx(s.party[0].party_damage_bonus, dmg0 + 0.2), "분노의 물약: 주는 피해 +20%% (%.2f)" % s.party[0].party_damage_bonus)
-	_ok(s.party.all(func(m: Player) -> bool: return is_equal_approx(m.item_taken_mult, 0.8)), "철벽의 물약: 파티 모두 받는 피해 ×0.8")
+	var rage: float = Consumables.value("rage_potion") / 100.0
+	var iron: float = 1.0 - Consumables.value("iron_potion") / 100.0
+	var phoenix: float = Consumables.value("phoenix_feather") / 100.0
+	_ok(is_equal_approx(s.party[0].party_damage_bonus, dmg0 + rage), "분노의 물약: 주는 피해 +%d%% (%.2f)" % [roundi(rage * 100.0), s.party[0].party_damage_bonus])
+	_ok(s.party.all(func(m: Player) -> bool: return is_equal_approx(m.item_taken_mult, iron)), "철벽의 물약: 파티 모두 받는 피해 ×%.2f" % iron)
 	# 철벽: 실제 피해 비교
 	var m0: Player = s.party[0]
 	var hp0: int = m0.hp
@@ -346,7 +349,7 @@ func _check_stage() -> void:
 	m0.heal(1000)
 	await get_tree().create_timer(0.6).timeout
 	hp0 = m0.hp
-	m0.item_taken_mult = 0.8
+	m0.item_taken_mult = iron
 	m0.receive_hit({"damage": 100, "from_x": m0.position.x + 10.0, "stagger": 0.0})
 	var d_iron: int = hp0 - m0.hp
 	_ok(d_plain > 0 and d_iron < d_plain, "철벽의 물약 실제 피해 %d → %d" % [d_plain, d_iron])
@@ -355,8 +358,8 @@ func _check_stage() -> void:
 	for m: Player in s.party:
 		m.hp = 0
 		m._die()
-	_ok(s.party.all(func(m: Player) -> bool: return not m.is_dead and m.hp == roundi(float(m.max_hp) * 0.5)) and s.phase != FloorStage.Phase.OVER,
-			"불사조 깃털: 전멸 → 모두 HP 50%로 부활")
+	_ok(s.party.all(func(m: Player) -> bool: return not m.is_dead and m.hp == roundi(float(m.max_hp) * phoenix)) and s.phase != FloorStage.Phase.OVER,
+			"불사조 깃털: 전멸 → 모두 HP %d%%로 부활" % roundi(phoenix * 100.0))
 	await get_tree().create_timer(2.2).timeout
 	for m: Player in s.party:
 		m.hp = 0
