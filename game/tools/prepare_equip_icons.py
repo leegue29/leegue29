@@ -4,7 +4,9 @@
 결과: game/assets/items_v2/icon_<장비>_<등급>.png (SIZE×SIZE, 투명 배경). 예전 assets/items/는 그대로 둠.
 게임은 items_v2에 파일이 있으면 그것을 씀 (Collection.item_icon).
 
-실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_equip_icons.py
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_equip_icons.py [--src=<원본 폴더 이름>]
+  --src=원본_TopView_bow : 엘프 무기를 칼 대신 활로 다시 그린 시트(2026-12-08) 02_무기&방어구_v2/원본_TopView_bow/ 만 가공
+  옵션 없이 전부 돌릴 때도 원본_TopView_bow/에 같은 장비 시트가 있으면 그것을 씀 (활이 칼로 되돌아가지 않게)
 """
 import os
 import sys
@@ -17,6 +19,9 @@ OUT = os.path.join(GAME, "assets", "items_v2")
 GRADES = ["C", "B", "A", "S", "SS", "SSS"]
 SIZE = 40          # 카드에 그리는 크기 (UiKit.item_icon 40), 목록은 이보다 작게 줄여 그림
 MARGIN = 0.06      # 칸 안 여백 비율
+OVERRIDE = "원본_TopView_bow"   # 다시 그린 시트가 있으면 원본 대신 씀
+# 세로로 아주 긴 그림(활)은 40px 칸에서 가는 선이 되므로 칼 아이콘처럼 비스듬히 눕힘 (도, 음수 = 시계 방향 — 위쪽 끝이 오른쪽 위로, 칼과 같은 방향)
+ROTATE = {"elven_blade": -22}
 
 
 def is_key(r: int, g: int, b: int) -> bool:
@@ -67,9 +72,12 @@ def segments(im: Image.Image, n: int) -> list[tuple[int, int]]:
     return [(a0, a1) for a0, a1 in merged]
 
 
-def shrink(cell: Image.Image) -> Image.Image:
+def shrink(cell: Image.Image, angle: float = 0) -> Image.Image:
     bb = cell.getbbox()
     cell = cell.crop(bb)
+    if angle:
+        cell = cell.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+        cell = cell.crop(cell.getbbox())
     side = int(max(cell.size) * (1 + MARGIN * 2))
     sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     sq.paste(cell, ((side - cell.width) // 2, (side - cell.height) // 2))
@@ -88,17 +96,25 @@ def shrink(cell: Image.Image) -> Image.Image:
 
 
 def main() -> None:
+    global SRC
     sys.stdout.reconfigure(encoding="utf-8")
+    for a in sys.argv[1:]:
+        if a.startswith("--src="):
+            SRC = os.path.join(os.path.dirname(SRC), a.split("=", 1)[1])
     os.makedirs(OUT, exist_ok=True)
     for name in sorted(os.listdir(SRC)):
         if not (name.startswith("sheet_") and name.endswith(".png")):
             continue
         kind = name[len("sheet_"):-len(".png")]
-        im = key_out(Image.open(os.path.join(SRC, name)))
+        path = os.path.join(SRC, name)
+        override = os.path.join(os.path.dirname(SRC), OVERRIDE, name)
+        if os.path.basename(SRC) != OVERRIDE and os.path.exists(override):
+            path = override
+        im = key_out(Image.open(path))
         segs = segments(im, len(GRADES))
         for g, (x0, x1) in zip(GRADES, segs):
             cell = im.crop((x0, 0, x1, im.height))
-            shrink(cell).save(os.path.join(OUT, f"icon_{kind}_{g}.png"), optimize=True)
+            shrink(cell, ROTATE.get(kind, 0) if os.path.basename(os.path.dirname(path)) == OVERRIDE else 0).save(os.path.join(OUT, f"icon_{kind}_{g}.png"), optimize=True)
         print(kind, [x1 - x0 for x0, x1 in segs])
 
 
