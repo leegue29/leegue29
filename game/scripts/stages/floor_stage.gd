@@ -1422,6 +1422,11 @@ func screen_x_range() -> Vector2:
 
 # ---------------------------------------------------------------- 피해 (아군 → 적)
 
+## 언데드 몬스터인지 (tuning advance.undead_ids, 천벌의 십자 즉사)
+func is_undead(monster_id: String) -> bool:
+	return monster_id in (_tuning.get("advance", {}).get("undead_ids", []) as Array)
+
+
 ## 공격 한 번을 계산하고 적용. p = {coef, element, status[id,n], knockback, knockdown, launch, stagger, crit, bonus_vs, bonus, hitstop, shake, skill}
 func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	if target is Breakable:
@@ -1458,7 +1463,11 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 		if atk_member.adv("part_break_mult") > 0.0:   # 룬 브레이커: 부위 파괴 ×2.0 (기본 ×1.5 대신)
 			hit["part_mult"] = atk_member.adv("part_break_mult")
 		hit["part_mult"] = float(hit["part_mult"]) * float(p.get("part_mult", 1.0))   # 천벌의 십자·대지 분쇄
-		hit["ignore_shield"] = bool(p.get("shield_break", false))   # 포격: 드래곤 속성 보호막 무시
+		hit["ignore_shield"] = bool(p.get("shield_break", false))   # 포격: 그 타격만 드래곤 속성 보호막 무시 (확정, 12-08)
+		if p.has("part_break"):   # 대지 분쇄: 부위 1곳 즉시 파괴 (드래곤은 부위 HP 일부)
+			hit["part_break"] = p["part_break"]
+	elif bool(p.get("execute_undead", false)) and not m.is_elite and is_undead(m.monster_id):   # 천벌의 십자: 일반 언데드 즉사
+		hit["damage"] = m.max_hp * 100   # 물리 감소·가드가 깎아도 쓰러지게
 	m.receive_hit(hit)
 	dmg = int(hit["damage"])   # 몬스터 특성(물리 감소·가드)으로 바뀐 값
 	if atk_member.controlled or crit:
@@ -1466,8 +1475,13 @@ func deal_hit(attacker: Node2D, target: Node2D, p: Dictionary) -> int:
 	if m is Boss and (m as Boss).shield_active:
 		AudioBus.sfx("shield")
 	var st: Array = p.get("status", [])
-	if m.is_boss and p.has("boss_status"):   # 시간 정지장: 보스는 정지 대신 둔화
+	if m.is_boss and p.has("boss_status"):   # 보스에게는 다른 상태이상
 		st = p["boss_status"]
+	if m.is_boss and p.has("boss_slow"):   # 시간 정지장: 보스는 정지 대신 이동·공격 속도 둔화 [배율, 초]
+		st = []
+		if not m.is_dead:
+			m.apply_slow(float(p["boss_slow"][0]), float(p["boss_slow"][1]))
+			spawn_fx({"kind": "ring", "pos": m.position + Vector2(0, -40), "radius": 60.0, "color": Color(0.75, 0.82, 1.0, 0.9), "life": 0.6})
 	var dur_mult: float = atk_member.debuff_time_mult()   # 섀도우 캐스터 디버프 시간 +20%
 	if st.size() >= 2 and not m.is_dead:
 		m.status.apply(st[0], int(st[1]), dur_mult)

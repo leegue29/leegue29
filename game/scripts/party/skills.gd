@@ -98,7 +98,7 @@ static func _cast_body(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary
 		"coef": ph["coef"], "element": element, "stagger": 50,
 		"knockback": 50.0 * m.facing, "hitstop": 0.05, "shake": 1.5, "skill": id,
 	}
-	for k: String in ["crit_bonus", "part_mult", "extra_status", "boss_status", "shield_break"]:   # 전직 스킬 타격 값
+	for k: String in ["crit_bonus", "part_mult", "extra_status", "boss_status", "shield_break", "boss_slow", "part_break", "execute_undead"]:   # 전직 스킬 타격 값
 		if c.has(k):
 			base[k] = c[k]
 	if c.has("status"):

@@ -544,6 +544,8 @@ func receive_hit(hit: Dictionary) -> void:
 		if randf() < 0.25:
 			stage.spawn_fx({"kind": "ring", "pos": position + Vector2(0, -40), "radius": 50.0, "color": Color(0.6, 0.8, 1, 0.8), "life": 0.25})
 	hp = maxi(0, hp - dmg)
+	if hit.has("part_break"):
+		_instant_part_break(hit["part_break"])
 	_damage_parts(hit, dmg)
 	_flash = 0.08
 	if _cfg.has("regen") and String(hit.get("element", "physical")) == String(_cfg["regen"].get("block_element", "fire")):
@@ -620,6 +622,20 @@ func _damage_parts(hit: Dictionary, dmg: int) -> void:
 	best["hp"] = float(best["hp"]) - float(dmg) * best_rate * float(hit.get("part_mult", 1.0))   # 드워프 부위 파괴 (class_roles)
 	if float(best["hp"]) <= 0.0:
 		_break_part(best)
+
+
+## 대지 분쇄 (전직기획 4-4): 안 부서진 부위 1곳을 바로 부숨. 드래곤은 그 부위 최대 HP의 dragon_ratio만 깎음
+func _instant_part_break(cfg: Dictionary) -> void:
+	for pt: Dictionary in parts:
+		if pt["broken"]:
+			continue
+		if category == "dragon":
+			pt["hp"] = float(pt["hp"]) - float(pt["max_hp"]) * float(cfg.get("dragon_ratio", 0.5))
+			if float(pt["hp"]) <= 0.0:
+				_break_part(pt)
+		else:
+			_break_part(pt)
+		return
 
 
 func _break_part(pt: Dictionary) -> void:

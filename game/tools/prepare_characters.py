@@ -52,6 +52,10 @@ STRICT_KEY = False
 FRINGE_FIX: set[tuple[str, str]] = {
     ("wind_dancer", "dash"), ("rune_breaker", "combo34"), ("shadow_caster", "cast"), ("assassin", "dashatk_grab"),
 }
+# 다리 사이처럼 투명과 안 닿은 막힌 구멍에 마젠타가 남은 띠 (진짜 보라색이 없는 그림만, 12-08 눈으로 확인)
+# → 분홍·자주 픽셀을 어디 있든 모두 지움
+HOLE_FIX: set[tuple[str, str]] = {("wind_dancer", "dash")}
+HOLE = False          # 지금 가공 중인 띠가 HOLE_FIX인지
 FRINGE_PASSES = 6     # 원본 해상도에서 벗겨 낼 최대 겹 수
 FRINGE = False        # 지금 가공 중인 띠가 FRINGE_FIX인지
 
@@ -71,6 +75,12 @@ def key_out(im: Image.Image) -> Image.Image:
             r, g, b, _ = px[x, y]
             if is_key(r, g, b):
                 px[x, y] = (0, 0, 0, 0)
+    if HOLE:
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a and is_fringe(r, g, b):
+                    px[x, y] = (0, 0, 0, 0)
     return peel_fringe(rgba) if FRINGE else rgba
 
 
@@ -227,8 +237,9 @@ def upright_height(frames: list[Image.Image]) -> float | None:
 
 
 def process(char: str, anim: str, target: float, fallback: float, src_dir: str = "", out_id: str = "") -> None:
-    global FRINGE
+    global FRINGE, HOLE
     FRINGE = (out_id, anim) in FRINGE_FIX
+    HOLE = (out_id, anim) in HOLE_FIX
     frames, olds = load_frames(char, anim, src_dir)
     # 띠마다 AI가 그린 크기가 조금씩 달라, 서 있는 자세의 키를 서 있기 동작과 같게 맞춤
     h = upright_height(frames)
@@ -284,8 +295,7 @@ def process_advance(adv: str, cls: str) -> None:
             info["sprite_frames"] = f"res://assets/characters/{adv}/{adv}_frames.tres"
         meta[key.replace(f"characters/{cls}/", f"characters/{adv}/")] = info
     with open(meta_path, "w", encoding="utf-8") as f:   # prepare_sprites.py와 같은 모양 (이름순, 들여쓰기 1)
-        f.write(json.dumps(dict(sorted(meta.items())), ensure_ascii=False, indent=1) + "
-")
+        f.write(json.dumps(dict(sorted(meta.items())), ensure_ascii=False, indent=1) + "\n")
 
 
 def main() -> None:

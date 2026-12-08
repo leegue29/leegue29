@@ -27,6 +27,8 @@ var ai_enabled: bool = true      # 테스트용 허수아비는 false
 var is_elite: bool = false
 var is_boss: bool = false
 var is_training: bool = false
+var slow_until: float = 0.0   # 타임 위버 시간 정지장 (보스): 이 시각(clock)까지 이동·공격이 slow_mult배 빠르기
+var slow_mult: float = 1.0
 
 var _cfg: Dictionary = {}
 var _sprite: Sprite2D
@@ -266,13 +268,26 @@ func _reveal() -> void:
 		_revealed_until = clock + float(_cfg["stealth"].get("reveal_time", 2.0))
 
 
+## 둔화 (시간 정지장, 전직기획 4-5): mult배 빠르기로 seconds초. 이미 걸려 있으면 더 긴 쪽
+func apply_slow(mult: float, seconds: float) -> void:
+	if is_dead:
+		return
+	slow_mult = mult
+	slow_until = maxf(slow_until, clock + seconds)
+
+
+func is_slowed() -> bool:
+	return clock < slow_until
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.INACTIVE:
 		return
 	clock += delta
-	_state_timer += delta
-	_cooldown -= delta
-	_special_cd -= delta
+	var td: float = delta * slow_mult if clock < slow_until else delta   # 둔화: 행동 시간·이동만 느려짐 (지속 피해는 그대로)
+	_state_timer += td
+	_cooldown -= td
+	_special_cd -= td
 	_flash = maxf(0.0, _flash - delta)
 	if state != State.DEAD:
 		if status.update(delta, max_hp) and state in [State.APPROACH, State.WINDUP, State.RECOVER]:
@@ -287,8 +302,8 @@ func _physics_process(delta: float) -> void:
 			hp = mini(max_hp, hp + int(_regen_carry))
 			_regen_carry -= floorf(_regen_carry)
 			_update_hp_bar()
-	_think(delta)
-	position += _velocity * delta
+	_think(td)
+	position += _velocity * td
 	if state != State.THROWN:
 		position.y = clampf(position.y, stage.band.x, stage.band.y)
 		# 한 번 화면에 들어온 몬스터는 화면 밖으로 나가지 않음 (화면 밖에서 맴돌면 아무도 못 때림)

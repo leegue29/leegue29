@@ -101,5 +101,76 @@ func _ready() -> void:
 	var rgr: Player = s2.party[1]
 	_ok(asn.band() == "melee" and asn.shot_cfg().is_empty(), "어쌔신 근접, 투척 없음")
 	_ok(rgr.band_distance() == 190.0 and is_equal_approx(rgr.range_mult(), 1.25) and rgr.stats["crit_rate"] > 0.3, "레인저 190·사거리 +25%%·치명 (%.2f)" % rgr.stats["crit_rate"])
+	s2.queue_free()
+	await get_tree().process_frame
+	await _check_finalized(scene)
 	print("[AdvanceCombatCheck] 결과: 실패 %d개" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+## 12-08 임시값 정리: 시간 정지장 보스 둔화, 대지 분쇄 부위 즉시 파괴, 천벌의 십자 언데드 즉사
+func _check_finalized(scene: PackedScene) -> void:
+	GameState.current_floor = 20
+	var st: FloorStage = scene.instantiate() as FloorStage
+	st.auto_waves = false
+	st.floor_override = 20
+	st.roster_override = ["mage", "dwarf", "paladin"]
+	st.fallback_level_override = 25
+	st.fallback_grade_override = "S"
+	st.advance_override = {"mage": "time_weaver", "dwarf": "rune_breaker", "paladin": "crusader"}
+	add_child(st)
+	await get_tree().process_frame
+	var tw: Player = st.party[0]
+	var rb: Player = st.party[1]
+	var cr: Player = st.party[2]
+	st.boss.spawn_boss("green_dragon", Vector2(400, 290), 20)
+	var b: Boss = st.boss
+	# 시간 정지장: 보스는 기절·빙결 없이 둔화, 일반 몬스터는 기절
+	var tsf: Dictionary = Skills.cfg("time_stop_field")
+	var p_ts: Dictionary = {"coef": 0.1, "element": "ice", "skill": "time_stop_field", "status": tsf["status"], "boss_slow": tsf["boss_slow"]}
+	st.deal_hit(tw, b, p_ts.duplicate())
+	_ok(b.is_slowed() and is_equal_approx(b.slow_mult, 0.5) and not b.status.has("stun") and b.status.stacks("freeze") == 0,
+			"시간 정지장: 보스 둔화 ×%.2f (기절·빙결 없음)" % b.slow_mult)
+	# 행동 쿨타임(_special_cd)은 상태가 바뀌어도 다시 시작하지 않아 이것으로 잼 (_state_timer는 상태가 바뀌면 0)
+	var t0: float = b._special_cd
+	var c0: float = b.clock
+	b._physics_process(0.2)
+	_ok(is_equal_approx(t0 - b._special_cd, 0.1) and is_equal_approx(b.clock - c0, 0.2), "둔화 중 보스 행동 시간은 절반 (%.2f초 / 0.2초)" % (t0 - b._special_cd))
+	b.slow_until = 0.0
+	var mob: Monster = st.spawn_monster_at(Vector2(380, 290), 999999, "1")
+	st.deal_hit(tw, mob, p_ts.duplicate())
+	_ok(mob.status.has("stun") and not mob.is_slowed(), "시간 정지장: 일반 몬스터는 정지(기절)")
+	# 대지 분쇄: 드래곤은 부위 1곳 HP 50%
+	var pt0: Dictionary = b.parts[0]
+	var before: float = float(pt0["hp"])
+	var es: Dictionary = Skills.cfg("earth_shatter")
+	st.deal_hit(rb, b, {"coef": 0.01, "element": "physical", "skill": "earth_shatter", "part_break": es["part_break"]})
+	var dropped: float = before - float(pt0["hp"])
+	_ok(dropped >= float(pt0["max_hp"]) * 0.5 - 1.0 and b.parts.filter(func(x: Dictionary) -> bool: return float(x["hp"]) < float(x["max_hp"])).size() >= 1,
+			"대지 분쇄: 드래곤 부위 1곳 HP -%.0f%%" % (100.0 * dropped / float(pt0["max_hp"])))
+	st.deal_hit(rb, b, {"coef": 0.01, "element": "physical", "skill": "earth_shatter", "part_break": es["part_break"]})
+	_ok(bool(pt0["broken"]), "대지 분쇄 두 번이면 그 부위 파괴")
+	# 드래곤이 아닌 보스는 바로 파괴
+	b.category = "sub"
+	var pt1: Dictionary = {}
+	for x: Dictionary in b.parts:
+		if not x["broken"]:
+			pt1 = x
+			break
+	if not pt1.is_empty():
+		st.deal_hit(rb, b, {"coef": 0.01, "element": "physical", "skill": "earth_shatter", "part_break": es["part_break"]})
+		_ok(bool(pt1["broken"]), "대지 분쇄: 드래곤이 아닌 보스는 부위 1곳 즉시 파괴")
+	# 천벌의 십자: 일반 언데드 즉사, 다른 몬스터·정예는 그대로
+	var wc: Dictionary = Skills.cfg("wrath_cross")
+	var skel: Monster = st.spawn_monster_at(Vector2(360, 290), 999999, "14")
+	var gob: Monster = st.spawn_monster_at(Vector2(370, 290), 999999, "1")
+	var p_wc: Dictionary = {"coef": 0.01, "element": "holy", "skill": "wrath_cross", "execute_undead": wc.get("execute_undead", false)}
+	st.deal_hit(cr, skel, p_wc.duplicate())
+	st.deal_hit(cr, gob, p_wc.duplicate())
+	_ok(skel.hp <= 0 and gob.hp > 0, "천벌의 십자: 해골 병사 즉사 (HP %d), 고블린은 그대로 (HP %d)" % [skel.hp, gob.hp])
+	var elite_skel: Monster = st.spawn_monster_at(Vector2(350, 290), 999999, "15")
+	elite_skel.is_elite = true
+	st.deal_hit(cr, elite_skel, p_wc.duplicate())
+	_ok(elite_skel.hp > 0, "천벌의 십자: 정예 언데드는 즉사 안 함")
+	st.queue_free()
+	await get_tree().process_frame
