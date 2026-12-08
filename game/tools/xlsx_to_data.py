@@ -90,6 +90,9 @@ SHEET_NAMES: dict[int, str] = {
     56: "class_advance",
     57: "advance_skills",
     58: "advance_rules",
+    59: "consumables",
+    60: "enhance_rates",
+    61: "consumable_rules",
 }
 
 SKIP_SHEETS = {"목차"}
@@ -175,6 +178,12 @@ BOSS_SCHEMA = {
 
 GRADE_IDS = {"C · 일반": "C", "B · 고급": "B", "A · 희귀": "A", "S · 영웅": "S", "SS · 전설": "SS", "SSS · 신화": "SSS"}
 
+CONSUMABLE_IDS = {"강화석": "enhance_stone", "축복의 강화석": "blessed_stone", "하락 방지 부적": "protect_charm",
+                  "장인의 망치": "master_hammer", "성장의 두루마리": "exp_scroll", "합성 결정": "fusion_crystal",
+                  "황금 부적": "gold_charm", "지혜의 부적": "wisdom_charm", "분노의 물약": "rage_potion",
+                  "철벽의 물약": "iron_potion", "불사조 깃털": "phoenix_feather", "보물 지도": "treasure_map",
+                  "행운의 클로버": "lucky_clover"}
+
 TABLE_SCHEMAS: dict[str, dict] = {
     "class_advance": {
         "columns": {"직업": "class", "갈래": "branch", "전직": "id", "역할": "role", "거리 띠": "band", "사거리": "range",
@@ -208,6 +217,25 @@ TABLE_SCHEMAS: dict[str, dict] = {
 
                    "value": {"망각의 성수": "oblivion_water"}},
         "partial_values": ["value"],  # 숫자·등급은 그대로 두고 아이템 이름만 바꿈
+    },
+    "consumables": {
+        "columns": {"아이템": "id", "분류": "category", "효과 값": "value", "상점 가격": "price",
+                    "상점 가중치": "shop_weight", "사냥 가중치": "drop_weight", "효과": "note"},
+        "values": {"id": CONSUMABLE_IDS, "category": {"강화": "enhance", "성장": "growth", "사냥": "hunt"}},
+        "keep_ko": ["id"],
+    },
+    "enhance_rates": {
+        "columns": {"현재 강화": "level", "성공 확률": "success", "실패 시 하락 확률": "drop", "설명": "note"},
+        "values": {"level": {f"+{i}": str(i) for i in range(0, 20)}},
+    },
+    "consumable_rules": {
+        "columns": {"항목": "item", "값": "value", "설명": "note"},
+        "values": {"item": {"일반 몬스터 드롭 확률": "drop_monster", "정예 몬스터 드롭 확률": "drop_elite",
+                            "보스 드롭 확률": "drop_boss", "나무 상자 드롭 확률": "drop_crate",
+                            "철 상자 드롭 확률": "drop_crate_iron", "황금 상자 드롭 확률": "drop_crate_gold",
+                            "가격 섹터 배율": "price_sector_mult", "상점 아이템 칸": "shop_slots",
+                            "상점 칸당 개수": "shop_slot_count", "상점 강화석 개수": "shop_stone_count",
+                            "한 층에 쓰는 사냥 아이템": "hunt_per_floor"}},
     },
     "skills": {
         "columns": {"직업": "class", "스킬": "id", "해금 Lv": "unlock_level", "속성": "element",

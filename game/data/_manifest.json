@@ -290,6 +290,21 @@
       "file": "advance_rules.csv",
       "sheet": "58 전직 규칙",
       "rows": 14
+    },
+    {
+      "file": "consumables.csv",
+      "sheet": "59 소모품",
+      "rows": 13
+    },
+    {
+      "file": "enhance_rates.csv",
+      "sheet": "60 강화 확률",
+      "rows": 10
+    },
+    {
+      "file": "consumable_rules.csv",
+      "sheet": "61 소모품 규칙",
+      "rows": 11
     }
   ]
 }

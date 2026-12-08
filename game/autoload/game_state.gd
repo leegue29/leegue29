@@ -70,7 +70,7 @@ func _blank_profile(diff: int, start_class: String) -> Dictionary:
 		"chars": [], "items": [], "roster": [],
 		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
 		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
-		"materials": {Advance.OBLIVION_WATER: 0},
+		"materials": {Advance.OBLIVION_WATER: 0}, "buffs": [],
 		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
 	}
 
@@ -183,6 +183,7 @@ func sanitize(data: Dictionary) -> int:
 	if int(data["uid_next"]) <= max_uid:
 		data["uid_next"] = max_uid + 1
 		fixes += 1
+	fixes += Consumables.sanitize(data)   # 다음 층 사냥 아이템·상점 아이템 칸
 	return fixes
 
 
@@ -265,10 +266,11 @@ func add_retry(floor_num: int) -> void:
 		set_flag("retry_%d" % floor_num, str(retry_count(floor_num) + 1))
 
 
-func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
+## exp_bonus: 지혜의 부적 같은 소모품 경험치 배율
+func on_floor_cleared(floor_num: int, member_uids: Array, exp_bonus: float = 1.0) -> Dictionary:
 	var prog: Dictionary = DataDB.get_tuning()["progression"]
 	var first: bool = not is_cleared(floor_num)
-	var exp: int = roundi(float(prog["floor_exp"]) * floor_num * (1.0 if first else float(prog["repeat_mult"])) * exp_mult(floor_num))
+	var exp: int = roundi(float(prog["floor_exp"]) * floor_num * (1.0 if first else float(prog["repeat_mult"])) * exp_mult(floor_num) * exp_bonus)
 	var levels: Dictionary = {}
 	for uid: Variant in member_uids:
 		var c: Dictionary = Collection.char_by_uid(int(uid))
@@ -279,6 +281,7 @@ func on_floor_cleared(floor_num: int, member_uids: Array) -> Dictionary:
 	profile["highest"] = maxi(int(profile.get("highest", 0)), floor_num)
 	if first:
 		Shop.on_floor_first_clear(floor_num)
+	Consumables.on_floor_cleared()   # 상점 아이템 진열은 층을 깰 때마다 바뀜
 	var unlocked: bool = DifficultyRules.on_floor_cleared(floor_num)
 	Achievements.on_floor_cleared(floor_num)
 	return {"first": first, "exp": exp, "levels": levels, "hard_unlocked": unlocked}

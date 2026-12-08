@@ -891,3 +891,78 @@ ADV_CURRENT,지금 갈래,Current path,当前分支
 ADV_BACK,돌아가기,Back,返回
 ADV_DONE,%s → %s 전직!,%s advanced to %s!,%s 转职为 %s！
 ADV_RE_DONE,%s → %s 재전직 (레벨 1),%s re-advanced to %s (Level 1),%s 重新转职为 %s（等级1）
+TAB_ITEMS,가방,Items,道具
+ITEM_CAT_ENHANCE,강화,Enhance,强化
+ITEM_CAT_GROWTH,성장,Growth,成长
+ITEM_CAT_HUNT,사냥,Hunting,狩猎
+ITEM_ENHANCE_STONE,강화석,Enhance Stone,强化石
+ITEM_BLESSED_STONE,축복의 강화석,Blessed Stone,祝福强化石
+ITEM_PROTECT_CHARM,하락 방지 부적,Safeguard Charm,防降护符
+ITEM_MASTER_HAMMER,장인의 망치,Master's Hammer,工匠之锤
+ITEM_EXP_SCROLL,성장의 두루마리,Scroll of Growth,成长卷轴
+ITEM_FUSION_CRYSTAL,합성 결정,Fusion Crystal,合成结晶
+ITEM_GOLD_CHARM,황금 부적,Golden Charm,黄金护符
+ITEM_WISDOM_CHARM,지혜의 부적,Charm of Wisdom,智慧护符
+ITEM_RAGE_POTION,분노의 물약,Rage Potion,狂怒药水
+ITEM_IRON_POTION,철벽의 물약,Ironwall Potion,铁壁药水
+ITEM_PHOENIX_FEATHER,불사조 깃털,Phoenix Feather,不死鸟之羽
+ITEM_TREASURE_MAP,보물 지도,Treasure Map,藏宝图
+ITEM_LUCKY_CLOVER,행운의 클로버,Lucky Clover,幸运四叶草
+ITEM_DESC_ENHANCE_STONE,"무기 강화를 한 번 시도해요. 성공하면 +1, 실패하면 단계가 내려갈 수 있어요.",Try to enhance a weapon once. Success: +1. Failure may lower it.,尝试强化武器一次。成功+1，失败可能下降。
+ITEM_DESC_BLESSED_STONE,강화석 대신 쓰면 성공 확률이 +%d%%p 올라가요.,Use instead of a stone: success chance +%d%%p.,代替强化石使用：成功率+%d%%p。
+ITEM_DESC_PROTECT_CHARM,강화에 실패해도 단계가 내려가지 않아요. 하락을 막았을 때만 사라져요.,Prevents losing a level on a failed enhance. Used up only when it saves you.,强化失败时不会下降。仅在生效时消耗。
+ITEM_DESC_MASTER_HAMMER,무기·방어구·반지 하나를 강화 +1 확정 (등급 상한까지).,"Guaranteed +1 enhance on any weapon, armor or ring (up to the grade cap).",任意武器·防具·戒指强化+1（不超过等级上限）。
+ITEM_DESC_EXP_SCROLL,캐릭터 하나의 레벨이 +%d 올라요.,One character gains +%d level.,一名角色等级+%d。
+ITEM_DESC_FUSION_CRYSTAL,캐릭터 하나의 합성치를 같은 캐릭터 %s장만큼 올려요.,Raises one character's fusion like %s copies of itself.,提升一名角色的合成值，相当于%s张同名角色。
+ITEM_DESC_GOLD_CHARM,다음 층 한 번: 그 층에서 얻은 금화 ×%s,Next floor only: gold earned there ×%s,下一层一次：该层获得的金币×%s
+ITEM_DESC_WISDOM_CHARM,다음 층 한 번: 층 클리어 경험치 ×%s,Next floor only: clear EXP ×%s,下一层一次：通关经验×%s
+ITEM_DESC_RAGE_POTION,다음 층 한 번: 파티가 주는 피해 +%d%%,Next floor only: party damage +%d%%,下一层一次：队伍造成伤害+%d%%
+ITEM_DESC_IRON_POTION,다음 층 한 번: 파티가 받는 피해 -%d%%,Next floor only: party damage taken -%d%%,下一层一次：队伍受到伤害-%d%%
+ITEM_DESC_PHOENIX_FEATHER,다음 층 한 번: 전멸하면 모두 HP %d%%로 되살아나요.,"Next floor only: if the party falls, everyone revives with %d%% HP.",下一层一次：全灭时全员以%d%%生命复活。
+ITEM_DESC_TREASURE_MAP,다음 층 한 번: 황금 보물상자가 %d개 더 나와요.,Next floor only: %d extra golden chest appears.,下一层一次：额外出现%d个黄金宝箱。
+ITEM_DESC_LUCKY_CLOVER,다음 층 한 번: 아이템 드롭 확률 ×%s,Next floor only: item drop chance ×%s,下一层一次：道具掉落率×%s
+ITEMS_MODE_USE,아이템,Items,道具
+ITEMS_MODE_ENHANCE,무기 강화,Weapon Enhance,武器强化
+ITEMS_EMPTY,가진 아이템이 없어요. 사냥이나 상점에서 얻을 수 있어요.,No items yet. Find them while hunting or buy them in the shop.,还没有道具。可在狩猎或商店获得。
+ITEMS_HELP,사냥 아이템은 다음 층에 한 번 쓰여요. 성장 아이템은 대상을 골라 바로 써요.,Hunting items work on your next floor. Growth items are used right away on a target.,狩猎道具在下一层生效一次。成长道具选择目标后立即使用。
+ITEM_COUNT,×%d,×%d,×%d
+ITEM_READY,다음 층에 쓰기,Use next floor,下一层使用
+ITEM_CANCEL,쓰기 취소,Cancel,取消
+ITEM_USE,쓰기,Use,使用
+ITEM_READY_LIST,다음 층에 쓸 아이템: %s,Ready for next floor: %s,下一层使用：%s
+ITEM_READY_NONE,다음 층에 쓸 아이템 없음 (최대 %d개),Nothing ready for next floor (up to %d),下一层没有准备道具（最多%d个）
+ITEM_READY_DONE,%s: 다음 층에 써요,%s: ready for next floor,%s：下一层使用
+ITEM_CANCEL_DONE,%s: 쓰기를 취소했어요,%s: cancelled,%s：已取消
+ITEM_USE_ON,%s — 쓸 대상을 고르세요,%s — choose a target,%s——请选择目标
+ITEM_NONE_LEFT,남은 아이템이 없어요,None left,没有剩余道具
+ITEM_PICK_CHAR,캐릭터를 고르세요,Choose a character,请选择角色
+ITEM_LEVEL_CAP,이 등급의 레벨 상한이에요,Already at this grade's level cap,已达到该等级的等级上限
+ITEM_NOT_HUNT,사냥 아이템이 아니에요,Not a hunting item,不是狩猎道具
+ITEM_ALREADY_READY,이미 다음 층에 쓰기로 했어요,Already set for next floor,已设定在下一层使用
+ITEM_HUNT_FULL,한 층에 쓸 수 있는 사냥 아이템이 가득 찼어요,No more hunting items for one floor,每层可用的狩猎道具已满
+ITEM_LEVEL_UP,%s 레벨 %d!,%s reached Lv%d!,%s 等级%d！
+ITEM_FUSION_UP,%s 등급이 올랐어요!,%s ranked up!,%s 等级提升！
+ITEM_FUSION_GAIN,%s 합성치가 올랐어요,%s's fusion rose,%s 的合成值提升了
+ITEM_HAMMER_DONE,%s 강화 +%d!,%s enhanced to +%d!,%s 强化至+%d！
+ITEM_BUFFS_ON,사냥 아이템 사용 중: %s,Hunting items active: %s,狩猎道具生效中：%s
+ITEM_DROP,아이템 획득: %s,Item found: %s,获得道具：%s
+ITEM_PHOENIX_USED,불사조 깃털! 파티가 되살아났어요,Phoenix Feather! The party revives,不死鸟之羽！队伍复活了
+ITEM_GOLD_BONUS,황금 부적: 금화 +%d,Golden Charm: +%d gold,黄金护符：金币+%d
+ENH_PICK_WEAPON,강화할 무기를 고르세요,Choose a weapon to enhance,请选择要强化的武器
+ENH_PICK_EQUIP,장비를 고르세요,Choose equipment,请选择装备
+ENH_WEAPON_ONLY,강화석은 무기만 강화할 수 있어요,Stones only enhance weapons,强化石只能强化武器
+ENH_AT_CAP,이 등급의 강화 상한이에요,Already at this grade's enhance cap,已达到该等级的强化上限
+ENH_NO_STONE,강화석이 없어요,No stones,没有强化石
+ENH_NO_PROTECT,하락 방지 부적이 없어요,No Safeguard Charm,没有防降护符
+ENH_RATE,성공 %d%%  ·  실패하면 %d%% 확률로 -1,Success %d%%  ·  on failure %d%% chance of -1,成功率%d%%  ·  失败时%d%%概率-1
+ENH_BLESSED_TOGGLE,축복의 강화석 쓰기 ×%d,Use Blessed Stone ×%d,使用祝福强化石 ×%d
+ENH_PROTECT_TOGGLE,하락 방지 부적 ×%d,Safeguard Charm ×%d,防降护符 ×%d
+ENH_DO,강화하기,Enhance,强化
+ENH_STONES,강화석 ×%d · 축복의 강화석 ×%d · 부적 ×%d,Stones ×%d · Blessed ×%d · Charms ×%d,强化石×%d · 祝福×%d · 护符×%d
+ENH_SUCCESS,강화 성공! +%d,Success! +%d,强化成功！+%d
+ENH_FAIL,강화 실패… +%d 그대로,Failed… stays at +%d,强化失败……保持+%d
+ENH_DROP,강화 실패! +%d로 내려갔어요,Failed! Dropped to +%d,强化失败！降至+%d
+ENH_PROTECTED,강화 실패! 하락 방지 부적이 +%d를 지켰어요,Failed! The charm kept it at +%d,强化失败！护符保住了+%d
+ENH_TABLE,단계별 확률: %s,Rates: %s,各阶段概率：%s
+SHOP_ITEMS,소모품 (층을 깰 때마다 진열이 바뀌어요),Consumables (restocked every floor clear),消耗品（每次通关时更换）
+SHOP_ITEM_LEFT,%s금화 · 남은 %d,%s gold · %d left,%s金币 · 剩%d

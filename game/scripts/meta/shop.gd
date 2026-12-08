@@ -71,6 +71,7 @@ static func refresh_stock() -> void:
 	for e: Dictionary in stock:
 		e["price"] = direct_price(e["grade"], e["type"] == "character" and Collection.is_sub(e["id"]))
 	GameState.profile["shop"]["stock"] = stock
+	Consumables.refresh_stock()   # 소모품 칸 (강화석 + 무작위)
 	ensure_needed(next_dragon_floor())
 
 

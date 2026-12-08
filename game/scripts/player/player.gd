@@ -60,6 +60,7 @@ var advance: String = ""             # 전직 id (전직기획 v1, "" = 전직 �
 var adv_bonus: Dictionary = {}        # 갈래 보정 {crit, poise, move, range, …} (class_advance.csv)
 var adv_passive: Dictionary = {}      # 전직 패시브 (tuning advance.passives, 기본 패시브가 열려 있을 때)
 var party_damage_bonus: float = 0.0   # 워로드 지휘관: 파티 주는 피해 + (층 시작 때 FloorStage가 넣음)
+var item_taken_mult: float = 1.0      # 소모품 철벽의 물약: 받는 피해 배율 (층 시작 때 FloorStage가 넣음)
 var shield_hp: int = 0                # 세인트 가디언 성역의 장벽 보호막
 var _shield_until: float = -1.0
 var _negate_until: float = -1.0       # 성역: 이 시각까지 피격 1회 무효
@@ -1055,7 +1056,7 @@ func receive_hit(hit: Dictionary) -> void:
 	dmg = roundi(dmg * status.consume_freeze_bonus())
 	if opts.has("dmg_taken"):
 		dmg = roundi(dmg * (1.0 - float(opts["dmg_taken"]) / 100.0))
-	dmg = roundi(dmg * buff_value("taken_mult", 1.0) * float(adv_passive.get("self_taken", 1.0)))   # 전장의 함성, 수호 서약
+	dmg = roundi(dmg * buff_value("taken_mult", 1.0) * float(adv_passive.get("self_taken", 1.0)) * item_taken_mult)   # 전장의 함성, 수호 서약, 철벽의 물약
 	dmg = _guardian_share(dmg)
 	if shield_hp > 0 and clock < _shield_until:   # 성역의 장벽 보호막
 		var absorbed: int = mini(shield_hp, dmg)
@@ -1155,6 +1156,18 @@ func _die() -> void:
 	_set_state(State.DEAD)
 	_play("death")
 	died.emit(self)
+
+
+## 불사조 깃털: 쓰러진 뒤 되살아남 (HP 비율, 잠깐 무적)
+func revive(hp_ratio: float, invuln: float = 2.0) -> void:
+	if not is_dead:
+		return
+	is_dead = false
+	hp = maxi(1, roundi(float(max_hp) * hp_ratio))
+	hp_changed.emit(hp, max_hp)
+	set_invulnerable(invuln)
+	_set_state(State.IDLE)
+	_play("idle")
 
 
 func celebrate() -> void:

@@ -1,0 +1,12 @@
+item,value,note
+drop_monster,2,% (몬스터 1마리를 쓰러뜨릴 때). 59 시트 사냥 가중치로 무엇이 나올지 고름
+drop_elite,12,%
+drop_boss,100,"% (중간보스·드래곤 포함, 1개)"
+drop_crate,5,%
+drop_crate_iron,15,%
+drop_crate_gold,40,%
+price_sector_mult,0.5,상점 가격 × (1 + 이 값 × (섹터 - 1))
+shop_slots,4,강화석 칸 말고 무작위 칸 수 (59 시트 상점 가중치)
+shop_slot_count,2,무작위 칸 하나에 살 수 있는 개수
+shop_stone_count,5,진열이 바뀔 때마다 강화석 살 수 있는 개수
+hunt_per_floor,3,다음 층에 같이 쓸 수 있는 사냥 아이템 종류 수 (같은 것은 1개)

@@ -7,7 +7,7 @@ extends Control
 ## 저장: 합성·구매 직후, 명단을 바꾼 뒤, 로비로 돌아올 때 자동 (9-6)
 
 const FLOOR_SCENE: String = "res://scenes/stages/floor.tscn"
-const TABS: Array[String] = ["sortie", "chars", "fusion", "shop", "system"]
+const TABS: Array[String] = ["sortie", "chars", "fusion", "items", "shop", "system"]
 
 var _tab: String = "sortie"
 var _floor: int = 1
@@ -27,6 +27,12 @@ var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더
 var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
 var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
 var _last_draw: Array = []
+var _items_mode: String = "use"      # 가방 탭: use(아이템) / enhance(무기 강화)
+var _item_sel: String = ""           # 가방 탭: 고른 소모품 id
+var _enh_uid: int = 0                # 무기 강화: 고른 무기
+var _enh_blessed: bool = false
+var _enh_protect: bool = false
+var _enh_last: String = ""           # 무기 강화: 마지막 결과 글
 var _content: Control
 var _gold_label: Label
 var _msg: Label
@@ -186,6 +192,8 @@ func _refresh() -> void:
 			_build_chars()
 		"fusion":
 			_build_fusion()
+		"items":
+			_build_items()
 		"shop":
 			_build_shop()
 		"system":
@@ -1402,6 +1410,22 @@ func _build_shop() -> void:
 		grid.add_child(col)
 		if first == null and not e["sold"]:
 			first = b
+	# 소모품 칸 (강화석 + 무작위, 층을 깰 때마다 바뀜)
+	if Consumables.stock().is_empty():
+		Consumables.refresh_stock()
+	v.add_child(UiKit.label(tr("SHOP_ITEMS"), 8, UiKit.FOCUS))
+	var irow: HBoxContainer = UiKit.hbox(4)
+	v.add_child(irow)
+	var istock: Array = Consumables.stock()
+	for i: int in istock.size():
+		var e: Dictionary = istock[i]
+		var id: String = String(e["id"])
+		var ib: Button = UiKit.button("%s\n%s" % [Consumables.item_name(id), tr("SHOP_ITEM_LEFT") % [UiKit.num(Consumables.price(id)), int(e["left"])]],
+				_buy_item.bind(i), Vector2(118, 30))
+		ib.tooltip_text = Consumables.item_desc(id)
+		ib.disabled = int(e["left"]) <= 0
+		ib.add_theme_font_size_override("font_size", 8)
+		irow.add_child(ib)
 	var row: HBoxContainer = UiKit.hbox(8)
 	v.add_child(row)
 	var r1: Button = UiKit.button(tr("SHOP_RANDOM1") % UiKit.num(Shop.random1_price()), _shop_draw.bind(1), Vector2(180, 20))
@@ -1426,6 +1450,14 @@ func _buy(i: int) -> void:
 	_refresh()
 
 
+func _buy_item(i: int) -> void:
+	var err: String = Consumables.buy(i)
+	_say(tr(err) if err != "" else tr("SHOP_BOUGHT"))
+	if err == "":
+		_save()
+	_refresh()
+
+
 func _shop_draw(times: int) -> void:
 	var r: Dictionary = Shop.draw(times)
 	if r["error"] != "":
@@ -1433,6 +1465,265 @@ func _shop_draw(times: int) -> void:
 		return
 	_last_draw = r["cards"]
 	_say(tr("SHOP_BOUGHT"))
+	_save()
+	_refresh()
+
+
+# ---------------------------------------------------------------- 가방 (소모품·무기 강화)
+
+func _build_items() -> void:
+	var v: VBoxContainer = UiKit.vbox(4)
+	_content.add_child(v)
+	var modes: HBoxContainer = UiKit.hbox(4)
+	v.add_child(modes)
+	var bu: Button = UiKit.button(tr("ITEMS_MODE_USE"), _items_set_mode.bind("use"), Vector2(80, 16))
+	var be: Button = UiKit.button(tr("ITEMS_MODE_ENHANCE"), _items_set_mode.bind("enhance"), Vector2(80, 16))
+	modes.add_child(bu)
+	modes.add_child(be)
+	(be if _items_mode == "enhance" else bu).add_theme_color_override("font_color", UiKit.FOCUS)
+	var ready: Array = Consumables.pending_buffs()
+	var ready_text: String = tr("ITEM_READY_NONE") % int(Consumables.rule("hunt_per_floor", 3)) if ready.is_empty() 			else tr("ITEM_READY_LIST") % ", ".join(ready.map(func(i: Variant) -> String: return Consumables.item_name(String(i))))
+	modes.add_child(UiKit.label(ready_text, 7, UiKit.FOCUS if not ready.is_empty() else UiKit.DIM))
+	if _items_mode == "enhance":
+		_build_enhance(v)
+	else:
+		_build_item_use(v)
+
+
+func _items_set_mode(m: String) -> void:
+	_items_mode = m
+	_enh_last = ""
+	_refresh()
+
+
+func _build_item_use(v: VBoxContainer) -> void:
+	var help: Label = UiKit.label(tr("ITEMS_HELP"), 7, UiKit.DIM)
+	v.add_child(help)
+	var h: HBoxContainer = UiKit.hbox(10)
+	v.add_child(h)
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(220, 240))
+	sc.add_child(list)
+	h.add_child(sc)
+	var owned: Array = Consumables.owned()
+	if owned.is_empty() and Consumables.pending_buffs().is_empty():
+		list.add_child(UiKit.label(tr("ITEMS_EMPTY"), 8, UiKit.DIM))
+	var focus: Button = null
+	for e: Dictionary in owned:
+		var id: String = String(e["id"])
+		var b: Button = UiKit.button("%s  %s  [%s]" % [Consumables.item_name(id), tr("ITEM_COUNT") % int(e["count"]),
+				tr("ITEM_CAT_" + Consumables.category(id).to_upper())], _item_select.bind(id), Vector2(212, 18))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = Consumables.item_desc(id)
+		list.add_child(b)
+		if id == _item_sel:
+			focus = b
+	# 쓰기로 한 사냥 아이템도 목록에 (0개여도 취소할 수 있게)
+	for id: Variant in Consumables.pending_buffs():
+		if Consumables.count(String(id)) <= 0:
+			var b: Button = UiKit.button("%s  ✓" % Consumables.item_name(String(id)), _item_select.bind(String(id)), Vector2(212, 18))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			list.add_child(b)
+			if String(id) == _item_sel:
+				focus = b
+	var right: VBoxContainer = UiKit.vbox(3)
+	right.custom_minimum_size = Vector2(380, 0)
+	h.add_child(right)
+	if _item_sel == "" or (Consumables.count(_item_sel) <= 0 and not Consumables.is_pending(_item_sel)):
+		_item_sel = ""
+		if list.get_child_count() > 0 and list.get_child(0) is Button:
+			(list.get_child(0) as Button).grab_focus.call_deferred()
+		return
+	var id: String = _item_sel
+	right.add_child(UiKit.label("%s  %s" % [Consumables.item_name(id), tr("ITEM_COUNT") % Consumables.count(id)], 10, UiKit.FOCUS))
+	var d: Label = UiKit.label(Consumables.item_desc(id), 8)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(370, 0)
+	right.add_child(d)
+	match Consumables.category(id):
+		"hunt":
+			if Consumables.is_pending(id):
+				right.add_child(UiKit.button(tr("ITEM_CANCEL"), _item_cancel.bind(id), Vector2(140, 18)))
+			else:
+				var rb: Button = UiKit.button(tr("ITEM_READY"), _item_ready.bind(id), Vector2(140, 18))
+				right.add_child(rb)
+		"enhance":
+			if id == Consumables.HAMMER:
+				_item_targets(right, id, true)
+			else:
+				right.add_child(UiKit.button(tr("ITEMS_MODE_ENHANCE"), _items_set_mode.bind("enhance"), Vector2(140, 18)))
+		"growth":
+			_item_targets(right, id, false)
+	if focus != null:
+		focus.grab_focus.call_deferred()
+
+
+## 성장 아이템·장인의 망치: 쓸 대상 목록 (캐릭터 또는 장비)
+func _item_targets(box: VBoxContainer, id: String, equip: bool) -> void:
+	box.add_child(UiKit.label(tr("ITEM_USE_ON") % Consumables.item_name(id), 8, UiKit.DIM))
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(380, 170))
+	sc.add_child(list)
+	box.add_child(sc)
+	if equip:
+		for it: Dictionary in GameState.profile["items"]:
+			var b: Button = UiKit.button("%s  %s  +%d/+%d" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]),
+					Grades.enhance_cap(it["grade"])], _item_use.bind(id, int(it["uid"])), Vector2(370, 16))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.disabled = int(it["enh"]) >= Grades.enhance_cap(it["grade"])
+			list.add_child(b)
+	else:
+		for c: Dictionary in _sorted_chars():
+			var b: Button = _char_row(c, _item_use.bind(id, int(c["uid"])), GameState.profile["roster"].has(int(c["uid"])))
+			list.add_child(b)
+
+
+func _item_select(id: String) -> void:
+	_item_sel = id
+	_refresh()
+
+
+func _item_ready(id: String) -> void:
+	var err: String = Consumables.activate(id)
+	_say(tr(err) if err != "" else tr("ITEM_READY_DONE") % Consumables.item_name(id))
+	if err == "":
+		_save()
+	_refresh()
+
+
+func _item_cancel(id: String) -> void:
+	if Consumables.deactivate(id):
+		_say(tr("ITEM_CANCEL_DONE") % Consumables.item_name(id))
+		_save()
+	_refresh()
+
+
+func _item_use(id: String, uid: int) -> void:
+	var err: String = ""
+	match id:
+		Consumables.HAMMER:
+			var it: Dictionary = Collection.item_by_uid(uid)
+			err = Consumables.use_hammer(it)
+			if err == "":
+				_say(tr("ITEM_HAMMER_DONE") % [Collection.item_name(it), int(it["enh"])])
+		Consumables.EXP_SCROLL:
+			var c: Dictionary = Collection.char_by_uid(uid)
+			err = Consumables.use_exp_scroll(c)
+			if err == "":
+				_say(tr("ITEM_LEVEL_UP") % [Collection.char_name(c["id"]), int(c["level"])])
+		Consumables.FUSION_CRYSTAL:
+			var c2: Dictionary = Collection.char_by_uid(uid)
+			var r: Dictionary = Consumables.use_fusion_crystal(c2)
+			err = String(r["reason"])
+			if err == "":
+				_say(tr("ITEM_FUSION_UP" if bool(r["grade_up"]) or bool(r["star_up"]) else "ITEM_FUSION_GAIN") % Collection.char_name(c2["id"]))
+	if err != "":
+		_say(tr(err))
+		return
+	AudioBus.sfx("level_up")
+	_save()
+	_refresh()
+
+
+## 무기 강화 (강화석 확률 강화, 등급 상한 안에서)
+func _build_enhance(v: VBoxContainer) -> void:
+	var h: HBoxContainer = UiKit.hbox(10)
+	v.add_child(h)
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(240, 250))
+	sc.add_child(list)
+	h.add_child(sc)
+	var weapons: Array = GameState.profile["items"].filter(func(it: Dictionary) -> bool:
+		return Collection.item_slot(String(it["kind"])) == "weapon")
+	weapons.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Recommend.item_score(a) > Recommend.item_score(b))
+	var focus: Button = null
+	for it: Dictionary in weapons:
+		var owner: String = ""
+		if int(it.get("owner", 0)) != 0:
+			owner = " ⚔"
+		var b: Button = UiKit.button("%s  %s  +%d/+%d%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]),
+				Grades.enhance_cap(it["grade"]), owner], _enh_select.bind(int(it["uid"])), Vector2(232, 18))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(b)
+		if int(it["uid"]) == _enh_uid:
+			focus = b
+	var right: VBoxContainer = UiKit.vbox(4)
+	right.custom_minimum_size = Vector2(360, 0)
+	h.add_child(right)
+	right.add_child(UiKit.label(tr("ENH_STONES") % [Consumables.count(Consumables.STONE), Consumables.count(Consumables.BLESSED),
+			Consumables.count(Consumables.PROTECT)], 8, UiKit.FOCUS))
+	var it: Dictionary = Collection.item_by_uid(_enh_uid)
+	if it.is_empty() or Collection.item_slot(String(it["kind"])) != "weapon":
+		_enh_uid = 0
+		right.add_child(UiKit.label(tr("ENH_PICK_WEAPON"), 9, UiKit.DIM))
+		if list.get_child_count() > 0:
+			(list.get_child(0) as Button).grab_focus.call_deferred()
+		return
+	var head: HBoxContainer = UiKit.hbox(6)
+	right.add_child(head)
+	head.add_child(UiKit.label(Collection.item_name(it), 10))
+	head.add_child(UiKit.grade_badge(it["grade"], true, int(it.get("stars", 0))))
+	head.add_child(UiKit.label(tr("ITEM_ENH") % [int(it["enh"]), Grades.enhance_cap(it["grade"])], 9, UiKit.FOCUS))
+	var enh: int = int(it["enh"])
+	if enh < Grades.enhance_cap(it["grade"]):
+		right.add_child(UiKit.label(tr("ENH_RATE") % [roundi(Consumables.success_rate(enh, _enh_blessed) * 100.0),
+				roundi(Consumables.drop_rate(enh) * 100.0)], 9))
+	var tg: HBoxContainer = UiKit.hbox(4)
+	right.add_child(tg)
+	var bb: Button = UiKit.button(("☑ " if _enh_blessed else "☐ ") + tr("ENH_BLESSED_TOGGLE") % Consumables.count(Consumables.BLESSED),
+			_enh_toggle.bind("blessed"), Vector2(170, 16))
+	bb.disabled = Consumables.count(Consumables.BLESSED) <= 0 and not _enh_blessed
+	tg.add_child(bb)
+	var pb: Button = UiKit.button(("☑ " if _enh_protect else "☐ ") + tr("ENH_PROTECT_TOGGLE") % Consumables.count(Consumables.PROTECT),
+			_enh_toggle.bind("protect"), Vector2(170, 16))
+	pb.disabled = Consumables.count(Consumables.PROTECT) <= 0 and not _enh_protect
+	tg.add_child(pb)
+	var reason: String = Consumables.enhance_reason(it, _enh_blessed, _enh_protect)
+	var go: Button = UiKit.button(tr("ENH_DO"), _enh_do, Vector2(170, 22))
+	go.disabled = reason != ""
+	right.add_child(go)
+	if reason != "":
+		right.add_child(UiKit.label(tr(reason), 8, Color(1, 0.6, 0.5)))
+	if _enh_last != "":
+		right.add_child(UiKit.label(_enh_last, 10, UiKit.FOCUS))
+	# 단계별 확률 표 (이 무기의 상한까지)
+	var parts: Array[String] = []
+	for lv: int in Grades.enhance_cap(it["grade"]):
+		parts.append("+%d→%d%%" % [lv + 1, roundi(Consumables.success_rate(lv) * 100.0)])
+	var t: Label = UiKit.label(tr("ENH_TABLE") % "  ".join(parts), 7, UiKit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(350, 0)
+	right.add_child(t)
+	(go if not go.disabled else (focus if focus != null else bb)).grab_focus.call_deferred()
+
+
+func _enh_select(uid: int) -> void:
+	_enh_uid = uid
+	_enh_last = ""
+	_refresh()
+
+
+func _enh_toggle(which: String) -> void:
+	if which == "blessed":
+		_enh_blessed = not _enh_blessed
+	else:
+		_enh_protect = not _enh_protect
+	_refresh()
+
+
+func _enh_do() -> void:
+	var it: Dictionary = Collection.item_by_uid(_enh_uid)
+	var r: Dictionary = Consumables.try_enhance(it, _enh_blessed, _enh_protect)
+	if not bool(r["ok"]):
+		_say(tr(String(r["reason"])))
+		return
+	var key: String = {"success": "ENH_SUCCESS", "fail": "ENH_FAIL", "drop": "ENH_DROP", "protected": "ENH_PROTECTED"}[String(r["result"])]
+	_enh_last = tr(key) % int(r["enh"])
+	AudioBus.sfx("level_up" if r["result"] == "success" else "player_hurt")
+	if Consumables.count(Consumables.BLESSED) <= 0:
+		_enh_blessed = false
+	if Consumables.count(Consumables.PROTECT) <= 0:
+		_enh_protect = false
 	_save()
 	_refresh()
 

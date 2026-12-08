@@ -1,0 +1,14 @@
+id,category,value,price,shop_weight,drop_weight,note,id_ko
+enhance_stone,enhance,1,300,0,40,"무기 강화 1번 시도. 성공하면 +1, 실패하면 확률로 -1 (60 시트 확률). 상점에 늘 진열",강화석
+blessed_stone,enhance,15,1500,6,8,강화석 대신 쓰면 성공 확률 +15%p (100%까지),축복의 강화석
+protect_charm,enhance,1,2000,4,5,강화할 때 같이 고르면 실패해도 단계가 내려가지 않음. 하락을 막았을 때만 사라짐,하락 방지 부적
+master_hammer,enhance,1,5000,2,2,무기·방어구·반지 하나를 강화 +1 확정 (등급 상한까지),장인의 망치
+exp_scroll,growth,1,1200,6,8,캐릭터 하나 레벨 +1 (등급 레벨 상한까지),성장의 두루마리
+fusion_crystal,growth,2.5,3000,3,3,캐릭터 하나의 합성치를 같은 캐릭터 재료 2.5장만큼 올림 (100%가 되면 등급 상승),합성 결정
+gold_charm,hunt,2,800,6,7,다음 층 한 번: 그 층에서 얻은 금화 ×2,황금 부적
+wisdom_charm,hunt,1.5,800,6,7,다음 층 한 번: 층 클리어 경험치 ×1.5,지혜의 부적
+rage_potion,hunt,20,600,6,8,다음 층 한 번: 파티가 주는 피해 +20%,분노의 물약
+iron_potion,hunt,20,600,6,8,다음 층 한 번: 파티가 받는 피해 -20%,철벽의 물약
+phoenix_feather,hunt,50,2500,3,3,다음 층 한 번: 전멸하면 한 번 모두 HP 50%로 되살아남,불사조 깃털
+treasure_map,hunt,1,1000,5,5,다음 층 한 번: 황금 보물상자 1개가 더 나옴,보물 지도
+lucky_clover,hunt,2,700,5,6,다음 층 한 번: 아이템 드롭 확률 ×2,행운의 클로버

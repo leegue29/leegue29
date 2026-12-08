@@ -94,6 +94,11 @@ var _hints: Array = []
 var _card_screen: CardScreen
 var _pending_draw: Array = []   # 층 카드 다음에 보여 줄 캐릭터 뽑기 (10층 단위 첫 클리어)
 var auto_battle: bool = false
+var floor_buffs: Dictionary = {}     # 이번 층에 쓴 사냥 소모품 {id: 효과 값} (Consumables.take_buffs)
+var item_drops: Array[String] = []   # 이번 층에 주운 소모품 id
+var _phoenix_used: bool = false
+var _gold_at_start: int = 0
+var _gold_bonus_done: bool = false
 var _base_time_scale: float = 1.0
 var _clear_info: Dictionary = {}
 var _hint_timer: float = 0.0
@@ -148,6 +153,7 @@ func _ready() -> void:
 	Achievements.on_sortie(party.size())
 	_set_leader(party[0])
 	_apply_synergy()
+	_apply_item_buffs()
 
 	# 오브젝트 풀: 층에 들어갈 때 미리 만들어 둠 (기획서 9-4)
 	var make_monster: Callable = func() -> Node:
@@ -185,6 +191,12 @@ func _ready() -> void:
 	_setup_gimmick()
 	_setup_campfires()
 	_setup_breakables()
+	_setup_treasure_map()
+	if not floor_buffs.is_empty():
+		var names: Array[String] = []
+		for id: String in floor_buffs:
+			names.append(Consumables.item_name(id))
+		_hud.show_hint(tr("ITEM_BUFFS_ON") % ", ".join(names))
 	potions_left = int(_tuning["potion"]["per_floor"])
 	AudioBus.music(AudioBus.battle_track(int(plan["sector"])))   # 섹터별 전투 음악
 	_hud.set_potions(potions_left)
@@ -473,6 +485,17 @@ func _swap_leader(step: int) -> void:
 func _on_member_died(actor: BeltActor) -> void:
 	print("[FloorStage] %s 쓰러짐" % (actor as Player).class_id)
 	var alive: Array[Player] = allies()
+	if alive.is_empty() and floor_buffs.has("phoenix_feather") and not _phoenix_used:
+		# 불사조 깃털: 이 층에서 한 번, 모두 HP 일부로 되살아남
+		_phoenix_used = true
+		for p: Player in party:
+			p.revive(float(floor_buffs["phoenix_feather"]) / 100.0)
+			spawn_fx({"kind": "ring", "pos": p.position, "radius": 36.0, "color": Color(1.0, 0.55, 0.2), "life": 0.6})
+		_hud.show_banner(tr("ITEM_PHOENIX_USED"), 3.0)
+		AudioBus.sfx("level_up")
+		print("[FloorStage] 불사조 깃털: 파티 부활")
+		_set_leader(party[0])
+		return
 	if alive.is_empty():
 		phase = Phase.OVER
 		_phase_timer = 0.0
@@ -579,6 +602,53 @@ func _apply_synergy() -> void:
 				p.cooldown_mult *= 1.0 - float(ap["party_cooldown"])
 	if not syn["lines"].is_empty():
 		print("[FloorStage] 시너지: %s" % ", ".join(syn["lines"]))
+
+
+## 소모품 사냥 아이템 (다음 층 한 번): 분노의 물약 주는 피해 +, 철벽의 물약 받는 피해 -, 황금 부적 시작 금화 기억
+func _apply_item_buffs() -> void:
+	floor_buffs = Consumables.take_buffs()
+	_gold_at_start = int(GameState.profile.get("gold", 0)) if GameState.has_profile() else 0
+	for p: Player in party:
+		if floor_buffs.has("rage_potion"):
+			p.party_damage_bonus += float(floor_buffs["rage_potion"]) / 100.0
+		if floor_buffs.has("iron_potion"):
+			p.item_taken_mult = 1.0 - float(floor_buffs["iron_potion"]) / 100.0
+	if not floor_buffs.is_empty():
+		print("[FloorStage] 사냥 아이템: %s" % str(floor_buffs))
+
+
+## 보물 지도: 보스 구역이 아닌 첫 구역에 황금 보물상자 1개
+func _setup_treasure_map() -> void:
+	if not floor_buffs.has("treasure_map"):
+		return
+	var z: int = 0
+	for i: int in _zones.size():
+		if not _zones[i]["boss"]:
+			z = i
+			break
+	for n: int in int(floor_buffs["treasure_map"]):
+		var b: Breakable = Breakable.new()
+		b.setup(self, "crate_gold", Vector2(_zone_left(z) + 260.0 + 40.0 * n, lerpf(band.x, band.y, 0.5)))
+		_actors.add_child(b)
+		b.smashed.connect(_on_smashed)
+		breakables.append(b)
+
+
+## 사냥 드롭: 나오면 개수에 더하고 화면에 알림 (행운의 클로버면 확률 ×값)
+func _item_drop(source: String, at: Node2D) -> void:
+	if not GameState.has_profile():
+		return
+	var id: String = Consumables.roll_drop(source, float(floor_buffs.get("lucky_clover", 1.0)))
+	if id == "":
+		return
+	item_drops.append(id)
+	GameState.run["results"] = GameState.run.get("results", [])
+	GameState.run["results"].append({"type": "material", "id": id, "amount": 1, "grade": "C"})
+	if at != null:
+		spawn_fx({"kind": "ring", "pos": at.position, "radius": 26.0, "color": Color(0.6, 1.0, 0.8), "life": 0.45})
+	_hud.show_hint(tr("ITEM_DROP") % Consumables.item_name(id))
+	AudioBus.sfx("gold")
+	print("[FloorStage] 아이템 드롭 (%s): %s" % [source, id])
 
 
 ## 드래곤 도전 조건 (기획서 3-6, 8-3): 출진한 파티로 확인하고 미달이면 보호막·받는 피해 증가
@@ -863,12 +933,16 @@ func _on_wave_cleared() -> void:
 
 
 func _on_monster_died(actor: BeltActor) -> void:
+	var m: Monster = actor as Monster
+	if m != null and not m.is_training:
+		_item_drop("elite" if m.is_elite else "monster", m)
 	_monster_pool.release(actor)
 	AudioBus.sfx("enemy_die")
 
 
 func _on_boss_died(_actor: BeltActor) -> void:
 	Achievements.on_boss_killed(boss.boss_id)
+	_item_drop("boss", boss)
 	# 보스가 쓰러지면 남은 소환수도 함께 쓰러짐
 	for n: Node in _monster_pool.active_nodes():
 		var m: Monster = n as Monster
@@ -1036,6 +1110,8 @@ func _on_smashed(b: Breakable, attacker: Node2D) -> void:
 			drops.append(pick)
 	for drop: String in drops:
 		_crate_drop(b, c, String(drop), who)
+	if b.kind in ["crate", "crate_iron", "crate_gold"]:
+		_item_drop(b.kind, b)
 	print("[FloorStage] 상자 부숨 (%s) → %s" % [b.kind, ", ".join(drops)])
 
 
@@ -1674,7 +1750,7 @@ func _show_rewards() -> void:
 	var uids: Array = []
 	for p: Player in party:
 		uids.append(p.member_uid)
-	_clear_info = GameState.on_floor_cleared(floor_num, uids)
+	_clear_info = GameState.on_floor_cleared(floor_num, uids, float(floor_buffs.get("wisdom_charm", 1.0)))
 	if bool(_clear_info.get("hard_unlocked", false)):
 		_hud.show_banner(tr("HARD_UNLOCKED"), 5.0)
 	# 드래곤 재도전: 그 드래곤의 신화 세트 조각 (기획서 6-2, 8-2)
@@ -1710,6 +1786,15 @@ func _on_cards_finished(picked: Array) -> void:
 		GameState.run["results"].append(c)
 	if overflow_gold > 0:
 		_hud.show_banner(tr("BAG_FULL_TO_GOLD") % overflow_gold, 4.0)
+	# 황금 부적: 이 층에서 얻은 금화(상자·층 오브젝트·카드)를 한 번 더
+	if floor_buffs.has("gold_charm") and not _gold_bonus_done and GameState.has_profile():
+		_gold_bonus_done = true
+		var gained: int = int(GameState.profile["gold"]) - _gold_at_start
+		var bonus: int = roundi(float(maxi(0, gained)) * (float(floor_buffs["gold_charm"]) - 1.0))
+		if bonus > 0:
+			GameState.profile["gold"] = int(GameState.profile["gold"]) + bonus
+			_hud.show_banner(tr("ITEM_GOLD_BONUS") % bonus, 3.0)
+			print("[FloorStage] 황금 부적: 금화 +%d" % bonus)
 	# 10층 단위 첫 클리어: 층 카드 다음에 캐릭터 뽑기 (직업 캐릭터 1명)
 	if not _pending_draw.is_empty():
 		var draw: Array = _pending_draw

@@ -14,6 +14,9 @@ extends Node
 ##   -- --tune=키.키=값 : tuning 값 하나를 이번 실행에서만 바꿈 (여러 번 가능, tests/tune_arg.gd)
 ##   -- --save_tag=a : 저장 폴더를 user://test_saves_a/로 (같은 난이도를 동시에 여러 판 돌릴 때)
 ##   -- --advance=rand|A|B|off : 명단 캐릭터가 S등급이 되고 금화가 있으면 전직 (전직기획 v1). 기본 rand = 직업마다 무작위 갈래
+##   -- --items=off|use : 소모품 (2026-12-08). off(기본)는 줍기만 하고 안 씀(밸런스 측정 기준 그대로). use는 사람처럼 씀:
+##                 명단 무기를 강화석으로 강화(+3부터 하락 방지 부적, +5부터 축복), 망치·두루마리·결정, 층마다 사냥 아이템 3개,
+##                 금화가 넉넉하면 상점 강화석. 끝에 '[Campaign] 아이템:' 줄
 ## 실제 저장은 건드리지 않음 (user://test_saves/).
 
 const TIME_LIMIT: float = 300.0
@@ -42,6 +45,8 @@ var _pot_start: int = 0
 var _stat: Dictionary = {}     # 이번 로비 정리에서 한 일 (--detail)
 var _advance: String = "rand"  # 전직 갈래 고르기 (rand·A·B·off)
 var _advanced: Array[String] = []   # 전직한 기록 "층:전직 id"
+var _items: String = "off"     # 소모품 쓰기 (off·use)
+var _item_stat: Dictionary = {}   # 아이템 기록: 드롭 수, 강화 결과, 쓴 수
 
 
 func _ready() -> void:
@@ -62,6 +67,8 @@ func _ready() -> void:
 			TuneArg.apply(arg.trim_prefix("--tune="))   # 측정용 (tests/tune_arg.gd)
 		elif arg.begins_with("--advance="):
 			_advance = arg.trim_prefix("--advance=")
+		elif arg.begins_with("--items="):
+			_items = arg.trim_prefix("--items=")
 		elif arg.begins_with("--save_tag="):
 			_save_dir = "user://test_saves_%s/" % arg.trim_prefix("--save_tag=")
 		elif arg == "--demo_strip":
@@ -80,6 +87,7 @@ func _ready() -> void:
 
 func _start_floor() -> void:
 	if _stage != null:
+		_item_stat["found"] = int(_item_stat.get("found", 0)) + _stage.item_drops.size()
 		_stage.queue_free()
 		_stage = null
 	Engine.time_scale = 1.0
@@ -87,6 +95,8 @@ func _start_floor() -> void:
 	_waiting = ""
 	var f: int = _floor - 1 if _farm_left > 0 else _floor
 	GameState.current_floor = f
+	if _items == "use":
+		_ready_hunt_items(f)
 	_stage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage
 	_stage.floor_override = f
 	add_child(_stage)
@@ -240,7 +250,80 @@ func _manage() -> void:
 			if it.is_empty() or Fusion.use_pack(it, false, "equip_" + size) < 0:
 				break
 			_stat["pack"] = int(_stat.get("pack", 0)) + 1
+	if _items == "use":
+		_use_items(saving)
 	_tidy_bag()
+
+
+## 소모품 쓰기 (--items=use): 상점 강화석 → 명단 무기 강화 → 장인의 망치 → 성장의 두루마리 → 합성 결정
+func _use_items(saving: bool) -> void:
+	var p: Dictionary = GameState.profile
+	if not saving and Shop.is_open() and int(p["gold"]) > 4000:
+		var st: Array = Consumables.stock()
+		for i: int in st.size():
+			while String(st[i]["id"]) == Consumables.STONE and int(st[i]["left"]) > 0 and int(p["gold"]) > 4000:
+				if Consumables.buy(i) != "":
+					break
+				_item_stat["buy"] = int(_item_stat.get("buy", 0)) + 1
+	var weapons: Array = []
+	for uid: Variant in p["roster"]:
+		var w: Dictionary = Collection.equipped(int(uid), "weapon")
+		if not w.is_empty():
+			weapons.append(w)
+	for w: Dictionary in weapons:
+		var guard: int = 0
+		while guard < 40:
+			guard += 1
+			var enh: int = int(w["enh"])
+			var blessed: bool = enh >= 5 and Consumables.count(Consumables.BLESSED) > 0
+			var protect: bool = enh >= 3 and Consumables.count(Consumables.PROTECT) > 0
+			var r: Dictionary = Consumables.try_enhance(w, blessed, protect)
+			if not bool(r["ok"]):
+				break
+			_item_stat["enh_" + String(r["result"])] = int(_item_stat.get("enh_" + String(r["result"]), 0)) + 1
+	while Consumables.count(Consumables.HAMMER) > 0:
+		var best: Dictionary = {}
+		for w: Dictionary in weapons + [_lowest_equipped()]:
+			if not w.is_empty() and int(w["enh"]) < Grades.enhance_cap(w["grade"]) and (best.is_empty() or Grades.rank(w) > Grades.rank(best)):
+				best = w
+		if best.is_empty() or Consumables.use_hammer(best) != "":
+			break
+		_item_stat["hammer"] = int(_item_stat.get("hammer", 0)) + 1
+	while Consumables.count(Consumables.EXP_SCROLL) > 0 and not p["roster"].is_empty():
+		var low: Dictionary = {}
+		for uid: Variant in p["roster"]:
+			var c: Dictionary = Collection.char_by_uid(int(uid))
+			if int(c["level"]) < Grades.level_cap(c["grade"]) and (low.is_empty() or int(c["level"]) < int(low["level"])):
+				low = c
+		if low.is_empty() or Consumables.use_exp_scroll(low) != "":
+			break
+		_item_stat["scroll"] = int(_item_stat.get("scroll", 0)) + 1
+	while Consumables.count(Consumables.FUSION_CRYSTAL) > 0 and not p["roster"].is_empty():
+		var top: Dictionary = {}
+		for uid: Variant in p["roster"]:
+			var c: Dictionary = Collection.char_by_uid(int(uid))
+			if Fusion.cap_reason(c) == "" and (top.is_empty() or float(c["fusion"]) > float(top["fusion"])):
+				top = c
+		if top.is_empty():
+			break
+		var r: Dictionary = Consumables.use_fusion_crystal(top)
+		if String(r["reason"]) != "":
+			break
+		_item_stat["crystal"] = int(_item_stat.get("crystal", 0)) + 1
+		if bool(r["grade_up"]):
+			_item_stat["crystal_up"] = int(_item_stat.get("crystal_up", 0)) + 1
+
+
+## 층에 들어가기 전 사냥 아이템 (--items=use): 처음 깨는 층이면 싸움에 좋은 것, 반복이면 금화·경험치·드롭
+func _ready_hunt_items(f: int) -> void:
+	var order: Array = ["phoenix_feather", "rage_potion", "iron_potion", "treasure_map", "lucky_clover", "gold_charm", "wisdom_charm"]
+	if GameState.is_cleared(f):
+		order = ["gold_charm", "wisdom_charm", "lucky_clover", "treasure_map", "rage_potion", "iron_potion", "phoenix_feather"]
+	for id: String in order:
+		if Consumables.pending_buffs().size() >= int(Consumables.rule("hunt_per_floor", 3)):
+			break
+		if Consumables.activate(id) == "":
+			_item_stat["use_" + id] = int(_item_stat.get("use_" + id, 0)) + 1
 
 
 ## 전직: 명단에서 조건(난이도별 등급·레벨)이 된 기본 직업 캐릭터를 금화가 되는 만큼 (합성·보장 캐릭터 금화 모으기보다 먼저)
@@ -505,6 +588,14 @@ func _finish(why: String) -> void:
 			parts.append("섹터 %d: %d판" % [int(sec), int(_repeats[sec])])
 		print("[Campaign] 난이도 %d, 전체 %d판, 반복(진 판 포함) %s" % [_difficulty, _runs, ", ".join(parts) if not parts.is_empty() else "없음"])
 		print("[Campaign] 전직 %d명: %s" % [_advanced.size(), ", ".join(_advanced)])
+	if _stage != null:
+		_item_stat["found"] = int(_item_stat.get("found", 0)) + _stage.item_drops.size()
+	var weapons: Array[String] = []
+	for uid: Variant in GameState.profile.get("roster", []):
+		var w: Dictionary = Collection.equipped(int(uid), "weapon")
+		if not w.is_empty():
+			weapons.append("%s+%d" % [w["grade"], int(w["enh"])])
+	print("[Campaign] 아이템 (%s): %s | 남은 %s | 명단 무기 %s" % [_items, str(_item_stat), str(Consumables.owned()), ", ".join(weapons)])
 	print("[Campaign] 결과: %s (%s)" % ["통과" if _fails == 0 else "실패", why])
 	_release()
 	Engine.time_scale = 1.0
