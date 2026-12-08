@@ -193,6 +193,14 @@ static func button(text: String, on_press: Callable, min_size: Vector2 = Vector2
 	return b
 
 
+## 키아트 경로: 전직 키아트(keyart/<전직 id>.png)가 있으면 그것, 없으면 직업 키아트
+static func keyart_path(p: Player) -> String:
+	var own: String = "res://assets/ui/keyart/%s.png" % p.art_id
+	if p.art_id != p.class_id and ResourceLoader.exists(own):
+		return own
+	return "res://assets/ui/keyart/%s.png" % p.class_id
+
+
 ## 캐릭터 얼굴·몸 (base.png에서 몸통 부분만 잘라 32px 또는 64px로)
 static func char_icon(char_id: String, size: int = 32) -> TextureRect:
 	var at: AtlasTexture = AtlasTexture.new()

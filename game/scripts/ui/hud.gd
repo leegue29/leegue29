@@ -491,7 +491,7 @@ func _warm_textures(members: Array[Player]) -> void:
 			if m.skills.has(k):
 				_tex(ICON_DIR + String(m.skills[k].get("id", "")) + ".png")
 		_tex(PORTRAIT_DIR + m.art_id + ".png")
-		_tex("res://assets/ui/keyart/%s.png" % m.class_id)
+		_tex(UiKit.keyart_path(m))
 
 
 func set_leader(p: Player) -> void:
@@ -696,9 +696,9 @@ func _build_cutin() -> void:
 	_cut.add_child(_cut_who)
 
 
-## 필살기 컷인: 누가 쓰든 (리더·동료). 등급 색 테두리, 직업 키아트가 왼쪽에서 들어옴
+## 필살기 컷인: 누가 쓰든 (리더·동료). 등급 색 테두리, 키아트(전직이면 전직 키아트)가 왼쪽에서 들어옴
 func ult_cutin(member: Player, skill_text: String, tint: Color) -> void:
-	var art: String = "res://assets/ui/keyart/%s.png" % member.class_id
+	var art: String = UiKit.keyart_path(member)
 	var face: String = PORTRAIT_DIR + member.art_id + ".png"
 	_cut_art.texture = _tex(art) if _tex(art) != null else _tex(face)
 	var gc: Color = Grades.color(member.grade)

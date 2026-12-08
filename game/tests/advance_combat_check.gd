@@ -87,6 +87,15 @@ func _ready() -> void:
 			print("  그림 문제: %s → %s" % [p.char_id, p.art_id])
 		art_ok = art_ok and same
 	_ok(art_ok, "전직 그림·얼굴 (6갈래 B)")
+	# 필살기 컷인·정보창 키아트: 전직이면 전직 키아트 (12-08)
+	var key_ok: bool = true
+	for p: Player in stage.party:
+		var kp: String = UiKit.keyart_path(p)
+		key_ok = key_ok and kp == "res://assets/ui/keyart/%s.png" % p.advance and ResourceLoader.exists(kp)
+	for adv_id: String in ["blademaster", "warlord", "crusader", "saint_guardian", "ranger", "wind_dancer",
+			"bombardier", "rune_breaker", "archmage", "time_weaver", "assassin", "shadow_caster"]:
+		key_ok = key_ok and ResourceLoader.exists("res://assets/ui/keyart/%s.png" % adv_id)
+	_ok(key_ok, "전직 키아트 12장, 컷인은 전직 키아트")
 	# 어쌔신은 근접 (씨프 기본 단검 투척 안 씀)
 	stage.queue_free()
 	await get_tree().process_frame

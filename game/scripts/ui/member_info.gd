@@ -105,7 +105,7 @@ func _build() -> void:
 		_body.add_child(b)
 	# 왼쪽: 키아트(없으면 캐릭터 그림)
 	var art: TextureRect = TextureRect.new()
-	var art_path: String = "res://assets/ui/keyart/%s.png" % p.class_id
+	var art_path: String = UiKit.keyart_path(p)
 	if ResourceLoader.exists(art_path) and not p.is_sub:
 		art.texture = load(art_path)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
