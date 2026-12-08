@@ -12,6 +12,8 @@
 
 실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_characters.py [--set=cute] fighter [동작 ...]
   --set=cute : 귀여운 그림체(2026-12-05 그래픽 업그레이드)로 다시 그린 원본 01_캐릭터_v2/원본_TopView_cute/<캐릭터>/ 를 씀
+  --set=cute_bow elf : 엘프 기본 직업을 칼 대신 활을 든 그림으로 다시 그린 원본(2026-12-08, 레인저 동작 격자의 자세 +
+      활 든 엘프 디자인) 01_캐릭터_v2/원본_TopView_cute_bow/elf/ 를 씀
   --set=advance <전직 id ...|all> : 전직 12갈래 그림(원본_TopView_cute/advance/<직업>_<전직 id>/)을
       assets/characters/<전직 id>/ 로. 프레임 수·발밑은 기본 직업 띠를 따르고, base.png(서 있기 첫 프레임)·
       <전직 id>_frames.tres(기본 직업 것을 경로만 바꿔 복사)·sprite_meta.json 항목도 만듦
