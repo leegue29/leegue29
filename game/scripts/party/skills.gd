@@ -88,7 +88,37 @@ static func cast(m: Player, row: Dictionary) -> float:
 	ph["coef"] = float(ph["coef"]) * m.elem_chain_mult(element)   # 원소 지배
 	var t: float = _cast_body(m, row, c, ph, element)
 	_cast_extras(m, row, c, ph, element)
+	adv_fx(m, String(row["id"]))
 	return t
+
+
+## 전직 갈래 연출 (2026-12-08, 전직기획 5-1 표): tuning advance.skill_fx[스킬 id] = 이펙트 목록.
+## 각 항목: kind(SkillFx 종류), at(self = 시전자 발밑 / front = 앞으로 dx / screen = 화면 가운데), dx·dy, radius, color,
+## life, delay(초), count, solid, follow(true면 시전자를 따라다님). 판정과는 상관없는 그림만.
+static func adv_fx(m: Player, skill_id: String) -> void:
+	var list: Array = DataDB.get_tuning().get("advance", {}).get("skill_fx", {}).get(skill_id, [])
+	if list.is_empty() or m.stage == null:
+		return
+	var stage: FloorStage = m.stage
+	for e: Dictionary in list:
+		var spawn: Callable = func() -> void:
+			if m.is_dead:
+				return
+			var at: String = String(e.get("at", "self"))
+			var off: Vector2 = Vector2(float(e.get("dx", 0.0)) * m.facing, float(e.get("dy", 0.0)))
+			var pos: Vector2 = (stage.screen_center() if at == "screen" else m.position) + off
+			var p: Dictionary = {"kind": String(e.get("kind", "ring")), "pos": pos, "radius": float(e.get("radius", 30.0)),
+					"color": Color.html(String(e.get("color", "ffffff"))), "life": float(e.get("life", 0.4)),
+					"facing": m.facing, "count": int(e.get("count", 0)), "solid": bool(e.get("solid", false))}
+			if bool(e.get("follow", false)):
+				p["follow"] = m
+				p["follow_offset"] = off
+			stage.spawn_fx(p)
+		var delay: float = float(e.get("delay", 0.0))
+		if delay > 0.0:
+			stage.schedule(delay, spawn)
+		else:
+			spawn.call()
 
 
 static func _cast_body(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary, element: String) -> float:

@@ -7,6 +7,10 @@ extends Node2D
 ##       impact(타격 효과: 흰 섬광 + 속성 색 불꽃 줄기 + 고리, solid=true면 리더 것이라 굵게)
 ##       보스 스킬 (2026-12-06): breath_stream(입에서 points[1]까지 뿜는 입자, radius=퍼짐), shockwave(바닥 충격파 + 튀는 파편),
 ##       dust(먼지 뭉치), crack(바닥 균열), flash(섬광), gather(입자가 모여 듦 = 힘 모으기), roar(포효 음파)
+##       전직 갈래 연출 (2026-12-08, 어느 스킬에 붙일지는 tuning advance.skill_fx): blade_rain(하늘에서 검·화살 낙하,
+##       solid=true면 화살), clock(시계 문양 원, solid=true면 바늘이 거꾸로), x_slash(X자 베기), banner(깃발),
+##       dome(빛의 반구), aim_line(앞쪽 조준선 + 과녁), leaf_swirl(잎·바람 소용돌이), tri_orbit(불·얼음·번개 구슬 공전),
+##       portal(심연의 문 소용돌이)
 
 var kind: String = "ring"
 var color: Color = Color.WHITE
@@ -89,6 +93,85 @@ func _draw_shockwave(t: float, c: Color) -> void:
 		var p: Vector2 = Vector2(cos(a) * sp * t, sin(a) * sp * 0.42 * t - up * t + up * 1.6 * t * t)
 		var s: float = 2.0 + 2.0 * _hash(i + 9)
 		draw_rect(Rect2(p - Vector2(s, s) * 0.5, Vector2(s, s)), Color(color.darkened(0.3), 1.0 - t * t))
+
+
+## 하늘에서 검(또는 화살)이 radius 폭 안으로 차례로 꽂힘. 원점 = 바닥 가운데
+func _draw_blade_rain(t: float) -> void:
+	var n: int = maxi(count, 8)
+	for i: int in n:
+		var start: float = _hash(i) * 0.5                    # 칼마다 떨어지기 시작하는 때 (0~0.5)
+		var u: float = clampf((t - start) / 0.25, 0.0, 1.0)  # 0 = 하늘, 1 = 꽂힘
+		if t < start:
+			continue
+		var x: float = (_hash(i + 20) - 0.5) * radius * 2.0
+		var y: float = (_hash(i + 40) - 0.5) * 24.0
+		var tip: Vector2 = Vector2(x, y - 150.0 * (1.0 - u))
+		var fade: float = 1.0 if t < 0.8 else (1.0 - t) / 0.2
+		var col: Color = Color(color, fade)
+		if u < 1.0:   # 떨어지는 동안 위로 긴 잔상
+			draw_line(tip + Vector2(0, -34), tip + Vector2(0, -12), Color(color, 0.35 * fade), 3.0 * width)
+		var ln: float = 16.0 if solid else 22.0
+		draw_line(tip + Vector2(0, -ln), tip, Color(0.1, 0.1, 0.15, 0.7 * fade), 4.0 * width)
+		draw_line(tip + Vector2(0, -ln), tip, Color(1, 1, 1, fade).lerp(col, 0.4), 2.0 * width)
+		if solid:   # 화살: 깃
+			draw_line(tip + Vector2(-3, -ln), tip + Vector2(0, -ln + 4), col, 1.5)
+			draw_line(tip + Vector2(3, -ln), tip + Vector2(0, -ln + 4), col, 1.5)
+		else:       # 검: 손잡이 가로대
+			draw_line(tip + Vector2(-5, -ln + 5), tip + Vector2(5, -ln + 5), col, 2.0)
+		if u >= 1.0 and t - start < 0.4:   # 꽂힌 순간 작은 섬광
+			var k: float = 1.0 - (t - start - 0.25) / 0.15
+			draw_circle(tip, 6.0 * clampf(k, 0.0, 1.0), Color(1, 1, 1, 0.8 * clampf(k, 0.0, 1.0)))
+
+
+## 시계 문양: 눈금 12개 + 두 바늘이 돎 (solid면 거꾸로 = 시간 역행). 납작하게 그려 바닥에 깔린 듯
+func _draw_clock(t: float, c: Color) -> void:
+	var grow: float = clampf(t / 0.15, 0.0, 1.0)
+	var r: float = radius * (0.4 + 0.6 * grow)
+	var cy: float = -r * 0.5
+	draw_circle(Vector2(0, cy), r, Color(color, 0.12 * c.a))
+	draw_arc(Vector2(0, cy), r, 0, TAU, 40, c, 2.0 * width)
+	draw_arc(Vector2(0, cy), r * 0.85, 0, TAU, 32, Color(c, c.a * 0.5), 1.0 * width)
+	for i: int in 12:
+		var a: float = TAU * i / 12.0
+		var d: Vector2 = Vector2(cos(a), sin(a))
+		draw_line(Vector2(0, cy) + d * r * 0.72, Vector2(0, cy) + d * r * (0.85 if i % 3 else 0.62), c, 1.5 * width)
+	var spin: float = (-1.0 if solid else 1.0) * _time * 6.0
+	draw_line(Vector2(0, cy), Vector2(0, cy) + Vector2(cos(spin - PI / 2), sin(spin - PI / 2)) * r * 0.75, Color(1, 1, 1, c.a), 2.0 * width)
+	draw_line(Vector2(0, cy), Vector2(0, cy) + Vector2(cos(spin / 12.0 - PI / 2), sin(spin / 12.0 - PI / 2)) * r * 0.5, Color(1, 1, 1, c.a), 3.0 * width)
+	draw_circle(Vector2(0, cy), 2.5, Color(1, 1, 1, c.a))
+
+
+## 깃발: 장대 + 바람에 펄럭이는 천 (radius = 장대 높이)
+func _draw_banner(t: float, c: Color) -> void:
+	var rise: float = clampf(t / 0.15, 0.0, 1.0)
+	var h: float = radius * rise
+	var dir: float = float(facing)
+	draw_line(Vector2.ZERO, Vector2(0, -h), Color(0.35, 0.25, 0.15, c.a), 3.0)
+	draw_circle(Vector2(0, -h), 2.5, Color(1, 0.85, 0.4, c.a))
+	var pts: PackedVector2Array = []
+	var w: float = radius * 0.6
+	for j: int in 6:
+		var u: float = j / 5.0
+		pts.append(Vector2(dir * w * u, -h + 2.0 + sin(_time * 10.0 - u * 4.0) * 3.0 * u))
+	for j: int in range(5, -1, -1):
+		var u: float = j / 5.0
+		pts.append(Vector2(dir * w * u, -h + radius * 0.4 + sin(_time * 10.0 - u * 4.0) * 3.0 * u))
+	draw_colored_polygon(pts, Color(color, c.a * 0.9))
+	draw_polyline(pts, Color(1, 0.85, 0.4, c.a), 1.0)
+
+
+## 심연의 문: 납작한 소용돌이 고리 여러 겹이 돌며 안쪽은 어두움
+func _draw_portal(t: float, c: Color) -> void:
+	var open: float = clampf(t / 0.2, 0.0, 1.0)
+	var close: float = 1.0 if t < 0.8 else (1.0 - t) / 0.2
+	var r: float = radius * open * close
+	draw_set_transform(Vector2(0, -r * 0.3), 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, r, Color(0.05, 0.0, 0.08, 0.75 * c.a))
+	for j: int in 4:
+		var rr: float = r * (1.0 - j * 0.2)
+		var st: float = _time * (3.0 + j) * (1.0 if j % 2 == 0 else -1.0)
+		draw_arc(Vector2.ZERO, rr, st, st + PI * 1.3, 24, Color(color.lightened(j * 0.1), c.a * (0.9 - j * 0.15)), 2.5 * width)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func activate() -> void:
@@ -221,6 +304,62 @@ func _draw() -> void:
 			for j: int in 3:
 				var u2: float = fmod(t * 2.5 + float(j) / 3.0, 1.0)
 				draw_arc(Vector2.ZERO, 8.0 + radius * u2, st2, st2 + PI * 0.9, 14, Color(color, 0.8 * (1.0 - u2)), 2.0)
+		"blade_rain":
+			_draw_blade_rain(t)
+		"clock":
+			_draw_clock(t, c)
+		"banner":
+			_draw_banner(t, c)
+		"portal":
+			_draw_portal(t, c)
+		"x_slash":   # 두 대각선이 차례로 그어짐 (몸통 높이)
+			var u1: float = clampf(t / 0.3, 0.0, 1.0)
+			var u2: float = clampf((t - 0.15) / 0.3, 0.0, 1.0)
+			var r3: float = radius
+			var o: Vector2 = Vector2(0, -26)
+			for pair: Array in [[Vector2(-r3, -r3), Vector2(r3, r3), u1], [Vector2(r3, -r3), Vector2(-r3, r3), u2]]:
+				var a0: Vector2 = o + (pair[0] as Vector2) * 0.8
+				var a1: Vector2 = a0.lerp(o + (pair[1] as Vector2) * 0.8, float(pair[2]))
+				if float(pair[2]) > 0.0:
+					draw_line(a0, a1, Color(color, c.a * 0.5), 6.0 * width)
+					draw_line(a0, a1, Color(1, 1, 1, c.a), 2.0 * width)
+		"dome":   # 빛의 반구 (납작한 반원 + 옅은 채움)
+			var g: float = clampf(t / 0.15, 0.0, 1.0)
+			var r4: float = radius * g
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.8))
+			draw_arc(Vector2.ZERO, r4, PI, TAU, 32, c, 2.5 * width)
+			draw_arc(Vector2.ZERO, r4 * 0.9, PI, TAU, 28, Color(1, 1, 1, c.a * 0.5), 1.0 * width)
+			var poly: PackedVector2Array = [Vector2(r4, 0)]
+			for j: int in 17:
+				var a: float = PI + PI * j / 16.0
+				poly.append(Vector2(cos(a), sin(a)) * r4)
+			draw_colored_polygon(poly, Color(color, 0.15 * c.a))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.3))   # 바닥에 깔린 납작한 고리
+			draw_arc(Vector2.ZERO, r4, 0, TAU, 32, Color(c, c.a * 0.6), 1.5)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"aim_line":   # 앞쪽 조준선 (점점 진해짐) + 끝의 과녁
+			var k: float = clampf(t / 0.7, 0.0, 1.0)
+			var e: Vector2 = Vector2(radius * facing, -28)
+			draw_line(Vector2(0, -28), e, Color(color, 0.25 + 0.6 * k), 1.0 + 1.5 * k)
+			draw_arc(e, 8.0 - 3.0 * k, 0, TAU, 16, Color(color, 0.5 + 0.5 * k), 1.5)
+			draw_line(e + Vector2(-10, 0), e + Vector2(10, 0), Color(color, 0.6 * k), 1.0)
+			draw_line(e + Vector2(0, -10), e + Vector2(0, 10), Color(color, 0.6 * k), 1.0)
+		"leaf_swirl":   # 잎·바람 조각이 돌며 올라감
+			for i: int in maxi(count, 10):
+				var a: float = _angle + TAU * i / float(maxi(count, 10)) + _time * 7.0
+				var lift: float = fmod(_hash(i) + t, 1.0)
+				var p: Vector2 = Vector2(cos(a) * radius, sin(a) * radius * 0.35 - 6.0 - lift * 40.0)
+				var d: Vector2 = Vector2(-sin(a), cos(a) * 0.35).normalized() * 4.0
+				draw_line(p - d, p + d, Color(color, c.a * (1.0 - lift * 0.6)), 2.5 * width)
+				draw_circle(p + d, 1.2, Color(1, 1, 1, c.a * 0.7))
+		"tri_orbit":   # 불·얼음·번개 구슬 3개가 머리 위를 돎
+			for i: int in 3:
+				var a: float = _time * 6.0 + TAU * i / 3.0
+				var p: Vector2 = Vector2(cos(a) * radius, -46.0 + sin(a) * radius * 0.35)
+				var oc: Color = [Color(1, 0.45, 0.2), Color(0.5, 0.8, 1), Color(1, 0.95, 0.4)][i]
+				draw_circle(p, 6.0, Color(oc, 0.4 * c.a))
+				draw_circle(p, 3.5, Color(oc, c.a))
+				draw_circle(p, 1.5, Color(1, 1, 1, c.a))
 		"burst":
 			for i: int in 6:
 				var a: float = TAU * i / 6.0

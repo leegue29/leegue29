@@ -172,5 +172,32 @@ func _check_finalized(scene: PackedScene) -> void:
 	elite_skel.is_elite = true
 	st.deal_hit(cr, elite_skel, p_wc.duplicate())
 	_ok(elite_skel.hp > 0, "천벌의 십자: 정예 언데드는 즉사 안 함")
+	# 갈래 연출 (12-08): 액티브 전직 스킬 36개 모두 연출 목록이 있고, 종류는 SkillFx가 아는 것만
+	var known: Array = ["ring", "slash", "pillar", "cross", "flash", "gather", "roar", "dust", "crack", "shockwave", "glitter",
+			"blade_rain", "clock", "x_slash", "banner", "dome", "aim_line", "leaf_swirl", "tri_orbit", "portal"]
+	var sfx: Dictionary = DataDB.get_tuning()["advance"]["skill_fx"]
+	var missing: Array = []
+	var bad: Array = []
+	for r: Dictionary in DataDB.get_table("advance_skills"):
+		if r["slot"] in ["basic", "passive_adv"]:
+			continue
+		if not sfx.has(r["id"]) or (sfx[r["id"]] as Array).is_empty():
+			missing.append(r["id"])
+			continue
+		for e: Dictionary in sfx[r["id"]]:
+			if not String(e.get("kind", "")) in known:
+				bad.append("%s:%s" % [r["id"], e.get("kind", "")])
+	_ok(missing.is_empty() and bad.is_empty(), "갈래 연출: 전직 스킬 36개 모두 있음 (없음 %s, 모르는 종류 %s)" % [str(missing), str(bad)])
+	var n0: int = int(st.active_counts()["fx"])
+	Skills.adv_fx(tw, "time_rewind")
+	_ok(int(st.active_counts()["fx"]) == n0 + 1, "시간 역행 연출 1개 생김 (%d → %d)" % [n0, int(st.active_counts()["fx"])])
+	Skills.adv_fx(tw, "crescent_slash")   # 기본 직업 스킬은 연출 없음
+	_ok(int(st.active_counts()["fx"]) == n0 + 1, "기본 직업 스킬은 갈래 연출 없음")
+	# 모든 연출을 한꺼번에 띄우고 몇 프레임 그려 봄 (그리기 코드 오류가 있으면 SCRIPT ERROR로 잡힘)
+	for id: String in sfx:
+		Skills.adv_fx(tw, id)
+	for i: int in 20:
+		await get_tree().process_frame
+	_ok(int(st.active_counts()["fx"]) > n0, "갈래 연출 모두 그려짐 (이펙트 %d개)" % int(st.active_counts()["fx"]))
 	st.queue_free()
 	await get_tree().process_frame
