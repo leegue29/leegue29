@@ -7,10 +7,13 @@
 가공: 칸마다 배경보다 밝은 부분의 테두리 상자를 찾음 → 스킬은 금테 안쪽만 정사각형으로 잘라 SIZE로 줄임,
 아이템은 배경을 투명으로 바꿔 정사각형으로 줄임.
 
-실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_icons.py
+실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_icons.py [--set=advance]
+  --set=advance : 전직 스킬 아이콘(2026-12-08)만. 원본 icons_advance_<직업>.png 8칸(4열×2줄) —
+      윗줄 = 갈래 A, 아랫줄 = 갈래 B, 각 줄은 data/advance_skills.csv 순서(상위 스킬 2 → 필살기 → 전직 패시브)
 """
 import csv
 import os
+import sys
 
 from PIL import Image
 
@@ -24,9 +27,36 @@ CELL_ORDER = ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate", "passive"]
 ITEM_ORDER = ["potion", "mana_potion", "gold", "chest", "key", "antidote"]
 
 
-def cells(img: Image.Image) -> list[tuple[int, int, int, int]]:
+def cells(img: Image.Image, cols: int = 3) -> list[tuple[int, int, int, int]]:
     w, h = img.size
-    return [(c * w // 3, r * h // 2, (c + 1) * w // 3, (r + 1) * h // 2) for r in range(2) for c in range(3)]
+    return [(c * w // cols, r * h // 2, (c + 1) * w // cols, (r + 1) * h // 2) for r in range(2) for c in range(cols)]
+
+
+def advance_ids() -> dict[str, list[str]]:
+    """직업 → [갈래 A 스킬 4개, 갈래 B 스킬 4개] (기본 공격 교체는 아이콘 없음)"""
+    branch: dict[str, tuple[str, str]] = {}
+    with open(os.path.join(ROOT, "data", "class_advance.csv"), encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            branch[row["id"]] = (row["class"], row["branch"])
+    rows: dict[tuple[str, str], list[str]] = {}
+    with open(os.path.join(ROOT, "data", "advance_skills.csv"), encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["slot"] != "basic":
+                rows.setdefault(branch[row["advance"]], []).append(row["id"])
+    out: dict[str, list[str]] = {}
+    for (cls, br), ids in sorted(rows.items()):
+        assert len(ids) == 4, (cls, br, ids)
+        out.setdefault(cls, []).extend(ids)   # A 다음 B (sorted)
+    return out
+
+
+def main_advance() -> None:
+    for cls, ids in advance_ids().items():
+        sheet = Image.open(os.path.join(SRC, f"icons_advance_{cls}.png")).convert("RGB")
+        for sid, cell in zip(ids, cells(sheet, 4)):
+            icon = sheet.crop(square(content_box(sheet, cell), FRAME_INSET)).resize((SIZE, SIZE), Image.LANCZOS)
+            icon.save(os.path.join(OUT, "skills", sid + ".png"))
+            print(f"{cls} → skills/{sid}.png")
 
 
 def content_box(img: Image.Image, cell: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
@@ -67,6 +97,9 @@ def make_transparent(img: Image.Image) -> Image.Image:
 
 def main() -> None:
     os.makedirs(os.path.join(OUT, "skills"), exist_ok=True)
+    if "--set=advance" in sys.argv[1:]:
+        main_advance()
+        return
     for cls, slots in skill_ids().items():
         sheet = Image.open(os.path.join(SRC, f"icons_{cls}.png")).convert("RGB")
         for slot, cell in zip(CELL_ORDER, cells(sheet)):
