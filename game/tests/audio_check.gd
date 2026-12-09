@@ -85,7 +85,40 @@ func _pool() -> void:
 	_ok(AudioBus.music_name == "lobby", "음악 → 로비")
 
 
+## 음악 반복 지점·곡별 음량 (2026-12-09)
+func _music_loop() -> void:
+	var cfg: Dictionary = DataDB.get_tuning()["audio"]
+	var fade: float = float(cfg.get("music_loop_fade", 1.0))
+	for k: String in cfg["music"]:
+		var t: Dictionary = AudioBus.track_cfg(k)
+		var len_s: float = (load(String(cfg["music"][k])) as AudioStream).get_length()
+		_ok(not t.is_empty() and float(t["loop_start"]) >= 0.0 and float(t["loop_start"]) < float(t["loop_end"]) - fade - 30.0
+				and float(t["loop_end"]) <= len_s,
+				"%s 반복 지점 %.1f~%.1f초 (곡 %.1f초)" % [k, float(t.get("loop_start", -1)), float(t.get("loop_end", -1)), len_s])
+	var dbs: Array = ["lobby", "battle_s1", "battle_s2", "boss", "dragon"].map(func(k: String) -> float: return AudioBus.music_target_db(k))
+	_ok(float(dbs[3]) < float(dbs[1]) and float(dbs[0]) > float(dbs[3]), "곡별 음량: 큰 보스 곡은 낮추고 조용한 로비 곡은 올림 %s" % str(dbs))
+	# 반복 이음: 끝 페이드 직전으로 옮기면 다른 플레이어가 loop_start부터 이어 틂
+	AudioBus.music("battle_s1")
+	await get_tree().process_frame
+	var t1: Dictionary = AudioBus.track_cfg("battle_s1")
+	var cur: AudioStreamPlayer = AudioBus._music_players[AudioBus._music_on]
+	cur.seek(float(t1["loop_end"]) - fade + 0.05)
+	var loops: int = AudioBus.music_loops
+	for i: int in 3:
+		await get_tree().process_frame
+	var nxt: AudioStreamPlayer = AudioBus._music_players[AudioBus._music_on]
+	_ok(AudioBus.music_loops == loops + 1 and nxt != cur and nxt.playing and nxt.stream == cur.stream,
+			"끝 페이드 전에 다른 플레이어로 이어 붙임 (이음 %d번)" % (AudioBus.music_loops - loops))
+	_ok(absf(nxt.get_playback_position() - float(t1["loop_start"])) < 1.0,
+			"이어 붙인 곳은 반복 시작점 %.1f초 근처 (%.2f초)" % [float(t1["loop_start"]), nxt.get_playback_position()])
+	for i: int in 3:
+		await get_tree().process_frame
+	_ok(AudioBus.music_loops == loops + 1, "한 번만 이어 붙임")
+	AudioBus.music("")
+
+
 func _stage() -> void:
+	await _music_loop()
 	GameState.profile = {}
 	GameState.current_floor = 20
 	var st: FloorStage = (load("res://scenes/stages/floor.tscn") as PackedScene).instantiate() as FloorStage

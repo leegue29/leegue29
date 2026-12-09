@@ -17,6 +17,7 @@ var _music_players: Array[AudioStreamPlayer] = []
 var _music_on: int = 0
 var music_name: String = ""
 var played_count: int = 0         # 테스트용: 실제로 울린 효과음 수
+var music_loops: int = 0          # 테스트용: 반복 지점에서 이어 붙인 수
 
 
 func _ready() -> void:
@@ -118,7 +119,9 @@ func music(track: String) -> void:
 	var cur: AudioStreamPlayer = _music_players[_music_on]
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(old, "volume_db", -80.0, fade)
-	tw.chain().tween_callback(old.stop)
+	tw.chain().tween_callback(func() -> void:
+		if _music_players[_music_on] != old:   # 그사이 반복 이음으로 다시 지금 곡이 됐으면 멈추지 않음
+			old.stop())
 	if track == "":
 		return
 	var path: String = String(_cfg().get("music", {}).get(track, ""))
@@ -130,8 +133,50 @@ func music(track: String) -> void:
 	cur.volume_db = -40.0
 	cur.play()
 	var tw2: Tween = create_tween()
-	tw2.tween_property(cur, "volume_db", float(_cfg().get("music_db", -6.0)), fade)
+	tw2.tween_property(cur, "volume_db", music_target_db(track), fade)
 	print("[AudioBus] 음악: %s" % track)
+
+
+## 곡 설정 (tuning audio.music_tracks.<파일 이름>, 없으면 {})
+func track_cfg(track: String) -> Dictionary:
+	var path: String = String(_cfg().get("music", {}).get(track, ""))
+	return _cfg().get("music_tracks", {}).get(path.get_file().get_basename(), {})
+
+
+## 곡 음량 = music_db + 곡별 db
+func music_target_db(track: String) -> float:
+	return float(_cfg().get("music_db", -6.0)) + float(track_cfg(track).get("db", 0.0))
+
+
+func _process(_delta: float) -> void:
+	_check_music_loop()
+
+
+## 반복 이음: 끝 페이드(loop_end) 전에 다른 플레이어로 loop_start부터 틀고 엇갈려 줄였다 키움.
+## 곡 끝의 무음·처음의 조용한 도입부가 반복마다 들리지 않게 (loop_end가 없으면 파일 끝에서 그냥 반복)
+func _check_music_loop() -> void:
+	if music_name == "":
+		return
+	var t: Dictionary = track_cfg(music_name)
+	var end: float = float(t.get("loop_end", 0.0))
+	var cur: AudioStreamPlayer = _music_players[_music_on]
+	if end <= 0.0 or not cur.playing or cur.stream == null:
+		return
+	var fade: float = float(_cfg().get("music_loop_fade", 1.0))
+	if cur.get_playback_position() < end - fade:
+		return
+	_music_on = 1 - _music_on
+	var nxt: AudioStreamPlayer = _music_players[_music_on]
+	nxt.stream = cur.stream
+	nxt.volume_db = -40.0
+	nxt.play(float(t.get("loop_start", 0.0)))
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(cur, "volume_db", -80.0, fade)
+	tw.tween_property(nxt, "volume_db", music_target_db(music_name), fade)
+	tw.chain().tween_callback(func() -> void:
+		if _music_players[_music_on] != cur:
+			cur.stop())
+	music_loops += 1
 
 
 func stop_music() -> void:

@@ -3465,7 +3465,17 @@
       "boss": "res://assets/audio/music/boss.mp3",
       "dragon": "res://assets/audio/music/dragon.mp3"
     },
+    "music_loop_fade": 1.0,
+    "music_tracks": {
+      "_설명": "음악 파일 이름(확장자 뺀 것)별 설정 (2026-12-09 측정). db = music_db에 더하는 곡별 음량(LUFS를 전투·보스 약 -14, 로비 약 -16에 맞춤: 원래 로비 -18.0, 전투S1 -14.7, 전투S2 -13.2, 보스 -11.4, 드래곤 -14.2). loop_end = 끝 페이드가 시작되는 초, loop_start = 반복할 때 시작하는 초(조용한 도입부를 건너뜀). loop_end - music_loop_fade 초에 다른 플레이어로 loop_start부터 엇갈려 이음. 처음 틀 때는 0초부터",
+      "lobby": {"db": 2.0, "loop_start": 0.6, "loop_end": 143.8},
+      "battle_s1": {"db": 0.5, "loop_start": 5.0, "loop_end": 134.1},
+      "battle_s2": {"db": -1.0, "loop_start": 8.5, "loop_end": 102.4},
+      "boss": {"db": -2.5, "loop_start": 7.0, "loop_end": 143.4},
+      "dragon": {"db": 0.0, "loop_start": 4.5, "loop_end": 96.7}
+    },
     "_music": "음악 5곡 (TopView Minimax Music 2.6, AI_사용목록.md). battle_s<섹터> 가 있으면 그 섹터 전투 음악, 없으면 battle. 드래곤 층 보스전은 dragon",
+    "_sfx_db": "2026-12-09 음량 맞춤: 실효 크기(파일 평균 dB + db)가 튀는 것만 고침 — 작던 카드 고르기 -6→0, 포션 -5→-1, 빙결 -6→-1, 적 쓰러짐 -6→-4, 피격 -4→-2, GO -5→-3 / 크던 보스 페이즈 -2→-6, 뒤로 -8→-11, 일시정지 -6→-10. 목표: 큰 사건 약 -17, 전투 약 -21, 잦은 소리 약 -24, 메뉴 약 -21",
     "sfx": {
       "swing": {
         "file": "res://assets/audio/sfx/swing.wav",
@@ -3487,12 +3497,12 @@
       },
       "enemy_die": {
         "file": "res://assets/audio/sfx/enemy_die.wav",
-        "db": -6,
+        "db": -4,
         "gap": 0.05
       },
       "player_hurt": {
         "file": "res://assets/audio/sfx/player_hurt.wav",
-        "db": -4,
+        "db": -2,
         "gap": 0.08
       },
       "jump": {
@@ -3522,7 +3532,7 @@
       },
       "potion": {
         "file": "res://assets/audio/sfx/potion.wav",
-        "db": -5
+        "db": -1
       },
       "explosion": {
         "file": "res://assets/audio/sfx/explosion.wav",
@@ -3534,7 +3544,7 @@
       },
       "boss_phase": {
         "file": "res://assets/audio/sfx/boss_phase.wav",
-        "db": -2
+        "db": -6
       },
       "boss_die": {
         "file": "res://assets/audio/sfx/boss_die.wav",
@@ -3542,7 +3552,7 @@
       },
       "go": {
         "file": "res://assets/audio/sfx/go.wav",
-        "db": -5
+        "db": -3
       },
       "floor_clear": {
         "file": "res://assets/audio/sfx/floor_clear.wav",
@@ -3558,7 +3568,7 @@
       },
       "card_pick": {
         "file": "res://assets/audio/sfx/card_pick.wav",
-        "db": -6
+        "db": 0
       },
       "ui_move": {
         "file": "res://assets/audio/sfx/ui_move.wav",
@@ -3571,7 +3581,7 @@
       },
       "ui_back": {
         "file": "res://assets/audio/sfx/ui_back.wav",
-        "db": -8
+        "db": -11
       },
       "gold": {
         "file": "res://assets/audio/sfx/gold.wav",
@@ -3580,7 +3590,7 @@
       },
       "freeze": {
         "file": "res://assets/audio/sfx/freeze.wav",
-        "db": -6
+        "db": -1
       },
       "shield": {
         "file": "res://assets/audio/sfx/shield.wav",
@@ -3592,7 +3602,7 @@
       },
       "pause": {
         "file": "res://assets/audio/sfx/pause.wav",
-        "db": -6
+        "db": -10
       }
     }
   },
