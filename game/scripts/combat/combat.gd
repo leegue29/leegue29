@@ -152,11 +152,13 @@ static func difficulty_floor_mult(key: String, floor_num: int) -> float:
 
 
 ## 재도전 보정 보스 HP 배율: 1 - step × 전멸 횟수, 최소 min (tuning balance.retry_assist)
+## step은 난이도별 boss_hp_step_by_difficulty가 있으면 그것 (12-08 쉬움 19·20층 드래곤 반복 줄이기)
 static func retry_assist_mult(floor_num: int) -> float:
 	var ra: Dictionary = DataDB.get_tuning()["balance"].get("retry_assist", {})
 	if ra.is_empty():
 		return 1.0
-	return maxf(float(ra.get("boss_hp_min", 1.0)), 1.0 - float(ra.get("boss_hp_step", 0.0)) * GameState.retry_count(floor_num))
+	var step: float = float(ra.get("boss_hp_step_by_difficulty", {}).get(str(GameState.difficulty), ra.get("boss_hp_step", 0.0)))
+	return maxf(float(ra.get("boss_hp_min", 1.0)), 1.0 - step * GameState.retry_count(floor_num))
 
 
 ## 층별 몬스터 HP (기획서 4-2)

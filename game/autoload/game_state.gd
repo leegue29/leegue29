@@ -169,14 +169,16 @@ func sanitize(data: Dictionary) -> int:
 	data["items"] = items
 	# 출진 명단: 있는 캐릭터만, 겹치지 않게, 최대 인원까지
 	var roster: Array = []
+	var roster_ids: Dictionary = {}   # 기획서 5장: 같은 캐릭터는 한 번만
 	for uid: Variant in data["roster"]:
 		var u: int = int(uid) if (uid is int or uid is float) else 0
-		var is_char: bool = false
+		var char_id: String = ""
 		for c: Dictionary in chars:
 			if int(c["uid"]) == u:
-				is_char = true
-		if is_char and not roster.has(u) and roster.size() < int(DataDB.get_tuning()["party"]["max_members"]):
+				char_id = String(c.get("id", ""))
+		if char_id != "" and not roster.has(u) and not roster_ids.has(char_id) and roster.size() < int(DataDB.get_tuning()["party"]["max_members"]):
 			roster.append(u)
+			roster_ids[char_id] = true
 		else:
 			fixes += 1
 	data["roster"] = roster

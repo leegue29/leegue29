@@ -228,7 +228,7 @@ static func open_starter_pack() -> Array:
 	var ch: Dictionary = Collection.add_char(cls, grade)
 	var it: Dictionary = Collection.add_item(kind, grade)
 	var roster: Array = GameState.profile["roster"]
-	if bool(cfg.get("join_roster", true)) and roster.size() < int(tuning["party"]["max_members"]):
+	if bool(cfg.get("join_roster", true)) and roster.size() < int(tuning["party"]["max_members"]) 			and Collection.roster_same_char(int(ch["uid"]), roster) == 0:
 		roster.append(ch["uid"])
 	Collection.equip(int(ch["uid"]), int(it["uid"]))
 	print("[CardRewards] 초보팩: %s %s + %s %s" % [cls, grade, kind, grade])

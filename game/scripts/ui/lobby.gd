@@ -1037,6 +1037,9 @@ func _toggle_roster(uid: int) -> void:
 	var roster: Array = GameState.profile["roster"]
 	if roster.has(uid):
 		roster.erase(uid)
+	elif Collection.roster_same_char(uid, roster) != 0:
+		_say(tr("SORTIE_SAME_CHAR"))
+		return
 	elif roster.size() < int(DataDB.get_tuning()["party"]["max_members"]):
 		roster.append(uid)
 	else:

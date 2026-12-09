@@ -182,6 +182,7 @@ SORTIE_NEED_MEMBER,출진 명단에 한 명 이상 넣어 주세요,Add at least
 SORTIE_PICK,넣을 캐릭터,Choose a character,选择角色
 SORTIE_CLEAR_SLOT,이 칸 비우기,Clear this slot,清空此格
 SORTIE_FULL,출진 명단이 가득 찼어요 (5명),The party is full (5),出征名单已满（5人）
+SORTIE_SAME_CHAR,같은 캐릭터는 한 번만 출진할 수 있어요,The same character can only join once,同一角色只能出征一次
 SORTIE_GRID_HINT,캐릭터를 고른 뒤 칸을 누르세요 · ★ 리더,Pick a character then a slot · ★ leader,先选角色再点格子 · ★ 队长
 SORTIE_SELECTED,고름: %s,Selected: %s,已选：%s
 SORTIE_LEADER,리더로,Leader,设为队长

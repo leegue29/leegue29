@@ -26,6 +26,7 @@ static func roster(floor_num: int) -> Array:
 	var chars: Array = GameState.profile["chars"].duplicate()
 	chars.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return char_score(a) > char_score(b))
 	var out: Array = []
+	var ids: Dictionary = {}   # 기획서 5장: 같은 캐릭터는 한 번만
 	for s: Dictionary in req_slots(floor_num):
 		if s["classes"].is_empty():
 			continue
@@ -33,23 +34,16 @@ static func roster(floor_num: int) -> Array:
 		for c: Dictionary in chars:
 			if need <= 0 or out.size() >= cap:
 				break
-			if not out.has(int(c["uid"])) and not Collection.is_sub(c["id"]) and s["classes"].has(Collection.class_of(c["id"])):
+			if not ids.has(c["id"]) and not Collection.is_sub(c["id"]) and s["classes"].has(Collection.class_of(c["id"])):
 				out.append(int(c["uid"]))
+				ids[c["id"]] = true
 				need -= 1
-	var ids: Dictionary = {}
-	for uid: Variant in out:
-		ids[Collection.char_by_uid(int(uid))["id"]] = true
-	for c: Dictionary in chars:   # 서로 다른 캐릭터로 먼저
+	for c: Dictionary in chars:   # 남은 칸은 다른 캐릭터로
 		if out.size() >= cap:
 			break
 		if not out.has(int(c["uid"])) and not ids.has(c["id"]):
 			out.append(int(c["uid"]))
 			ids[c["id"]] = true
-	for c: Dictionary in chars:   # 빈칸이 남으면 같은 캐릭터라도 (5명 출진이 합성보다 강함)
-		if out.size() >= cap:
-			break
-		if not out.has(int(c["uid"])):
-			out.append(int(c["uid"]))
 	return out
 
 

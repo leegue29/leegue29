@@ -166,8 +166,11 @@ func _lobby() -> void:
 	_ok(p["roster"] == roster0 and _has_text(lobby, tr("RECOMMEND_CONFIRM")), "첫 번째는 확인만 (명단 그대로)")
 	lobby.call("_recommend")
 	await get_tree().process_frame
-	var want: int = mini(p["chars"].size(), int(DataDB.get_tuning()["party"]["max_members"]))
-	_ok(p["roster"] != roster0 and p["roster"].size() == want, "두 번째에 추천 명단으로 바뀜 (%d명 → %d명)" % [roster0.size(), p["roster"].size()])
+	var ids: Dictionary = {}   # 기획서 5장: 같은 캐릭터는 한 번만 → 서로 다른 캐릭터 수까지
+	for c: Dictionary in p["chars"]:
+		ids[c["id"]] = true
+	var want: int = mini(ids.size(), int(DataDB.get_tuning()["party"]["max_members"]))
+	_ok(p["roster"].size() == want, "두 번째에 추천 명단으로 바뀜 (%d명 → %d명, 서로 다른 캐릭터 %d)" % [roster0.size(), p["roster"].size(), ids.size()])
 	# 장비 고르기 목록의 세트 표시
 	var uid: int = int(p["roster"].filter(func(u: Variant) -> bool: return Collection.char_by_uid(int(u))["id"] == "fighter")[0])
 	Mythic.add_shards("jade", Mythic.craft_cost("jade") * 2)

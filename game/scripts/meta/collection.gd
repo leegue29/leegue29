@@ -391,6 +391,8 @@ static func place_in_grid(uid: int, row: int, cell: int) -> String:
 			var o: Dictionary = char_by_uid(occ)
 			o["row"] = row_of(c)
 			o["cell"] = int(c.get("cell", 0))
+	elif roster_same_char(uid, roster) not in [0, occ]:
+		return "SORTIE_SAME_CHAR"
 	elif occ != 0:
 		roster[roster.find(occ)] = uid   # 리더 자리였으면 새 캐릭터가 리더
 	elif roster.size() >= int(tuning()["party"]["max_members"]):
@@ -400,6 +402,17 @@ static func place_in_grid(uid: int, row: int, cell: int) -> String:
 	c["row"] = row
 	c["cell"] = cell
 	return ""
+
+
+## 명단(roster)에 uid와 같은 캐릭터(id가 같은 다른 카드)가 있으면 그 uid, 없으면 0 (기획서 5장: 같은 캐릭터는 한 번만)
+static func roster_same_char(uid: int, roster: Array) -> int:
+	var c: Dictionary = char_by_uid(uid)
+	if c.is_empty():
+		return 0
+	for other: Variant in roster:
+		if int(other) != uid and String(char_by_uid(int(other)).get("id", "")) == String(c["id"]):
+			return int(other)
+	return 0
 
 
 ## 명단 맨 앞 = 리더
@@ -461,7 +474,7 @@ static func preset_load(slot: int) -> int:
 	var missing: int = 0
 	var cap: int = int(tuning()["party"]["max_members"])
 	for uid: Variant in src:
-		if not char_by_uid(int(uid)).is_empty() and roster.size() < cap and not roster.has(int(uid)):
+		if not char_by_uid(int(uid)).is_empty() and roster.size() < cap and not roster.has(int(uid)) and roster_same_char(int(uid), roster) == 0:
 			roster.append(int(uid))
 		else:
 			missing += 1
