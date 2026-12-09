@@ -11,6 +11,8 @@
 실행 (프로젝트 폴더 game/ 에서):  python tools/prepare_monsters.py [--set=cute]
   --set=cute 이면 05_몬스터_v2/원본_TopView_cute/ 에서 읽음 (귀여운 그림체, 2026-12). 새 그림은 칸을 꽉 채워 칸 전체를 쓰고,
   배경은 정확한 마젠타·파랑만 지움(STRICT_KEY). 그 폴더에 없는 보스 그림은 건너뜀.
+  41층 이후 묶음(2026-12-09): mobs_<첫 번호>.png (1248×832, 칸 416px, 예전 그림 3배를 가운데에) → mob_<첫 번호> ~ +5.
+  EXTRA_SHEETS에 적힌 것만, 그 폴더에 있을 때만, MOB_LAST 번호까지만 가공.
 """
 import os
 import sys
@@ -22,9 +24,12 @@ import prepare_characters as pc   # 투명화·줄이기·몸통 상자·발 위
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # game/
 SRC = os.path.join(os.path.dirname(ROOT), "05_몬스터_v2", "원본_TopView")
 MOB_SHEETS = 7
+EXTRA_SHEETS = {41: 3, 47: 3, 53: 3, 59: 3}   # 첫 번호: 입력 때 키운 배수
+MOB_LAST = 60
 BLUE_SHEETS = {0}
 BOSSES = ["elite_005F", "elite_015F", "elite_025F", "elite_035F",
-          "midboss_goblin_warlord_grog", "midboss_frost_giant_ymir", "boss_green_dragon", "boss_silver_dragon"]
+          "midboss_goblin_warlord_grog", "midboss_frost_giant_ymir", "boss_green_dragon", "boss_silver_dragon",
+          "elite_045F", "elite_055F", "midboss_fire_lord_ignis", "boss_lava_behemoth_magmadon", "boss_red_dragon"]
 
 
 def key_blue(im: Image.Image) -> Image.Image:
@@ -125,6 +130,22 @@ def main() -> None:
             process_cell(sheet, (cx + px, cy + py, cx + cw - px, cy + ch - py), k in BLUE_SHEETS,
                          os.path.join(ROOT, "assets", "monsters", f"mob_{n:03d}.png"), f"mob_{n:03d}")
         print(f"몬스터 묶음 {k}")
+    for first, mag in EXTRA_SHEETS.items():
+        path = os.path.join(SRC, f"mobs_{first}.png")
+        if not os.path.exists(path):
+            continue
+        sheet = Image.open(path).convert("RGB")
+        cw, ch = sheet.width / 3, sheet.height / 2
+        for i in range(6):
+            n = first + i
+            if n > MOB_LAST:
+                break
+            cx, cy = (i % 3) * cw, (i // 3) * ch
+            # 칸 전체를 1/배수로 줄여 예전 그림과 같은 픽셀 크기로 (그 뒤 몸통 키로 맞춤)
+            process_cell(sheet, (cx, cy, cx + cw, cy + ch), False,
+                         os.path.join(ROOT, "assets", "monsters", f"mob_{n:03d}.png"), f"mob_{n:03d}",
+                         (round(cw / mag), round(ch / mag)))
+        print(f"몬스터 묶음 {first}")
     for b in BOSSES:
         path = os.path.join(SRC, f"{b}.png")
         if not os.path.exists(path):
