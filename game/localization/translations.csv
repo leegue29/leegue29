@@ -735,6 +735,17 @@ TUT_FUSION_2,등급이 올라요 (C → SSS),…to raise their grade (C → SSS)
 TUT_ENHANCE_2,"높을수록 어렵고, 부적은 하락을 막아줘요",Higher levels are riskier — charms prevent drops,等级越高越难，护符可以防止降级
 TUT_DRAW_2,상점에서도 금화로 뽑을 수 있어요,You can also draw with gold at the shop,在商店也可以用金币抽取
 TUT_TOWER_2,꼭대기엔 무엇이 있을까요?,What lies at the top?,塔顶会有什么呢？
+WIPE_BOSS_HP,보스 HP %d%% 남음,Boss HP left: %d%%,首领剩余HP %d%%
+WIPE_ZONE,구역 %d/%d에서 전멸,Wiped in area %d/%d,在区域 %d/%d 全灭
+WIPE_ASSIST,다음 도전은 보스 HP -%d%%,Next try: boss HP -%d%%,下次挑战首领HP -%d%%
+WIPE_TIP_REQ,도전 조건 미달 — 상점에 필요한 캐릭터가 있어요,Requirements unmet — the shop has what you need,未达挑战条件——商店有所需角色
+WIPE_TIP_ADVANCE,전직할 수 있는 캐릭터가 있어요 (로비 → 캐릭터),A hero can advance now (Lobby → Heroes),有角色可以转职（大厅 → 角色）
+WIPE_TIP_GRADE,권장 등급 %s — 합성으로 등급을 올려 보세요,Recommended grade %s — try fusing,推荐品级 %s——试试合成升级
+WIPE_TIP_ENHANCE,강화석 %d개 — 무기를 강화해 보세요,%d enhance stones — upgrade your weapon,强化石 %d 个——试试强化武器
+WIPE_TIP_POTION,포션이 %d개 남았어요 — %s로 회복,%d potions left — heal with %s,还剩 %d 瓶药水——按 %s 回复
+WIPE_TIP_FARM,아래층을 반복해 레벨과 금화를 모아 보세요,Replay lower floors for levels and gold,反复挑战下层，积累等级和金币
+SURPRISE_GOLDEN,황금 몬스터 등장! 놓치지 마세요,A golden monster appeared! Don't let it go,黄金怪物出现！别放过它
+SURPRISE_CHEST,이 층 어딘가에 행운 상자가 있어요!,A lucky chest is hidden on this floor!,这一层藏着幸运宝箱！
 INTRO_DRAGON_TITLE,드래곤 출현,A dragon appears,巨龙出现
 INTRO_20_A,"그린 드래곤 · 독 브레스와 꼬리 후려치기 · 약점: 화염","Green Dragon · Poison breath and tail swipes · Weak to fire","绿龙 · 毒息与甩尾 · 弱点：火焰"
 INTRO_20_B,"독구름 장판: 구석에 몰리지 말고 %s 회피","Poison clouds: don't get cornered, %s to dodge","毒云：别被逼到角落，按%s闪避"

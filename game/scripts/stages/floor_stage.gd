@@ -97,6 +97,9 @@ var auto_battle: bool = false
 var floor_buffs: Dictionary = {}     # 이번 층에 쓴 사냥 소모품 {id: 효과 값} (Consumables.take_buffs)
 var item_drops: Array[String] = []   # 이번 층에 주운 소모품 id
 var _phoenix_used: bool = false
+var _boss_started: bool = false           # 전멸 안내용: 보스가 나왔는지
+var _golden_count: int = 0                 # 이 층에 나온 황금 몬스터 수 (tuning surprise)
+var force_surprise: bool = false           # 점검용: auto_waves를 끈 층에서도 깜짝 보상 켜기
 var _gold_at_start: int = 0
 var _gold_bonus_done: bool = false
 var _base_time_scale: float = 1.0
@@ -192,6 +195,7 @@ func _ready() -> void:
 	_setup_campfires()
 	_setup_breakables()
 	_setup_treasure_map()
+	_setup_bonus_chest()
 	if not floor_buffs.is_empty():
 		var names: Array[String] = []
 		for id: String in floor_buffs:
@@ -508,11 +512,47 @@ func _on_member_died(actor: BeltActor) -> void:
 			_hud.show_center("UI_GAME_OVER", "")
 			var was_auto: bool = auto_battle
 			_end_repeat("RESULT_STOP_WIPED" if was_auto else "")
-			schedule(1.0, func() -> void: _card_screen.show_menu(tr("UI_GAME_OVER"), ["retry", "lobby"]))
+			var notes: Array = wipe_notes()
+			schedule(1.0, func() -> void: _card_screen.show_menu(tr("UI_GAME_OVER"), ["retry", "lobby"], {}, notes))
 		else:
 			_hud.show_center("UI_GAME_OVER", "UI_RETRY_HINT")
 	elif actor == leader:
 		_set_leader(alive[0])   # 리더가 쓰러지면 다음 사람이 바로 이어받음 (쿨타임 없음)
+
+
+## 전멸 화면 안내 두 줄 (2026-12-09 사용자 요청 '진 이유 보여주기'): [얼마나 왔는지 · 재도전 보정, 다음에 해 볼 것]
+func wipe_notes() -> Array:
+	var line1: String = ""
+	if _boss_started and boss != null and not boss.is_dead and boss.max_hp > 0:
+		line1 = tr("WIPE_BOSS_HP") % maxi(1, roundi(100.0 * float(boss.hp) / float(boss.max_hp)))
+	else:
+		line1 = tr("WIPE_ZONE") % [_zone + 1, _zones.size()]
+	var ra: Dictionary = _tuning["balance"].get("retry_assist", {})
+	var step: float = float(ra.get("boss_hp_step", 0.0))
+	if GameState.has_profile() and not GameState.is_cleared(floor_num) and step > 0.0 \
+			and Combat.retry_assist_mult(floor_num) > float(ra.get("boss_hp_min", 0.0)) + 0.001:
+		line1 += "  ·  " + tr("WIPE_ASSIST") % roundi(step * 100.0)
+	return [line1, wipe_tip()]
+
+
+## 다음에 해 볼 것 한 가지 (앞에 있을수록 먼저)
+func wipe_tip() -> String:
+	if not challenge.is_empty() and not bool(challenge["check"]["all_ok"]):
+		return tr("WIPE_TIP_REQ")
+	if GameState.has_profile():
+		for c: Dictionary in GameState.profile.get("chars", []):
+			for row: Dictionary in Advance.branches(c):
+				if Advance.can_advance(c, String(row["id"])) == "":
+					return tr("WIPE_TIP_ADVANCE")
+		var want: String = DifficultyRules.expected_grade(floor_num)
+		for p: Player in party:
+			if not p.is_sub and Grades.step(p.grade) < Grades.step(want):
+				return tr("WIPE_TIP_GRADE") % want
+		if Consumables.count(Consumables.STONE) > 0:
+			return tr("WIPE_TIP_ENHANCE") % Consumables.count(Consumables.STONE)
+	if potions_left > 0:
+		return tr("WIPE_TIP_POTION") % [potions_left, Hud.key_name("potion")]
+	return tr("WIPE_TIP_FARM")
 
 
 # ---------------------------------------------------------------- 구역·웨이브·보스
@@ -555,6 +595,7 @@ func _scaled_wave(wave: Array) -> Array:
 
 func _start_boss() -> void:
 	phase = Phase.FIGHT
+	_boss_started = true
 	_pending = []
 	var left: float = _zone_left(_zone)
 	boss.spawn_boss(plan["boss_id"], Vector2(left + VIEW_W - 110.0, (band.x + band.y) / 2.0), floor_num)
@@ -615,6 +656,29 @@ func _apply_item_buffs() -> void:
 			p.item_taken_mult = 1.0 - float(floor_buffs["iron_potion"]) / 100.0
 	if not floor_buffs.is_empty():
 		print("[FloorStage] 사냥 아이템: %s" % str(floor_buffs))
+
+
+## 깜짝 보상: 가끔 행운 상자 (tuning surprise.bonus_chest_*, 2026-12-09 반복 지루함 줄이기). 자리는 매번 다름
+func _setup_bonus_chest() -> void:
+	var cfg: Dictionary = _tuning.get("surprise", {})
+	if not _surprise_on() or cfg.is_empty() or not plan["type"] in Array(_tuning["breakables"]["floor_types"]):
+		return
+	if randf() >= float(cfg.get("bonus_chest_chance", 0.0)):
+		return
+	var zones: Array[int] = []
+	for i: int in _zones.size():
+		if not _zones[i]["boss"]:
+			zones.append(i)
+	if zones.is_empty():
+		return
+	var z: int = zones[randi() % zones.size()]
+	var b: Breakable = Breakable.new()
+	b.setup(self, String(cfg.get("bonus_chest_kind", "crate_gold")), Vector2(_zone_left(z) + randf_range(180.0, 440.0), lerpf(band.x, band.y, randf_range(0.2, 0.8))))
+	_actors.add_child(b)
+	b.smashed.connect(_on_smashed)
+	breakables.append(b)
+	schedule(2.6, func() -> void: _hud.show_hint(tr("SURPRISE_CHEST")))
+	print("[FloorStage] 깜짝 보상: 행운 상자 (구역 %d)" % (z + 1))
 
 
 ## 보물 지도: 보스 구역이 아닌 첫 구역에 황금 보물상자 1개
@@ -872,8 +936,29 @@ func _spawn_pending() -> void:
 		var x: float = left - 14.0 if side < 0 else left + VIEW_W + 14.0
 		if Monster.config_for(e["id"]).has("dormant"):
 			x = left + randf_range(VIEW_W * 0.45, VIEW_W - 60.0)   # 석상은 화면 안에 미리 서 있음
+		var golden: bool = _roll_golden(e)
 		m.spawn(e["id"], Vector2(x, randf_range(band.x, band.y)), floor_num,
-				{"elite": e.get("elite", false), "training": e.get("training", false)})
+				{"elite": e.get("elite", false), "training": e.get("training", false), "golden": golden})
+		if golden:
+			_hud.show_hint(tr("SURPRISE_GOLDEN"))
+			AudioBus.sfx("gold")
+			print("[FloorStage] 깜짝 보상: 황금 몬스터 #%s" % e["id"])
+
+
+## 깜짝 보상은 실제 플레이(저장 있음 + 웨이브 자동)에서만 — 점검 층(auto_waves 끔)이 운에 흔들리지 않게
+func _surprise_on() -> bool:
+	return GameState.has_profile() and (auto_waves or force_surprise)
+
+
+## 일반 몬스터가 가끔 황금 몬스터로 (층마다 최대 golden_max_per_floor)
+func _roll_golden(e: Dictionary) -> bool:
+	var cfg: Dictionary = _tuning.get("surprise", {})
+	if not _surprise_on() or cfg.is_empty() or e.get("elite", false) or e.get("training", false):
+		return false
+	if _golden_count >= int(cfg.get("golden_max_per_floor", 1)) or randf() >= float(cfg.get("golden_chance", 0.0)):
+		return false
+	_golden_count += 1
+	return true
 
 
 ## 보스 소환 (풀에 자리가 있을 때만)
@@ -936,8 +1021,25 @@ func _on_monster_died(actor: BeltActor) -> void:
 	var m: Monster = actor as Monster
 	if m != null and not m.is_training:
 		_item_drop("elite" if m.is_elite else "monster", m)
+	if m != null and m.is_golden:
+		_golden_reward(m)
 	_monster_pool.release(actor)
 	AudioBus.sfx("enemy_die")
+
+
+## 황금 몬스터 보상: 금화 + 아이템 드롭 몇 번 더 (정예 확률로)
+func _golden_reward(m: Monster) -> void:
+	var cfg: Dictionary = _tuning["surprise"]
+	var g: int = int(cfg.get("golden_gold_base", 0)) + int(cfg.get("golden_gold_per_floor", 0)) * floor_num
+	GameState.profile["gold"] = int(GameState.profile["gold"]) + g
+	show_number(m, g, "gold")
+	for i: int in int(cfg.get("golden_drop_rolls", 0)):
+		_item_drop("elite", m)
+	spawn_fx({"kind": "ring", "pos": m.position, "radius": 44.0, "color": Color(1.0, 0.85, 0.3), "life": 0.5})
+	spawn_fx({"kind": "burst", "pos": m.position, "radius": 30.0, "color": Color(1.0, 0.9, 0.4), "life": 0.4})
+	add_shake(2.0)
+	AudioBus.sfx("level_up")
+	print("[FloorStage] 황금 몬스터 처치 → 금화 %d" % g)
 
 
 func _on_boss_died(_actor: BeltActor) -> void:

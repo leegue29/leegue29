@@ -184,10 +184,11 @@ func _done() -> void:
 
 
 ## options: next / retry / lobby … (글은 MENU_<선택> 번역 키, labels에 있으면 그 글)
-func show_menu(title: String, options: Array, labels: Dictionary = {}) -> void:
+## notes: 제목 밑에 한 줄씩 보여 줄 안내 (전멸 화면의 진 이유·다음 할 일, 2026-12-09)
+func show_menu(title: String, options: Array, labels: Dictionary = {}, notes: Array = []) -> void:
 	_clear()
 	var v: VBoxContainer = UiKit.vbox(6)
-	var w: float = 200.0 if labels.is_empty() else 300.0
+	var w: float = 200.0 if labels.is_empty() and notes.is_empty() else 320.0
 	v.position = Vector2((640.0 - w) / 2.0, 110)
 	v.custom_minimum_size = Vector2(w, 0)
 	_root.add_child(v)
@@ -196,6 +197,15 @@ func show_menu(title: String, options: Array, labels: Dictionary = {}) -> void:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = w
 	v.add_child(t)
+	for i: int in notes.size():
+		var n: Label = UiKit.label(String(notes[i]), 9, UiKit.TEXT if i == 0 else UiKit.FOCUS)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.custom_minimum_size.x = w
+		n.clip_text = true
+		v.add_child(n)
+		var font: Font = n.get_theme_default_font()   # 한 줄에 안 들어가면 글자를 줄임
+		while n.label_settings.font_size > 8 and font.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n.label_settings.font_size).x > w - 4.0:
+			n.label_settings.font_size -= 1
 	var first: Button = null
 	for o: String in options:
 		var b: Button = UiKit.button(String(labels.get(o, tr("MENU_" + o.to_upper()))), func() -> void:

@@ -225,3 +225,13 @@ static func slot_label(s: Dictionary) -> String:
 	for c: String in s["classes"]:
 		names.append(Collection.char_name(c))
 	return "%s %s%s" % ["/".join(names), g, n]
+
+
+## 이 층의 권장(기대) 등급: tuning balance.expected_grade_by_difficulty[난이도] [[이 층까지, 등급], ...] (전멸 안내용, 2026-12-09)
+static func expected_grade(floor_num: int) -> String:
+	var bal: Dictionary = DataDB.get_tuning()["balance"]
+	var table: Array = bal.get("expected_grade_by_difficulty", {}).get(str(int(GameState.difficulty)), bal.get("expected_grade", []))
+	for step: Variant in table:
+		if floor_num <= int(step[0]):
+			return String(step[1])
+	return "C"
