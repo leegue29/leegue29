@@ -3,13 +3,14 @@ extends Node
 ## 게임 저장은 건드리지 않음 (user://test_saves/). 창 모드로 실행해야 그림이 찍힘.
 ## 실행 (game 폴더에서):
 ##   godot --path . --resolution 640x360 res://tools/ui_shots.tscn -- --screen=title --out=C:/shots/title.png
-##   --screen : title(슬롯 화면) · classes(직업 고르기) · lobby(출진 탭) · chars · fusion · shop · system · tutorial(영상, --at=초)
+##   --screen : title(슬롯 화면) · classes(직업 고르기) · lobby(출진 탭) · chars · fusion · shop · system · tutorial(영상, --at=초 또는 --at=46,53,60 여러 장)
 ##   --filled=1 : 보통 슬롯에 저장이 있는 것처럼 (타이틀) / 명단 5명 (로비)
 ##   --at=1.5 : 몇 초 뒤에 찍을지   --lang=en : 화면 언어   --w=640 --h=400 : 16:10 등 창 크기
 
 var _args: Dictionary = {}
 var _time: float = 0.0
 var _done: bool = false
+var _shot_i: int = 0
 var _screen: Node
 
 
@@ -62,13 +63,19 @@ func _arg(k: String, d: String) -> String:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _done or _time < float(_arg("at", "1.5")):
+	# --at=46,53,60 처럼 여러 시각이면 out 이름 뒤에 _시각을 붙여 차례로 저장 (튜토리얼 영상 확인용, 2026-12-09)
+	var times: PackedStringArray = _arg("at", "1.5").split(",")
+	if _done or _shot_i >= times.size() or _time < float(times[_shot_i]):
 		return
-	_done = true
+	var out: String = _arg("out", "user://ui_shot.png")
+	if times.size() > 1:
+		out = out.get_basename() + "_" + times[_shot_i] + ".png"
+	_shot_i += 1
+	_done = _shot_i >= times.size()
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	var out: String = _arg("out", "user://ui_shot.png")
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	img.save_png(out)
 	print("[UiShots] 저장: ", out)
-	get_tree().quit()
+	if _done:
+		get_tree().quit()

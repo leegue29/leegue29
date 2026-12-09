@@ -1,91 +1,1091 @@
 {
-  "_note": "조작 튜토리얼 영상. tools/record_tutorial.tscn이 ops대로 실제 게임에 입력을 흉내 내 녹화(assets/video/tutorial.ogv)하고, 재생 화면(scripts/ui/tutorial_video.gd)이 captions를 시간에 맞춰 겹쳐 보여 줌. 시간 단위는 초. captions의 hint는 번역 키, keys는 %s에 들어갈 Input Map 동작(지금 키 설정대로 표시).",
+  "_note": "튜토리얼 영상 (2026-12-09 새로): 조작 안내 + '탑의 재미' 소개. tools/record_tutorial.tscn이 parts를 차례로 실제 게임 장면으로 띄워 ops대로 녹화(assets/video/tutorial.ogv)하고, 재생 화면(scripts/ui/tutorial_video.gd)이 parts의 captions(그 part 안 시각)를 이어 붙여 겹쳐 보여 줌. part마다 title(리본 번역 키)·caption_y를 바꿀 수 있음. 시간 단위는 초. captions의 hint는 번역 키, keys는 %s에 들어갈 Input Map 동작.",
   "_overlay_width": "자막·제목 줄이 덮는 너비(px, 가운데). 2026-12-06 다시 녹화: 위·아래 띠 HUD라 싸움 화면이 640 전체. title_y·caption_y·caption_h·bar_y = 리본·자막 상자·진행 막대 자리 — 위 띠(0~18)·아래 띠(328~360)와 캐릭터가 걷는 땅(200~320)을 가리지 않게 하늘 쪽에",
-  "overlay_width": 640, "caption_margin": 70, "title_y": 21, "caption_y": 44, "caption_h": 40, "bar_y": 86,
+  "overlay_width": 640,
+  "caption_margin": 70,
+  "title_y": 21,
+  "caption_y": 44,
+  "caption_h": 40,
+  "bar_y": 86,
   "video": "res://assets/video/tutorial.ogv",
   "fps": 30,
-  "floor": 2,
-  "roster": ["fighter", "squire", "acolyte"],
-  "level": 10,
-  "incoming_damage_mult": 0.3,
-  "length": 44.5,
-  "captions": [
-    {"from": 0.3, "to": 5.0, "hint": "HINT_MOVE", "keys": []},
-    {"from": 5.0, "to": 10.0, "hint": "HINT_COMBO", "keys": ["attack_light"]},
-    {"from": 10.0, "to": 13.5, "hint": "HINT_HEAVY", "keys": ["attack_heavy"]},
-    {"from": 13.5, "to": 17.0, "hint": "HINT_JUMP", "keys": ["jump", "attack_light"]},
-    {"from": 17.0, "to": 20.5, "hint": "HINT_DODGE", "keys": ["dodge"]},
-    {"from": 20.5, "to": 24.0, "hint": "HINT_GUARD", "keys": ["guard"]},
-    {"from": 24.0, "to": 28.4, "hint": "HINT_SKILL", "keys": ["skill_1", "skill_2", "skill_3", "skill_4", "ultimate"]},
-    {"from": 28.4, "to": 32.0, "hint": "HINT_ULT", "keys": ["ultimate"]},
-    {"from": 32.0, "to": 36.0, "hint": "HINT_SWAP", "keys": ["swap_next", "swap_prev"]},
-    {"from": 36.0, "to": 39.0, "hint": "HINT_POTION", "keys": ["potion"]},
-    {"from": 39.0, "to": 44.5, "hint": "TUT_AUTO", "keys": ["auto_toggle"]}
-  ],
-  "ops": [
-    {"at": 0.3, "op": "hold", "action": "move_right", "for": 1.4},
-    {"at": 2.0, "op": "hold", "action": "move_left", "for": 0.6},
-    {"at": 2.8, "op": "hold", "action": "move_up", "for": 0.6},
-    {"at": 3.5, "op": "hold", "action": "move_down", "for": 0.6},
-    {"at": 4.2, "op": "hold", "action": "move_right", "for": 0.4},
-    {"at": 4.8, "op": "spawn", "dx": 120, "dy": -14, "hp": 500},
-    {"at": 4.8, "op": "spawn", "dx": 140, "dy": 0, "hp": 500},
-    {"at": 4.8, "op": "spawn", "dx": 130, "dy": 14, "hp": 500},
-    {"at": 5.2, "op": "hold", "action": "move_right", "for": 0.5},
-    {"at": 6.0, "op": "tap", "action": "attack_light"},
-    {"at": 6.25, "op": "tap", "action": "attack_light"},
-    {"at": 6.5, "op": "tap", "action": "attack_light"},
-    {"at": 6.75, "op": "tap", "action": "attack_light"},
-    {"at": 7.6, "op": "tap", "action": "attack_light"},
-    {"at": 7.85, "op": "tap", "action": "attack_light"},
-    {"at": 8.1, "op": "tap", "action": "attack_light"},
-    {"at": 8.35, "op": "tap", "action": "attack_light"},
-    {"at": 9.0, "op": "tap", "action": "attack_light"},
-    {"at": 9.25, "op": "tap", "action": "attack_light"},
-    {"at": 10.0, "op": "spawn", "dx": 90, "dy": 0, "hp": 500},
-    {"at": 10.3, "op": "tap", "action": "attack_light"},
-    {"at": 10.55, "op": "tap", "action": "attack_light"},
-    {"at": 10.8, "op": "tap", "action": "attack_heavy"},
-    {"at": 12.1, "op": "tap", "action": "attack_heavy"},
-    {"at": 12.7, "op": "hold", "action": "move_left", "for": 0.7},
-    {"at": 13.5, "op": "hold", "action": "move_right", "for": 0.1},
-    {"at": 13.8, "op": "tap", "action": "jump"},
-    {"at": 14.1, "op": "tap", "action": "attack_light"},
-    {"at": 15.3, "op": "tap", "action": "jump"},
-    {"at": 15.6, "op": "tap", "action": "attack_light"},
-    {"at": 16.4, "op": "hold", "action": "move_left", "for": 0.6},
-    {"at": 17.3, "op": "hold", "action": "move_left", "for": 0.3},
-    {"at": 17.4, "op": "tap", "action": "dodge"},
-    {"at": 18.7, "op": "hold", "action": "move_right", "for": 0.3},
-    {"at": 18.8, "op": "tap", "action": "dodge"},
-    {"at": 20.4, "op": "spawn", "dx": 60, "dy": 0, "hp": 900},
-    {"at": 20.4, "op": "spawn", "dx": 80, "dy": 10, "hp": 900},
-    {"at": 20.8, "op": "hold", "action": "guard", "for": 2.8},
-    {"at": 23.6, "op": "hold", "action": "move_left", "for": 0.4},
-    {"at": 24.1, "op": "hold", "action": "move_right", "for": 0.1},
-    {"at": 24.3, "op": "tap", "action": "skill_1"},
-    {"at": 25.8, "op": "tap", "action": "skill_2"},
-    {"at": 27.3, "op": "tap", "action": "skill_3"},
-    {"at": 28.4, "op": "spawn", "dx": 100, "dy": -10, "hp": 900},
-    {"at": 28.4, "op": "spawn", "dx": 120, "dy": 10, "hp": 900},
-    {"at": 28.6, "op": "ult"},
-    {"at": 29.2, "op": "tap", "action": "ultimate"},
-    {"at": 30.4, "op": "hold", "action": "move_left", "for": 0.6},
-    {"at": 31.2, "op": "hold", "action": "move_right", "for": 0.1},
-    {"at": 32.0, "op": "spawn", "dx": 90, "dy": -8, "hp": 500},
-    {"at": 32.0, "op": "spawn", "dx": 110, "dy": 8, "hp": 500},
-    {"at": 32.4, "op": "tap", "action": "swap_next"},
-    {"at": 33.1, "op": "tap", "action": "attack_light"},
-    {"at": 33.35, "op": "tap", "action": "attack_light"},
-    {"at": 33.6, "op": "tap", "action": "attack_light"},
-    {"at": 35.6, "op": "tap", "action": "swap_prev"},
-    {"at": 36.0, "op": "hurt", "ratio": 0.4},
-    {"at": 36.9, "op": "tap", "action": "potion"},
-    {"at": 37.8, "op": "hold", "action": "move_left", "for": 0.6},
-    {"at": 38.6, "op": "hold", "action": "move_right", "for": 0.1},
-    {"at": 39.0, "op": "spawn", "dx": 120, "dy": -14, "hp": 500},
-    {"at": 39.0, "op": "spawn", "dx": 140, "dy": 0, "hp": 500},
-    {"at": 39.0, "op": "spawn", "dx": 130, "dy": 14, "hp": 500},
-    {"at": 39.4, "op": "auto"}
+  "length": 109.7,
+  "parts": [
+    {
+      "title": "TUT_TITLE",
+      "floor": 2,
+      "roster": [
+        "fighter",
+        "squire",
+        "acolyte"
+      ],
+      "level": 10,
+      "incoming_damage_mult": 0.3,
+      "length": 44.5,
+      "captions": [
+        {
+          "from": 0.3,
+          "to": 5.0,
+          "hint": "HINT_MOVE",
+          "keys": []
+        },
+        {
+          "from": 5.0,
+          "to": 10.0,
+          "hint": "HINT_COMBO",
+          "keys": [
+            "attack_light"
+          ]
+        },
+        {
+          "from": 10.0,
+          "to": 13.5,
+          "hint": "HINT_HEAVY",
+          "keys": [
+            "attack_heavy"
+          ]
+        },
+        {
+          "from": 13.5,
+          "to": 17.0,
+          "hint": "HINT_JUMP",
+          "keys": [
+            "jump",
+            "attack_light"
+          ]
+        },
+        {
+          "from": 17.0,
+          "to": 20.5,
+          "hint": "HINT_DODGE",
+          "keys": [
+            "dodge"
+          ]
+        },
+        {
+          "from": 20.5,
+          "to": 24.0,
+          "hint": "HINT_GUARD",
+          "keys": [
+            "guard"
+          ]
+        },
+        {
+          "from": 24.0,
+          "to": 28.4,
+          "hint": "HINT_SKILL",
+          "keys": [
+            "skill_1",
+            "skill_2",
+            "skill_3",
+            "skill_4",
+            "ultimate"
+          ]
+        },
+        {
+          "from": 28.4,
+          "to": 32.0,
+          "hint": "HINT_ULT",
+          "keys": [
+            "ultimate"
+          ]
+        },
+        {
+          "from": 32.0,
+          "to": 36.0,
+          "hint": "HINT_SWAP",
+          "keys": [
+            "swap_next",
+            "swap_prev"
+          ]
+        },
+        {
+          "from": 36.0,
+          "to": 39.0,
+          "hint": "HINT_POTION",
+          "keys": [
+            "potion"
+          ]
+        },
+        {
+          "from": 39.0,
+          "to": 44.5,
+          "hint": "TUT_AUTO",
+          "keys": [
+            "auto_toggle"
+          ]
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.3,
+          "op": "hold",
+          "action": "move_right",
+          "for": 1.4
+        },
+        {
+          "at": 2.0,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.6
+        },
+        {
+          "at": 2.8,
+          "op": "hold",
+          "action": "move_up",
+          "for": 0.6
+        },
+        {
+          "at": 3.5,
+          "op": "hold",
+          "action": "move_down",
+          "for": 0.6
+        },
+        {
+          "at": 4.2,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.4
+        },
+        {
+          "at": 4.8,
+          "op": "spawn",
+          "dx": 120,
+          "dy": -14,
+          "hp": 500
+        },
+        {
+          "at": 4.8,
+          "op": "spawn",
+          "dx": 140,
+          "dy": 0,
+          "hp": 500
+        },
+        {
+          "at": 4.8,
+          "op": "spawn",
+          "dx": 130,
+          "dy": 14,
+          "hp": 500
+        },
+        {
+          "at": 5.2,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.5
+        },
+        {
+          "at": 6.0,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 6.25,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 6.5,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 6.75,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 7.6,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 7.85,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 8.1,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 8.35,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 9.0,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 9.25,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 10.0,
+          "op": "spawn",
+          "dx": 90,
+          "dy": 0,
+          "hp": 500
+        },
+        {
+          "at": 10.3,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 10.55,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 10.8,
+          "op": "tap",
+          "action": "attack_heavy"
+        },
+        {
+          "at": 12.1,
+          "op": "tap",
+          "action": "attack_heavy"
+        },
+        {
+          "at": 12.7,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.7
+        },
+        {
+          "at": 13.5,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.1
+        },
+        {
+          "at": 13.8,
+          "op": "tap",
+          "action": "jump"
+        },
+        {
+          "at": 14.1,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 15.3,
+          "op": "tap",
+          "action": "jump"
+        },
+        {
+          "at": 15.6,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 16.4,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.6
+        },
+        {
+          "at": 17.3,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.3
+        },
+        {
+          "at": 17.4,
+          "op": "tap",
+          "action": "dodge"
+        },
+        {
+          "at": 18.7,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.3
+        },
+        {
+          "at": 18.8,
+          "op": "tap",
+          "action": "dodge"
+        },
+        {
+          "at": 20.4,
+          "op": "spawn",
+          "dx": 60,
+          "dy": 0,
+          "hp": 900
+        },
+        {
+          "at": 20.4,
+          "op": "spawn",
+          "dx": 80,
+          "dy": 10,
+          "hp": 900
+        },
+        {
+          "at": 20.8,
+          "op": "hold",
+          "action": "guard",
+          "for": 2.8
+        },
+        {
+          "at": 23.6,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.4
+        },
+        {
+          "at": 24.1,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.1
+        },
+        {
+          "at": 24.3,
+          "op": "tap",
+          "action": "skill_1"
+        },
+        {
+          "at": 25.8,
+          "op": "tap",
+          "action": "skill_2"
+        },
+        {
+          "at": 27.3,
+          "op": "tap",
+          "action": "skill_3"
+        },
+        {
+          "at": 28.4,
+          "op": "spawn",
+          "dx": 100,
+          "dy": -10,
+          "hp": 900
+        },
+        {
+          "at": 28.4,
+          "op": "spawn",
+          "dx": 120,
+          "dy": 10,
+          "hp": 900
+        },
+        {
+          "at": 28.6,
+          "op": "ult"
+        },
+        {
+          "at": 29.2,
+          "op": "tap",
+          "action": "ultimate"
+        },
+        {
+          "at": 30.4,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.6
+        },
+        {
+          "at": 31.2,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.1
+        },
+        {
+          "at": 32.0,
+          "op": "spawn",
+          "dx": 90,
+          "dy": -8,
+          "hp": 500
+        },
+        {
+          "at": 32.0,
+          "op": "spawn",
+          "dx": 110,
+          "dy": 8,
+          "hp": 500
+        },
+        {
+          "at": 32.4,
+          "op": "tap",
+          "action": "swap_next"
+        },
+        {
+          "at": 33.1,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 33.35,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 33.6,
+          "op": "tap",
+          "action": "attack_light"
+        },
+        {
+          "at": 35.6,
+          "op": "tap",
+          "action": "swap_prev"
+        },
+        {
+          "at": 36.0,
+          "op": "hurt",
+          "ratio": 0.4
+        },
+        {
+          "at": 36.9,
+          "op": "tap",
+          "action": "potion"
+        },
+        {
+          "at": 37.8,
+          "op": "hold",
+          "action": "move_left",
+          "for": 0.6
+        },
+        {
+          "at": 38.6,
+          "op": "hold",
+          "action": "move_right",
+          "for": 0.1
+        },
+        {
+          "at": 39.0,
+          "op": "spawn",
+          "dx": 120,
+          "dy": -14,
+          "hp": 500
+        },
+        {
+          "at": 39.0,
+          "op": "spawn",
+          "dx": 140,
+          "dy": 0,
+          "hp": 500
+        },
+        {
+          "at": 39.0,
+          "op": "spawn",
+          "dx": 130,
+          "dy": 14,
+          "hp": 500
+        },
+        {
+          "at": 39.4,
+          "op": "auto"
+        }
+      ]
+    },
+    {
+      "title": "TUT_T_WORLD",
+      "floor": 6,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 25,
+      "grade": "A",
+      "length": 2.8,
+      "cast": true,
+      "cast_gap": 0.7,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.8,
+          "hint": "TUT_WORLD",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 100
+        }
+      ],
+      "clean_ui": "hint",
+      "bar_y": 86
+    },
+    {
+      "title": "TUT_T_WORLD",
+      "floor": 16,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 25,
+      "grade": "A",
+      "length": 2.8,
+      "cast": true,
+      "cast_gap": 0.7,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.8,
+          "hint": "TUT_WORLD_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 100
+        }
+      ],
+      "clean_ui": "hint",
+      "bar_y": 86
+    },
+    {
+      "title": "TUT_T_WORLD",
+      "floor": 26,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 25,
+      "grade": "A",
+      "length": 2.8,
+      "cast": true,
+      "cast_gap": 0.7,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.8,
+          "hint": "TUT_WORLD_3",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 100
+        }
+      ],
+      "clean_ui": "hint",
+      "bar_y": 86
+    },
+    {
+      "title": "TUT_T_WORLD",
+      "floor": 36,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 25,
+      "grade": "A",
+      "length": 2.8,
+      "cast": true,
+      "cast_gap": 0.7,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.8,
+          "hint": "TUT_WORLD_4",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 100
+        }
+      ],
+      "clean_ui": "hint",
+      "bar_y": 86
+    },
+    {
+      "title": "TUT_T_BOSS",
+      "floor": 20,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 20,
+      "grade": "A",
+      "boss": true,
+      "clean_ui": true,
+      "length": 5.0,
+      "cast": true,
+      "cast_gap": 0.6,
+      "captions": [
+        {
+          "from": 0,
+          "to": 5.0,
+          "hint": "TUT_BOSS",
+          "keys": []
+        }
+      ],
+      "ops": [],
+      "hide_title": true,
+      "caption_y": 54,
+      "bar_y": 96
+    },
+    {
+      "title": "TUT_T_BOSS",
+      "floor": 40,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 40,
+      "grade": "S",
+      "boss": true,
+      "clean_ui": true,
+      "length": 5.0,
+      "cast": true,
+      "cast_gap": 0.6,
+      "captions": [
+        {
+          "from": 0,
+          "to": 5.0,
+          "hint": "TUT_BOSS_PARTS",
+          "keys": []
+        }
+      ],
+      "ops": [],
+      "hide_title": true,
+      "caption_y": 54,
+      "bar_y": 96
+    },
+    {
+      "title": "TUT_T_GRADE",
+      "floor": 12,
+      "roster": [
+        "mage",
+        "fighter",
+        "elf"
+      ],
+      "level": 15,
+      "grade": "C",
+      "clean_ui": true,
+      "length": 4.0,
+      "captions": [
+        {
+          "from": 0,
+          "to": 4.0,
+          "hint": "TUT_GRADE_C",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 90
+        },
+        {
+          "at": 0.6,
+          "op": "ult"
+        },
+        {
+          "at": 0.8,
+          "op": "tap",
+          "action": "ultimate"
+        }
+      ],
+      "bar_y": 86
+    },
+    {
+      "title": "TUT_T_GRADE",
+      "floor": 12,
+      "roster": [
+        "mage",
+        "fighter",
+        "elf"
+      ],
+      "level": 40,
+      "grade": "SSS",
+      "enh": 10,
+      "clean_ui": true,
+      "length": 4.5,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.2,
+          "hint": "TUT_GRADE_SSS",
+          "keys": []
+        },
+        {
+          "from": 2.2,
+          "to": 4.5,
+          "hint": "TUT_GRADE_SSS_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 90
+        },
+        {
+          "at": 0.6,
+          "op": "ult"
+        },
+        {
+          "at": 0.8,
+          "op": "tap",
+          "action": "ultimate"
+        }
+      ],
+      "bar_y": 86
+    },
+    {
+      "type": "lobby",
+      "setup": "advance",
+      "title": "TUT_T_ADVANCE",
+      "length": 7.0,
+      "captions": [
+        {
+          "from": 0,
+          "to": 3.0,
+          "hint": "TUT_ADVANCE",
+          "keys": []
+        },
+        {
+          "from": 3.0,
+          "to": 7.0,
+          "hint": "TUT_ADVANCE_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.3,
+          "op": "call",
+          "method": "_set_tab",
+          "args": [
+            "chars"
+          ]
+        },
+        {
+          "at": 0.9,
+          "op": "call",
+          "method": "_select_char",
+          "args": [
+            "$target"
+          ]
+        },
+        {
+          "at": 1.8,
+          "op": "press",
+          "key": "ADV_BUTTON"
+        },
+        {
+          "at": 3.2,
+          "op": "press",
+          "key": "ADV_DO",
+          "index": 0
+        },
+        {
+          "at": 4.2,
+          "op": "press",
+          "key": "ADV_CONFIRM"
+        }
+      ],
+      "title_y": 272,
+      "caption_y": 296,
+      "bar_y": 338
+    },
+    {
+      "title": "TUT_T_ADVANCE",
+      "floor": 30,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf"
+      ],
+      "advance": {
+        "fighter": "blademaster"
+      },
+      "level": 30,
+      "grade": "S",
+      "clean_ui": true,
+      "length": 5.5,
+      "captions": [
+        {
+          "from": 0,
+          "to": 5.5,
+          "hint": "TUT_ADVANCE_ULT",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 5,
+          "dx": 80
+        },
+        {
+          "at": 0.4,
+          "op": "tap",
+          "action": "skill_1"
+        },
+        {
+          "at": 1.4,
+          "op": "ult"
+        },
+        {
+          "at": 1.6,
+          "op": "tap",
+          "action": "ultimate"
+        }
+      ],
+      "bar_y": 86
+    },
+    {
+      "type": "lobby",
+      "setup": "fusion",
+      "copies": 6,
+      "title": "TUT_T_FUSION",
+      "length": 6.5,
+      "captions": [
+        {
+          "from": 0,
+          "to": 3.2,
+          "hint": "TUT_FUSION",
+          "keys": []
+        },
+        {
+          "from": 3.2,
+          "to": 6.5,
+          "hint": "TUT_FUSION_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.3,
+          "op": "call",
+          "method": "_set_tab",
+          "args": [
+            "fusion"
+          ]
+        },
+        {
+          "at": 0.8,
+          "op": "call",
+          "method": "_fusion_mode",
+          "args": [
+            false
+          ]
+        },
+        {
+          "at": 1.4,
+          "op": "call",
+          "method": "_fusion_select",
+          "args": [
+            "$target"
+          ]
+        },
+        {
+          "at": 2.6,
+          "op": "press",
+          "key": "FUSION_AUTO"
+        },
+        {
+          "at": 3.8,
+          "op": "press",
+          "key": "FUSION_AUTO_CONFIRM"
+        }
+      ],
+      "title_y": 272,
+      "caption_y": 296,
+      "bar_y": 338
+    },
+    {
+      "type": "lobby",
+      "setup": "enhance",
+      "enh": 3,
+      "seed": 7,
+      "title": "TUT_T_ENHANCE",
+      "length": 6.5,
+      "captions": [
+        {
+          "from": 0,
+          "to": 3.3,
+          "hint": "TUT_ENHANCE",
+          "keys": []
+        },
+        {
+          "from": 3.3,
+          "to": 6.5,
+          "hint": "TUT_ENHANCE_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.3,
+          "op": "call",
+          "method": "_set_tab",
+          "args": [
+            "items"
+          ]
+        },
+        {
+          "at": 0.8,
+          "op": "call",
+          "method": "_items_set_mode",
+          "args": [
+            "enhance"
+          ]
+        },
+        {
+          "at": 1.3,
+          "op": "call",
+          "method": "_enh_select",
+          "args": [
+            "$target"
+          ]
+        },
+        {
+          "at": 2.4,
+          "op": "press",
+          "key": "ENH_DO"
+        },
+        {
+          "at": 3.7,
+          "op": "press",
+          "key": "ENH_DO"
+        },
+        {
+          "at": 4.4,
+          "op": "call",
+          "method": "_enh_toggle",
+          "args": [
+            "protect"
+          ]
+        },
+        {
+          "at": 5.0,
+          "op": "press",
+          "key": "ENH_DO"
+        }
+      ],
+      "title_y": 272,
+      "caption_y": 296,
+      "bar_y": 338
+    },
+    {
+      "title": "TUT_T_DRAW",
+      "floor": 10,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf"
+      ],
+      "level": 10,
+      "grade": "B",
+      "clean_ui": true,
+      "length": 5.5,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.9,
+          "hint": "TUT_DRAW",
+          "keys": []
+        },
+        {
+          "from": 2.9,
+          "to": 5.5,
+          "hint": "TUT_DRAW_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.3,
+          "op": "draw",
+          "grades": [
+            "A",
+            "SS",
+            "B"
+          ]
+        },
+        {
+          "at": 2.6,
+          "op": "flip",
+          "card": 1
+        }
+      ],
+      "profile": true,
+      "caption_y": 230,
+      "bar_y": 272
+    },
+    {
+      "title": "TUT_T_TOWER",
+      "floor": 58,
+      "max_floor": 60,
+      "roster": [
+        "fighter",
+        "paladin",
+        "elf",
+        "mage",
+        "dwarf"
+      ],
+      "level": 40,
+      "grade": "S",
+      "clean_ui": true,
+      "length": 4.5,
+      "cast": true,
+      "cast_gap": 0.8,
+      "captions": [
+        {
+          "from": 0,
+          "to": 2.2,
+          "hint": "TUT_TOWER",
+          "keys": []
+        },
+        {
+          "from": 2.2,
+          "to": 4.5,
+          "hint": "TUT_TOWER_2",
+          "keys": []
+        }
+      ],
+      "ops": [
+        {
+          "at": 0.1,
+          "op": "mobs",
+          "n": 4,
+          "dx": 110
+        }
+      ],
+      "bar_y": 86
+    }
   ]
 }

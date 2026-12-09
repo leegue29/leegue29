@@ -315,7 +315,7 @@ EVENT_F39_TRUST,영주가 빙하 광장에서 기다리고 있다... 무언가 �
 EVENT_F39_SURVIVORS,생존자들이 영주의 함정을 알려 주었다. 크라이오스만 상대하면 된다.,The survivors warned you of the lord's trap. Only Cryos stands in your way.,幸存者告知了领主的陷阱。只需对付克里奥斯。
 HINT_FREEZE,냉기 공격을 맞으면 빙결이 쌓임: 10번 쌓이면 얼어붙으니 회피로 피하자,Cold attacks build Freeze: 10 stacks freezes you solid — dodge them,受到冰冷攻击会累积冰冻：叠满10层会被冻住，用闪避躲开
 HINT_SUPER_ARMOR,큰 적은 약공격에 움찔하지 않음: %s 강공격이나 다운 공격으로 무너뜨리자,Big foes shrug off light hits: break them with %s heavy attacks or knockdowns,大型敌人无视轻攻击：用 %s 重攻击或击倒攻击打破
-HINT_ULT,노란 게이지가 차면 %s: 필살기로 큰 적을 한 번에,When the yellow gauge is full press %s: Ultimate for big foes,黄色能量条满时按 %s：用必杀技对付大型敌人
+HINT_ULT,노란 게이지가 차면 %s: 필살기로 큰 적을 한 번에,Yellow gauge full? %s: Ultimate for big foes,黄色能量条满时按 %s：用必杀技对付大型敌人
 GIMMICK_BLIZZARD,눈보라: 리더 주변만 보인다,Blizzard: you can only see around the leader,暴风雪：只能看清队长周围
 GIMMICK_SLIPPERY,얼음 바닥: 미끄러우니 미리 움직이자,Icy floor: it's slippery — move early,冰面：很滑，提前移动
 GIMMICK_AVALANCHE,눈사태 비탈: 하얀 줄이 보이면 위아래로 피하자,Avalanche slope: dodge up or down when the white line appears,雪崩斜坡：出现白线时上下躲避
@@ -707,6 +707,34 @@ SKILL_DESC_SMOKE_BOMB,적을 5초간 실명,Blinds enemies for 5s,使敌人失�
 TUT_TITLE,조작 안내,How to play,操作说明
 TUT_SKIP,%s: 건너뛰기,%s: Skip,%s：跳过
 TUT_AUTO,"%s: 자동 전투 (한 번 깬 층에서 켤 수 있어요)","%s: Auto battle (available on cleared floors)","%s：自动战斗（已通关的楼层可开启）"
+TUT_T_WORLD,탑의 세계,The Tower,高塔世界
+TUT_WORLD,층마다 새로운 땅과 몬스터가 나와요,Every floor brings new lands and monsters,每一层都有新的地域和怪物
+TUT_T_BOSS,보스,Bosses,首领
+TUT_BOSS,층 끝에는 보스! 바닥의 빨간 예고를 피하세요,Bosses await! Dodge the red floor warnings,楼层尽头有首领！躲开地面的红色预警
+TUT_BOSS_PARTS,드래곤은 날개·꼬리를 부수면 약해져요,Break a dragon's wings and tail to weaken it,击破巨龙的翅膀和尾巴可以削弱它
+TUT_T_GRADE,등급,Grades,等级
+TUT_GRADE_C,C 등급 필살기는 이 정도…,A C-grade ultimate looks like this…,C级必杀技是这样的……
+TUT_GRADE_SSS,SSS 등급이면 이렇게!,…and this is SSS!,SSS级就是这样！
+TUT_T_ADVANCE,전직,Advancement,转职
+TUT_ADVANCE,레벨·등급 조건을 채우면 전직할 수 있어요,Meet the level and grade requirements to advance,达到等级和品级条件即可转职
+TUT_ADVANCE_ULT,전직하면 새 스킬과 전용 필살기!,New skills and an exclusive ultimate after advancing!,转职后获得新技能和专属必杀技！
+TUT_T_FUSION,합성,Fusion,合成
+TUT_FUSION,같은 캐릭터·장비를 모아 합성하면…,Fuse duplicate heroes and gear…,合成相同的角色和装备……
+TUT_T_ENHANCE,강화,Enhancement,强化
+TUT_ENHANCE,강화석으로 무기를 강화해요,Enhance weapons with stones,用强化石强化武器
+TUT_T_DRAW,캐릭터 뽑기,Hero draw,角色抽取
+TUT_DRAW,"엎어 둔 카드, 어떤 등급이 나올까요?",Face-down cards — what grade will you get?,反扣的卡牌——会抽到什么等级呢？
+TUT_T_TOWER,120층의 탑,A 120-floor tower,120层高塔
+TUT_TOWER,탑은 120층까지,The tower rises 120 floors,高塔共有120层
+TUT_WORLD_2,독안개 숲을 지나…,Through the poison forest…,穿过毒雾森林……
+TUT_WORLD_3,얼음 폐허를 넘어…,Across the frozen ruins…,越过冰封废墟……
+TUT_WORLD_4,달밤의 성까지!,All the way to the moonlit castle!,直到月夜城堡！
+TUT_GRADE_SSS_2,등급이 오를수록 강하고 화려해져요,Higher grades hit harder and look flashier,等级越高，越强也越华丽
+TUT_ADVANCE_2,두 갈래 중 하나를 골라요,Pick one of two paths,从两个分支中选择一个
+TUT_FUSION_2,등급이 올라요 (C → SSS),…to raise their grade (C → SSS),……就能提升等级（C → SSS）
+TUT_ENHANCE_2,"높을수록 어렵고, 부적은 하락을 막아줘요",Higher levels are riskier — charms prevent drops,等级越高越难，护符可以防止降级
+TUT_DRAW_2,상점에서도 금화로 뽑을 수 있어요,You can also draw with gold at the shop,在商店也可以用金币抽取
+TUT_TOWER_2,꼭대기엔 무엇이 있을까요?,What lies at the top?,塔顶会有什么呢？
 INTRO_DRAGON_TITLE,드래곤 출현,A dragon appears,巨龙出现
 INTRO_20_A,"그린 드래곤 · 독 브레스와 꼬리 후려치기 · 약점: 화염","Green Dragon · Poison breath and tail swipes · Weak to fire","绿龙 · 毒息与甩尾 · 弱点：火焰"
 INTRO_20_B,"독구름 장판: 구석에 몰리지 말고 %s 회피","Poison clouds: don't get cornered, %s to dodge","毒云：别被逼到角落，按%s闪避"
