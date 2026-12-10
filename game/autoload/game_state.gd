@@ -32,7 +32,8 @@ func has_profile() -> bool:
 
 
 ## 새로 시작 (기획서 2-5): 고른 직업의 C 직업 캐릭터 1명 + 같은 직업 C 하위 캐릭터 2장(1장 출진)
-func new_profile(diff: Difficulty, start_class: String) -> void:
+## start_advance: 체험판에서 고른 전직 갈래 (Demo.picks_advance). 시작 직업 캐릭터가 그 갈래로 전직한 채 시작
+func new_profile(diff: Difficulty, start_class: String, start_advance: String = "") -> void:
 	difficulty = diff
 	var start: Dictionary = DataDB.get_tuning()["start"]
 	profile = _blank_profile(int(diff), start_class)
@@ -44,7 +45,13 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 		main_grade = String(bonus.get("grade", main_grade))
 		profile["gold"] = int(profile["gold"]) + int(bonus.get("bonus_gold", 0))
 		profile["shop"]["tier"] = int(bonus.get("shop_tier", 0))   # 금화를 1~10층에도 쓰게 상점을 처음부터 엶
+	if start_advance != "":
+		main_grade = Demo.advance_grade()
 	var main: Dictionary = Collection.add_char(start_class, main_grade)
+	if start_advance != "" and Advance.is_branch_of(main, start_advance):
+		main["advance"] = start_advance
+		main["level"] = mini(Demo.advance_level(), Grades.level_cap(main_grade))
+		profile["start_advance"] = start_advance
 	var sub_id: String = Collection.sub_of(start_class)
 	var subs: Array = []
 	for i: int in int(start["sub_copies"]):
@@ -59,7 +66,7 @@ func new_profile(diff: Difficulty, start_class: String) -> void:
 	if Shop.is_open():
 		Shop.refresh_stock()
 	set_flag("starter_pack", "pending")   # 튜토리얼 영상 뒤 첫 로비에서 초보팩 (CardRewards.open_starter_pack)
-	print("[GameState] 새로 시작: %s, 난이도 %d" % [start_class, int(diff)])
+	print("[GameState] 새로 시작: %s%s, 난이도 %d" % [start_class, (" → " + start_advance) if start_advance != "" else "", int(diff)])
 
 
 ## 빈 저장 구조 (새로 시작과 불러오기 검사가 같이 씀)

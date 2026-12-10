@@ -157,7 +157,7 @@ static func on_dragon_first_clear() -> int:
 # ---------------------------------------------------------------- 저장 검사
 
 ## 불러온 캐릭터의 advance 값 검사: 모르는 id·다른 직업 갈래·하위 캐릭터·조건 등급(난이도 중 가장 낮은 것) 미만이면 지움.
-## 레벨은 안 봄 (재전직하면 1레벨이 되므로). 돌려줌: 고친 수
+## 레벨은 안 봄 (재전직하면 1레벨이 되므로). 체험판은 등급도 안 봄 (전직한 채 시작, Demo.picks_advance) → 본편에서 불러오면 풀림. 돌려줌: 고친 수
 static func sanitize_char(c: Dictionary) -> int:
 	if not c.has("advance"):
 		return 0
@@ -165,7 +165,7 @@ static func sanitize_char(c: Dictionary) -> int:
 	if a == "":
 		return 0
 	var ok: bool = is_branch_of(c, a) \
-		and Grades.step(String(c.get("grade", "C"))) >= _lowest_required_step()
+		and (Grades.step(String(c.get("grade", "C"))) >= _lowest_required_step() or Demo.picks_advance())
 	if ok:
 		return 0
 	c["advance"] = ""

@@ -923,36 +923,7 @@ func _advance_card(parent: HBoxContainer, c: Dictionary, row: Dictionary, readv:
 	parent.add_child(panel)
 	var v: VBoxContainer = UiKit.vbox(1)
 	panel.add_child(v)
-	var head: HBoxContainer = UiKit.hbox(3)
-	head.add_child(BranchEmblem.make(adv_id, 12.0))
-	head.add_child(UiKit.label(tr("ADV_" + adv_id.to_upper()), 10, Color(0.75, 0.9, 1.0)))
-	v.add_child(head)
-	var range_txt: String = tr("BAND_" + String(row["band"]).to_upper())
-	if String(row.get("range", "")) != "":
-		range_txt += " %s" % String(row["range"])
-	v.add_child(UiKit.label(tr("CLASS_ROLE_LINE") % [range_txt, tr("ADV_ROLE_" + adv_id.to_upper())], 7))
-	var mains: PackedStringArray = []
-	for s: String in String(row["main_stats"]).split("|"):
-		mains.append(tr("STAT_" + s.to_upper()))
-	v.add_child(UiKit.label(tr("ADV_MAIN_STATS") % " · ".join(mains), 7, UiKit.FOCUS))
-	var bonuses: PackedStringArray = []
-	for k: String in Combat.advance_bonus(row):
-		var val: float = float(Combat.advance_bonus(row)[k])
-		var vs: String = "×%.1f" % val if k == "part_break_mult" else ("%+d%%" % roundi(val * 100.0))
-		bonuses.append(tr("ADV_BONUS_" + k.to_upper()) % vs)
-	v.add_child(UiKit.label(", ".join(bonuses), 7, Color(0.6, 1, 0.7)))
-	v.add_child(UiKit.label(tr("ADV_SKILLS"), 7, UiKit.DIM))
-	for s: Dictionary in DataDB.get_advance_skills(adv_id):
-		var slot: String = String(s["slot"])
-		var line: String = tr("SKILL_" + String(s["id"]).to_upper())
-		if slot == "passive_adv":
-			line = tr("ADV_SLOT_PASSIVE") % [line, tr("ADV_PASSIVE_DESC_" + adv_id.to_upper())]
-		else:
-			if String(s.get("coef", "")) != "":
-				var hits: int = int(s["hits"]) if String(s.get("hits", "")) != "" else 1
-				line += "  %s%%" % String(s["coef"]) + (" ×%d" % hits if hits > 1 else "")
-			line = tr("ADV_SLOT_" + slot.to_upper()) + " " + line
-		v.add_child(UiKit.label(line, 7))
+	AdvanceInfo.add_lines(v, row)   # 이름·역할·주 능력치·보정·스킬 (체험판 갈래 고르기와 같이 씀)
 	UiKit.wrap_labels(v, 156)
 	var reason: String = Advance.can_readvance(c, adv_id) if readv else Advance.can_advance(c, adv_id)
 	var text: String

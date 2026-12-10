@@ -1006,3 +1006,6 @@ ENH_PROTECTED,강화 실패! 하락 방지 부적이 +%d를 지켰어요,Failed!
 ENH_TABLE,단계별 확률: %s,Rates: %s,各阶段概率：%s
 SHOP_ITEMS,소모품 (층을 깰 때마다 진열이 바뀌어요),Consumables (restocked every floor clear),消耗品（每次通关时更换）
 SHOP_ITEM_LEFT,%s금화 · 남은 %d,%s gold · %d left,%s金币 · 剩%d
+DEMO_PICK_ADVANCE,체험판: 시작할 전직을 고르세요 (하위 캐릭터 2장도 함께 받아요),Demo: Choose your advanced class (you also get 2 support characters),试玩版：请选择初始转职（同时获得2张辅助角色）
+DEMO_ADVANCE_HINT,공격·Enter: 이 전직으로 시작    Esc: 뒤로,Attack/Enter: Start as this class    Esc: Back,攻击/Enter：以此转职开始    Esc：返回
+DEMO_ADVANCE_FROM,%s의 전직 · 체험판은 전직한 채 시작해요,Advanced %s · In the demo you start already advanced,%s的转职·试玩版直接以转职状态开始

@@ -4,8 +4,10 @@ extends Control
 ## 가운데 그림은 있는 것 중 앞의 것을 씀: 회전 영상(assets/video/class_<직업>.ogv, 반복 재생)
 ## → 3D 그림(assets/ui/class3d/<직업>.png) → 키아트(assets/ui/keyart/<직업>.png).
 ## 목록에서 포커스가 옮겨지면 오른쪽이 바뀌고, 누르면 그 직업으로 시작.
+## 체험판(Demo.picks_advance, 2026-12-10): 목록이 전직 12갈래가 되고, 누르면 그 갈래로 전직한 직업 캐릭터로 시작 (picked_advance).
 
 signal picked(class_id: String)
+signal picked_advance(class_id: String, advance_id: String)
 
 const STATS: Array[String] = ["str", "dex", "int", "wis", "con"]
 const DIFF_COLORS: Array[Color] = [Color(0.55, 1.0, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.5, 0.45)]
@@ -18,10 +20,12 @@ var _detail: VBoxContainer
 var _stat_max: int = 1
 var _time: float = 0.0
 var _shown: String = ""
+var _adv_mode: bool = false   # 체험판: 전직 갈래 고르기
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_adv_mode = Demo.picks_advance()
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.05, 1.0)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -29,7 +33,7 @@ func _ready() -> void:
 	for row: Dictionary in DataDB.get_table("class_base_stats"):
 		for s: String in STATS:
 			_stat_max = maxi(_stat_max, int(row[s]))
-	var head: Label = UiKit.label(tr("TITLE_PICK_CLASS"), 10, UiKit.FOCUS)
+	var head: Label = UiKit.label(tr("DEMO_PICK_ADVANCE" if _adv_mode else "TITLE_PICK_CLASS"), 10, UiKit.FOCUS)
 	head.position = Vector2(8, 10)
 	add_child(head)
 	# 키아트 액자: 테두리 + 그림 (살짝 위아래로 떠 있음)
@@ -58,11 +62,13 @@ func _ready() -> void:
 	_detail.position = Vector2(342, 28)
 	_detail.custom_minimum_size = Vector2(290, 0)
 	add_child(_detail)
-	var list: VBoxContainer = UiKit.vbox(4)
+	var list: VBoxContainer = UiKit.vbox(2 if _adv_mode else 4)
 	list.position = Vector2(8, 34)
 	add_child(list)
 	var first: Button = null
-	for c: String in Collection.class_ids():
+	if _adv_mode:
+		first = _advance_list(list)
+	for c: String in (Collection.class_ids() if not _adv_mode else []):
 		var b: Button = UiKit.button("", picked.emit.bind(c), Vector2(120, 40))
 		var row: HBoxContainer = UiKit.hbox(4)
 		row.position = Vector2(2, 2)
@@ -80,10 +86,58 @@ func _ready() -> void:
 		list.add_child(b)
 		if first == null:
 			first = b
-	var hint: Label = UiKit.label(tr("CLASS_START_HINT"), 7, UiKit.DIM)
+	var hint: Label = UiKit.label(tr("DEMO_ADVANCE_HINT" if _adv_mode else "CLASS_START_HINT"), 7, UiKit.DIM)
 	hint.position = Vector2(8, 340)
 	add_child(hint)
 	first.grab_focus.call_deferred()
+
+
+## 체험판 목록: 직업마다 갈래 2개 (직업 얼굴 + 갈래 문장 + 이름). 돌려줌: 첫 버튼
+func _advance_list(list: VBoxContainer) -> Button:
+	var first: Button = null
+	for c: String in Collection.class_ids():
+		for row: Dictionary in DataDB.get_advances_for_class(c):
+			var adv_id: String = String(row["id"])
+			var b: Button = UiKit.button("", picked_advance.emit.bind(c, adv_id), Vector2(120, 22))
+			var line: HBoxContainer = UiKit.hbox(3)
+			line.position = Vector2(2, 1)
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var icon: TextureRect = UiKit.char_icon(c, 20)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(icon)
+			var em: BranchEmblem = BranchEmblem.make(adv_id, 8.0)
+			em.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(em)
+			var name_l: Label = UiKit.label(tr("ADV_" + adv_id.to_upper()), 8)
+			name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(name_l)
+			b.add_child(line)
+			b.focus_entered.connect(_show_advance.bind(c, row))
+			b.mouse_entered.connect(b.grab_focus)
+			list.add_child(b)
+			if first == null:
+				first = b
+	return first
+
+
+## 체험판 오른쪽 설명: 갈래 키아트 + 갈래 설명 (AdvanceInfo) + '○○에서 전직'
+func _show_advance(c: String, row: Dictionary) -> void:
+	var adv_id: String = String(row["id"])
+	if adv_id == _shown:
+		return
+	_shown = adv_id
+	_video.stop()
+	_video.visible = false
+	_art.visible = true
+	var art: String = "res://assets/ui/keyart/%s.png" % adv_id
+	_art.texture = load(art if ResourceLoader.exists(art) else "res://assets/ui/keyart/%s.png" % c)
+	_art.modulate.a = 0.0
+	create_tween().tween_property(_art, "modulate:a", 1.0, 0.15)
+	UiKit.clear(_detail)
+	AdvanceInfo.add_lines(_detail, row, 16)
+	_detail.add_child(UiKit.label(tr("DEMO_ADVANCE_FROM") % Collection.char_name(c), 7, UiKit.DIM))
+	UiKit.wrap_labels(_detail, 290)
 
 
 func _process(delta: float) -> void:

@@ -24,3 +24,17 @@ static func apply(tuning: Dictionary) -> void:
 ## 체험판 마지막 층을 깼는지 (이 층 다음은 없음)
 static func is_last_floor(floor_num: int) -> bool:
 	return is_demo() and floor_num >= int(DataDB.get_tuning()["floors"]["max_floor"])
+
+
+## 체험판 새로 시작에서 전직 갈래를 고르는지 (tuning demo.start_advance, 2026-12-10)
+static func picks_advance() -> bool:
+	return is_demo() and bool(DataDB.get_tuning().get("demo", {}).get("start_advance", false))
+
+
+## 전직한 채 시작하는 캐릭터의 등급·레벨
+static func advance_grade() -> String:
+	return String(DataDB.get_tuning().get("demo", {}).get("advance_grade", "C"))
+
+
+static func advance_level() -> int:
+	return int(DataDB.get_tuning().get("demo", {}).get("advance_level", 1))

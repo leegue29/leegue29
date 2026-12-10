@@ -7,7 +7,11 @@
   },
   "demo": {
     "_설명": "체험판(데모) 모드 (기획서 9-8 1~10층 체험판). 내보내기 설정 '데모'(기능 태그 demo) 또는 실행 인자 --demo일 때 floors.max_floor를 이 값으로. 어려움은 열리지 않음",
-    "max_floor": 10
+    "max_floor": 10,
+    "start_advance": true,
+    "advance_grade": "C",
+    "advance_level": 15,
+    "_start_advance": "2026-12-10 사용자 요청 '체험판은 전직 캐릭터를 골라 1~10층': 새로 시작할 때 12갈래 중 하나를 고르고, 시작 직업 캐릭터가 그 갈래로 전직한 채 시작. 등급·레벨은 advance_grade·advance_level (전직 조건 등급·레벨은 체험판에서만 안 봄). 본편에서 이 저장을 불러오면 조건 등급 미만이라 전직이 풀림 (Advance.sanitize_char). 레벨 15 = 필살기(Lv10)·전직 패시브(Lv15)까지 체험판에서 보이게. 봇 측정 12-10 (보통, 6직업×A·B, 1~10층): 전부 통과, 1~10층 합계 평균 전직 없음 356초 / Lv1 350·353초 / Lv10 314·338초 / Lv15 324·350초, 10층 보스 37~41초로 전직 없음(42초)과 비슷 → 몬스터 수치는 그대로"
   },
   "steam": {
     "_설명": "Steam 연결 (로드맵 8단계, autoload/steam_service.gd). GodotSteam이 없으면 아무것도 안 함. app_id 480은 Valve 시험용 앱(Spacewar) — Steamworks에서 앱 번호를 받으면 바꿈. demo_app_id는 체험판(--demo) 앱 번호(0 = 본편 번호). achievement_api = 업적 id → Steamworks에 등록한 API 이름(없으면 ACH_ + id 대문자). languages = Steam 언어 → 게임 언어(설정에서 고른 적이 없을 때). pause_on_overlay = 오버레이가 열리면 전투 일시정지",

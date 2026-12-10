@@ -168,10 +168,11 @@ func _show_classes() -> void:
 	_picker = ClassPicker.new()
 	add_child(_picker)
 	_picker.picked.connect(_new_game)
+	_picker.picked_advance.connect(_new_game)   # 체험판: 전직 갈래를 골라 시작
 
 
-func _new_game(class_id: String) -> void:
-	GameState.new_profile(_slot as GameState.Difficulty, class_id)
+func _new_game(class_id: String, advance_id: String = "") -> void:
+	GameState.new_profile(_slot as GameState.Difficulty, class_id, advance_id)
 	SaveManager.save_current()
 	TutorialVideo.play_then(get_tree(), "res://scenes/ui/lobby.tscn")   # 이 난이도 슬롯을 처음 시작할 때 조작 안내 영상
 

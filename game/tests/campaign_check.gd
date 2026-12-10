@@ -11,6 +11,7 @@ extends Node
 ##   -- --detail : 판마다 [Detail] 줄 (2026-12-01 밸런스 세부 점검) — 남은 HP·포션·처치 수, 로비 정리(합성 횟수·등급 상승·금화 사용·
 ##                 상점·경험치팩), 명단의 무기·방어구 등급+강화
 ##   -- --demo_strip : 체험판처럼 (Demo.forced + 내보내기와 같은 규칙으로 11층 이후 데이터를 뺌, DemoStrip). --to=10과 같이
+##   -- --start_advance=A|B|전직 id : 체험판처럼 시작 직업 캐릭터가 그 갈래로 전직한 채 시작 (2026-12-10, --demo_strip과 같이)
 ##   -- --tune=키.키=값 : tuning 값 하나를 이번 실행에서만 바꿈 (여러 번 가능, tests/tune_arg.gd)
 ##   -- --save_tag=a : 저장 폴더를 user://test_saves_a/로 (같은 난이도를 동시에 여러 판 돌릴 때)
 ##   -- --advance=rand|A|B|off : 명단 캐릭터가 S등급이 되고 금화가 있으면 전직 (전직기획 v1). 기본 rand = 직업마다 무작위 갈래
@@ -44,6 +45,7 @@ var _kills: int = 0
 var _pot_start: int = 0
 var _stat: Dictionary = {}     # 이번 로비 정리에서 한 일 (--detail)
 var _advance: String = "rand"  # 전직 갈래 고르기 (rand·A·B·off)
+var _start_advance: String = ""   # 체험판 전직 시작 갈래
 var _advanced: Array[String] = []   # 전직한 기록 "층:전직 id"
 var _items: String = "off"     # 소모품 쓰기 (off·use)
 var _item_stat: Dictionary = {}   # 아이템 기록: 드롭 수, 강화 결과, 쓴 수
@@ -71,6 +73,8 @@ func _ready() -> void:
 			_items = arg.trim_prefix("--items=")
 		elif arg.begins_with("--save_tag="):
 			_save_dir = "user://test_saves_%s/" % arg.trim_prefix("--save_tag=")
+		elif arg.begins_with("--start_advance="):
+			_start_advance = arg.trim_prefix("--start_advance=")
 		elif arg == "--demo_strip":
 			Demo.forced = true
 			DataDB.get_tuning()["floors"]["max_floor"] = DemoStrip.demo_max_floor(DataDB.get_tuning())
@@ -79,7 +83,9 @@ func _ready() -> void:
 		_retry = 99   # 반복으로 성장하며 다시 도전 (판 수 상한으로 멈춤)
 	SaveManager.use_dir(_save_dir)
 	SaveManager.delete_slot(_difficulty)
-	GameState.new_profile(_difficulty as GameState.Difficulty, _class)
+	if _start_advance in ["A", "B"]:
+		_start_advance = String(DataDB.get_advances_for_class(_class)[0 if _start_advance == "A" else 1]["id"])
+	GameState.new_profile(_difficulty as GameState.Difficulty, _class, _start_advance)
 	CardRewards.open_starter_pack()   # 실제 게임은 튜토리얼 영상 뒤 첫 로비에서 엶
 	GameState.run ={"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 1, "pick": "character", "results": []}
 	_start_floor()
