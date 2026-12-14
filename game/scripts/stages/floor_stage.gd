@@ -1516,6 +1516,19 @@ func screen_center() -> Vector2:
 	return Vector2(_camera.position.x, (band.x + band.y) / 2.0)
 
 
+## 싸움 중 아군이 갈 수 있는 오른쪽 끝 x (battle_line.fight_right_ratio, 2026-12-14). 걷는 중(GO)은 끝 없음
+func party_right_cap() -> float:
+	var ratio: float = float(_tuning.get("battle_line", {}).get("fight_right_ratio", 1.0))
+	if _camera == null or phase not in [Phase.FIGHT, Phase.WAVE_BREAK] or ratio >= 1.0:
+		return INF
+	return _camera.position.x - VIEW_W / 2.0 + VIEW_W * ratio
+
+
+## 화면에 들어온 몬스터가 더 오른쪽으로 가지 않는 x (아군 끝 + enemy_right_extra, 근접이 닿게)
+func enemy_right_cap() -> float:
+	return party_right_cap() + float(_tuning.get("battle_line", {}).get("enemy_right_extra", 30))
+
+
 ## 지금 화면 안에서 몬스터가 설 수 있는 x 범위
 func screen_x_range() -> Vector2:
 	var left: float = (_camera.position.x if _camera != null else _zone_left(_zone) + VIEW_W / 2.0) - VIEW_W / 2.0
@@ -1822,6 +1835,8 @@ func _update_camera(delta: float) -> void:
 	_camera.position = Vector2(roundf(cam_x), 180.0)
 	var bounds: Rect2 = Rect2(cam_x - VIEW_W / 2.0 + EDGE, band.x,
 			VIEW_W - EDGE * 2.0 + (VIEW_W if phase == Phase.GO else 0.0), band.y - band.x)
+	if phase in [Phase.FIGHT, Phase.WAVE_BREAK]:   # 12-14 싸움 중엔 오른쪽 1/5에 안 들어감 (battle_line.fight_right_ratio)
+		bounds.end.x = minf(bounds.end.x, party_right_cap())
 	for p: Player in party:
 		p.move_bounds = bounds
 	if boss != null and boss.state != Monster.State.INACTIVE:

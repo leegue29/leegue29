@@ -63,6 +63,7 @@ var _revealed_until: float = 0.0
 var _dormant: bool = false
 var _blast_armed: bool = false
 var _entered: bool = false
+var _in_fight_line: bool = false   # 싸움 화면 오른쪽 선(stage.enemy_right_cap) 안으로 한 번 들어옴 (12-14)
 var _mark_until: float = 0.0     # 팔라딘 심판의 낙인 (받는 피해 증가)
 var _mark_mult: float = 1.0
 var _taunt_until: float = 0.0    # 팔라딘 도발: 이때까지 _taunt_by만 노림
@@ -164,6 +165,7 @@ func _reset_runtime() -> void:
 	_dormant = _cfg.has("dormant")
 	_blast_armed = false
 	_entered = false
+	_in_fight_line = false
 	_mark_until = 0.0
 	_mark_mult = 1.0
 	_taunt_until = 0.0
@@ -316,6 +318,14 @@ func _physics_process(delta: float) -> void:
 			_entered = true
 		if _entered and not is_boss:
 			position.x = clampf(position.x, sx.x, sx.y)
+		# 12-14 싸움 화면 오른쪽 1/5: 그 선(아군 끝 + 조금) 안으로 한 번 들어오면 다시 나가지 않음 (밀려나도). 들어오던 몬스터는 그대로 걸어 들어옴
+		var cap: float = stage.enemy_right_cap()
+		if position.x <= cap:
+			_in_fight_line = true
+		elif _in_fight_line:
+			position.x = cap
+		elif _entered or is_boss:   # 화면엔 들어왔는데 맞아서 선 밖에 묶임 → 선 쪽으로 끌려 들어옴 (근접이 닿게)
+			position.x = maxf(cap, position.x - float(DataDB.get_tuning().get("battle_line", {}).get("enemy_pull_in", 90)) * td)
 	update_body_height()
 	_animate(delta)
 	queue_redraw()
@@ -442,7 +452,7 @@ func _approach(delta: float, speed: Vector2) -> void:
 	# 전투 줄이 정해져 있으면 반대편으로 돌지 않고 화면 안으로만 당김
 	var sx: Vector2 = stage.screen_x_range()
 	if enemy_side != 0 and not backstab:
-		goal.x = clampf(goal.x, sx.x, sx.y)
+		goal.x = clampf(goal.x, sx.x, minf(sx.y, stage.enemy_right_cap()))   # 12-14 싸움 화면 오른쪽 1/5 선 안으로
 	elif goal.x < sx.x or goal.x > sx.y:
 		var other: float = target.position.x - range_x * _side
 		if other >= sx.x and other <= sx.y:

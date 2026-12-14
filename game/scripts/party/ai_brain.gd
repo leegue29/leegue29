@@ -96,8 +96,14 @@ func think(delta: float) -> Dictionary:
 	var low: bool = float(me.hp) < float(me.max_hp) * float(_st.get("retreat_hp", 0.0))
 	if low:
 		want_dist = maxf(want_dist, float(_cfg["ranged_distance"]))
+	var behind_band: bool = _band in (line.get("behind_bands", ["ranged", "mid"]) as Array)   # 근접 뒤에 서는 띠 (12-14: 원거리만)
+	# 12-14: 원거리는 적 왼쪽 자리가 화면 밖이면(돌진한 보스가 왼쪽 끝에 붙음) 적 오른쪽으로 — 화면 끝에 몰려 적 바로 옆에서 쏘지 않게
+	if behind_band and _ranged:
+		var spot: float = target.position.x + want_dist * side
+		if spot < me.move_bounds.position.x or spot > me.move_bounds.end.x:
+			side = -side
 	var goal: Vector2 = Vector2(target.position.x + want_dist * side, target.position.y + _lane_offset())
-	if _ranged and line.has("ranged_behind_melee"):
+	if _ranged and behind_band and line.has("ranged_behind_melee"):
 		var front: float = _melee_front(stage, side)
 		if not is_nan(front):
 			var behind: float = front + float(line["ranged_behind_melee"]) * side
