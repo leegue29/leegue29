@@ -39,9 +39,11 @@ func setup(player: Player, char_grade: String, sprite: AnimatedSprite2D) -> void
 		_aura_sprite.name = "GradeAura"
 		_aura_sprite.sprite_frames = sprite.sprite_frames
 		_aura_sprite.offset = sprite.offset
+		_aura_sprite.texture_filter = sprite.texture_filter
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = SHADER
 		mat.set_shader_parameter("radius", float(_aura["radius"]))
+		mat.set_shader_parameter("art_px", 1.0 / sprite.scale.x)
 		_aura_sprite.material = mat
 		player.body.add_child(_aura_sprite)
 		player.body.move_child(_aura_sprite, 0)   # 진짜 그림 뒤

@@ -1,0 +1,1748 @@
+{
+ "characters/fighter/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "monsters/mob_001": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_002": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_003": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_004": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_005": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_006": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_007": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "monsters/mob_008": {
+  "cell": 384,
+  "foot": [
+   192,
+   318
+  ],
+  "px": 3
+ },
+ "backgrounds/ch01/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#643869"
+ },
+ "backgrounds/ch01/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch01/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch01/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "characters/dwarf/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "objects/chest_common": {
+  "px": 3
+ },
+ "objects/chest_common_open": {
+  "px": 3
+ },
+ "objects/chest_iron": {
+  "px": 3
+ },
+ "objects/chest_iron_open": {
+  "px": 3
+ },
+ "objects/chest_gold": {
+  "px": 3
+ },
+ "objects/chest_gold_open": {
+  "px": 3
+ },
+ "objects/barrel": {
+  "px": 3
+ },
+ "objects/cage": {
+  "px": 3
+ },
+ "objects/campfire": {
+  "px": 3
+ },
+ "objects/cart": {
+  "px": 3
+ },
+ "objects/nest": {
+  "px": 3
+ },
+ "objects/snow_mound": {
+  "px": 3
+ },
+ "objects/trace": {
+  "px": 3
+ },
+ "objects/trap": {
+  "px": 3
+ },
+ "monsters/mob_009": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_010": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_011": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_012": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_013": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_014": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_015": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_016": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_017": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_018": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_019": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_020": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_021": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_022": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_023": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_024": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "bosses/elite_005F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_015F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_goblin_warlord_grog": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_025F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_035F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_frost_giant_ymir": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "monsters/mob_025": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_026": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_027": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_028": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_029": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_030": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_031": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_032": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_033": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_034": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_035": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_036": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_037": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_038": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_039": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_040": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_041": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_042": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_043": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_044": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_045": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_046": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_047": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_048": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_049": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_050": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_051": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_052": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_053": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_054": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_055": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_056": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_057": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_058": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_059": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_060": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_061": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_062": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_063": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_064": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_065": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_066": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_067": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_068": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_069": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_070": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_071": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_072": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_073": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_074": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_075": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_076": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_077": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_078": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_079": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_080": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_081": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_082": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_083": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_084": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_085": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_086": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_087": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_088": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_089": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_090": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_091": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_092": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_093": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "monsters/mob_094": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_095": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_096": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_097": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_098": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_099": {
+  "cell": 360,
+  "foot": [
+   180,
+   306
+  ],
+  "px": 3
+ },
+ "monsters/mob_100": {
+  "cell": 456,
+  "foot": [
+   228,
+   402
+  ],
+  "px": 3
+ },
+ "bosses/boss_green_dragon": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_silver_dragon": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_red_dragon": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_wyvern_arachnes": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_glacier_golem_cryos": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_lava_behemoth_magmadon": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/elite_045F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_055F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_fire_lord_ignis": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_065F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_075F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_abyss_priest_malkor": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/boss_black_dragon_1": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_black_dragon_2": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_gold_dragon": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_shadow_lich_belzebut": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_demon_duke_azazel": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/boss_sun_avatar_solaris": {
+  "cell": 768,
+  "foot": [
+   384,
+   750
+  ],
+  "px": 3
+ },
+ "bosses/elite_085F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_095F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_fallen_paladin_morgaz": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_105F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/elite_115F": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "bosses/midboss_sky_guardian_aurelius": {
+  "cell": 480,
+  "foot": [
+   240,
+   462
+  ],
+  "px": 3
+ },
+ "characters/ranger/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/elf/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/elf_scout/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/paladin/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/saint_guardian/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/warlord/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/acolyte/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/squire/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/thief/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/assassin/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/mage/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/archmage/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/time_weaver/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/apprentice_mage/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/rune_breaker/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/bombardier/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/blademaster/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/crusader/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/dwarf_miner/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "backgrounds/ch02/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#1a4148"
+ },
+ "backgrounds/ch02/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch02/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch02/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch03/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#5071c9"
+ },
+ "backgrounds/ch03/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch03/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch03/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch04/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#113c93"
+ },
+ "backgrounds/ch04/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch04/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch04/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch05/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#3d3953"
+ },
+ "backgrounds/ch05/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch05/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch05/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch06/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#4a334f"
+ },
+ "backgrounds/ch06/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch06/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch06/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch07/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#030c38"
+ },
+ "backgrounds/ch07/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch07/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch07/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch08/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#32244e"
+ },
+ "backgrounds/ch08/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch08/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch08/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "characters/shadow_caster/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/wind_dancer/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "characters/pickpocket/base": {
+  "cell": 384,
+  "foot": [
+   192,
+   312
+  ],
+  "px": 3
+ },
+ "backgrounds/ch09/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#281a4b"
+ },
+ "backgrounds/ch09/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch09/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch09/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch10/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#181d50"
+ },
+ "backgrounds/ch10/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch10/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch10/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch11/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#1775e3"
+ },
+ "backgrounds/ch11/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch11/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch11/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch12/1sky": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3,
+  "top_color": "#8f66a7"
+ },
+ "backgrounds/ch12/2far": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch12/3near": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "backgrounds/ch12/4ground": {
+  "size": [
+   5040,
+   1080
+  ],
+  "px": 3
+ },
+ "fx/dwarf": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/elf": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/fighter": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/paladin": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/saint_guardian": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/blademaster": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/ranger": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/rune_breaker": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/thief": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/time_weaver": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/archmage": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/assassin": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/bombardier": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_aura": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_bolt": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_breath": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_burst": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_crack": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_dust": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_impact": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_pillar": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_ring": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_shots": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_slash": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_trail": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/c_xslash": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/crusader": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/mage": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/shadow_caster": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/warlord": {
+  "cols": 3,
+  "rows": 4
+ },
+ "fx/wind_dancer": {
+  "cols": 3,
+  "rows": 4
+ }
+}

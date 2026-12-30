@@ -3,7 +3,7 @@ extends Node
 ## 게임 저장은 건드리지 않음 (user://test_saves/). 창 모드로 실행해야 그림이 찍힘.
 ## 실행 (game 폴더에서):
 ##   godot --path . --resolution 640x360 res://tools/ui_shots.tscn -- --screen=title --out=C:/shots/title.png
-##   --screen : title(슬롯 화면) · classes(직업 고르기) · lobby(출진 탭) · chars · fusion · shop · system · tutorial(영상, --at=초 또는 --at=46,53,60 여러 장)
+##   --screen : title(슬롯 화면) · classes(직업 고르기) · lobby(출진 탭) · chars · fusion · shop · system · gear(장비 아이콘 모음) · equip(무기 고르기 창) · tutorial(영상, --at=초 또는 --at=46,53,60 여러 장)
 ##   --filled=1 : 보통 슬롯에 저장이 있는 것처럼 (타이틀) / 명단 5명 (로비)
 ##   --at=1.5 : 몇 초 뒤에 찍을지   --lang=en : 화면 언어   --w=640 --h=400 : 16:10 등 창 크기
 
@@ -43,6 +43,8 @@ func _ready() -> void:
 		"tutorial":   # 조작 튜토리얼 영상 재생 화면 (자막 겹침)
 			TutorialVideo.next_scene = "res://tools/ui_shots.tscn"
 			_screen = (load(TutorialVideo.SCENE) as PackedScene).instantiate()
+		"gear":   # 장비 아이콘 모음: 등급 6줄 × 12종 + 반지 (2026-12-29)
+			_screen = _gear_sheet()
 		"title", "classes":
 			_screen = (load("res://scenes/ui/title.tscn") as PackedScene).instantiate()
 		_:
@@ -50,8 +52,36 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(_screen)
 	if screen == "classes":
 		(func() -> void: _screen.call("_pick_slot", 1)).call_deferred()
-	elif screen in ["chars", "fusion", "shop", "system"]:
+	elif screen in ["chars", "fusion", "items", "shop", "system"]:
+		if screen == "items":
+			for id: String in Consumables.ids():
+				Consumables.add(id, 3)
 		(func() -> void: _screen.call("_set_tab", screen)).call_deferred()
+	elif screen == "enhance":   # 장비 강화 화면
+		Collection.add_item("longsword", "S")
+		(func() -> void:
+			_screen.call("_set_tab", "items")
+			_screen.call("_items_set_mode", "enhance")).call_deferred()
+	elif screen == "warn":   # 드래곤 조건 미달 창
+		(func() -> void:
+			_screen.add_child(DragonWarning.new().setup(20, DifficultyRules.penalty(20, DifficultyRules.roster_members()), true))).call_deferred()
+	elif screen in ["pack", "menu"]:   # 카드 팩 · 전멸 메뉴
+		(func() -> void:
+			var cs: CardScreen = CardScreen.new()
+			_screen.add_child(cs)
+			if screen == "pack":
+				GameState.set_flag("starter_pack", "pending")
+				cs.show_pack(CardRewards.open_starter_pack(), tr("STARTER_TITLE"), tr("STARTER_SUB"))
+			else:
+				cs.show_menu(tr("PAUSE_TITLE"), ["next", "retry", "lobby"], {}, [tr("REQ_SHIELD_HELP_FUSION")])
+				cs.ribbon.play(tr("FX_FIRST_CLEAR"))).call_deferred()
+	elif screen == "equip":
+		var fighter: Dictionary = GameState.profile["chars"][0]
+		for g: String in ["B", "A", "S", "SS", "SSS"]:
+			Collection.add_item("longsword", g)
+		(func() -> void:
+			_screen.call("_set_tab", "chars")
+			_screen.set("_char_uid", int(fighter["uid"])); _screen.call("_open_equip_picker", "weapon")).call_deferred()
 	var w: int = int(_arg("w", "0"))
 	if w > 0:
 		get_window().size = Vector2i(w, int(_arg("h", "360")))
@@ -79,3 +109,22 @@ func _process(delta: float) -> void:
 	print("[UiShots] 저장: ", out)
 	if _done:
 		get_tree().quit()
+
+
+func _gear_sheet() -> Control:
+	var back: ColorRect = ColorRect.new()
+	back.color = Color(0.12, 0.1, 0.15)
+	back.size = Vector2(640, 360)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 12
+	grid.position = Vector2(24, 8)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	back.add_child(grid)
+	for g: String in ["C", "B", "A", "S", "SS", "SSS"]:
+		for k: String in Collection.item_kinds():
+			if k != "ring":
+				grid.add_child(UiKit.item_icon({"kind": k, "grade": g}, 40))
+	for e: String in DataDB.get_tuning()["ring"]["elements"]:
+		grid.add_child(UiKit.item_icon({"kind": "ring", "grade": "S", "element": e}, 40))
+	return back

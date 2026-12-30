@@ -5,6 +5,7 @@ extends EditorExportPlugin
 const TUNING_PATH: String = "res://config/prototype_tuning.json"
 const DATA_DIR: String = "res://data/"
 const SPRITE_META: String = "res://assets/sprite_meta.json"
+const HD_META: String = "res://assets/hd/hd_meta.json"   # 새 고해상도 그림 정보 (키는 옛 그림과 같음)
 
 var _demo: bool = false
 var _max_floor: int = 10
@@ -42,7 +43,7 @@ func _export_file(path: String, _type: String, _features: PackedStringArray) -> 
 		skip()
 		add_file(path, JSON.stringify(t, "\t").to_utf8_buffer(), false)
 		print("[DemoExport] %s: %d개 항목 뺌" % [path, n])
-	elif path == SPRITE_META:
+	elif path == SPRITE_META or path == HD_META:
 		var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not (meta is Dictionary):
 			return

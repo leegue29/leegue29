@@ -25,29 +25,27 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
+	dim.color = Color(0.01, 0.016, 0.06, 0.74)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
-	_box = UiKit.vbox(5)
-	_box.position = Vector2(220, 150)   # 층 배너(112~140) 아래
-	_box.custom_minimum_size = Vector2(200, 0)
-	_root.add_child(_box)
+	_box = UiKit.dialog(_root, 240.0, 5)
 	_build()
 	print("[PauseMenu] 일시정지")
 
 
 func _build(focus: int = 0) -> void:
 	UiKit.clear(_box)
-	var title: Label = UiKit.label(tr("PAUSE_TITLE"), 14, UiKit.FOCUS)
+	var title: Label = UiKit.label(tr("PAUSE_TITLE"), 17, UiKit.FOCUS)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(title)
 	var buttons: Array[Button] = []
-	buttons.append(UiKit.button(tr("PAUSE_RESUME"), resume, Vector2(200, 20)))
+	buttons.append(UiKit.button(tr("PAUSE_RESUME"), resume, Vector2(216, 24)))
 	if not party.is_empty():
-		buttons.append(UiKit.button(tr("PAUSE_PARTY"), _open_info, Vector2(200, 20)))
-	buttons.append(UiKit.button(tr("PAUSE_SETTINGS"), _open_settings, Vector2(200, 20)))
-	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "lobby" else tr("PAUSE_LOBBY"), _ask.bind("lobby"), Vector2(200, 20)))
-	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "title" else tr("PAUSE_TITLE_SCREEN"), _ask.bind("title"), Vector2(200, 20)))
+		buttons.append(UiKit.button(tr("PAUSE_PARTY"), _open_info, Vector2(216, 24)))
+	buttons.append(UiKit.button(tr("PAUSE_SETTINGS"), _open_settings, Vector2(216, 24)))
+	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "lobby" else tr("PAUSE_LOBBY"), _ask.bind("lobby"), Vector2(216, 24)))
+	buttons.append(UiKit.button(tr("PAUSE_CONFIRM") if _confirm == "title" else tr("PAUSE_TITLE_SCREEN"), _ask.bind("title"), Vector2(216, 24)))
+	UiKit.make_primary(buttons[0], 11)
 	for b: Button in buttons:
 		_box.add_child(b)
 	var note: Label = UiKit.label(tr("PAUSE_LOSE_NOTE") if _confirm != "" else "", 7, Color(1, 0.6, 0.5))

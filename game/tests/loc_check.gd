@@ -173,8 +173,9 @@ func _fonts(rows: Array) -> void:
 	var sizes: Array = []
 	for s: int in [7, 8, 10, 12, 14, 20, 24, 28]:
 		sizes.append(GameFonts.px(s))
-	var tens: bool = true
+	var least: int = int(GameFonts.cfg()["min_size"])
+	var fine: bool = true
 	for s: int in sizes:
-		tens = tens and s % 10 == 0
-	_ok(tens, "글자 크기는 10의 배수로 맞춤 %s" % str(sizes))
-	_ok(ThemeDB.fallback_font == GameFonts.current and UiKit.theme().default_font == GameFonts.current, "게임 전체 기본 글꼴 = 픽셀 글꼴")
+		fine = fine and s >= least
+	_ok(fine, "글자 크기는 %d 이상 %s" % [least, str(sizes)])
+	_ok(ThemeDB.fallback_font == GameFonts.current and UiKit.theme().default_font == GameFonts.current, "게임 전체 기본 글꼴 = 테마 글꼴")

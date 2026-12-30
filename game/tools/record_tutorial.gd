@@ -216,7 +216,7 @@ func _run(op: Dictionary, t: float) -> void:
 			var ids: Array = Array(op.get("ids", ["elf", "paladin", "dwarf"]))
 			for g: String in Array(op["grades"]):
 				cards.append({"type": "character", "id": ids[cards.size() % ids.size()], "grade": g, "count": 1})
-			_stage._card_screen.show_cards(cards, 1, {"first": true}, "", true)
+			_stage._card_screen.show_cards(cards, 1, {"first": true}, true)
 		"flip":   # 고른 카드만 뒤집어 보여 주고 화면은 그대로 둠 (실제 고르기는 0.9초 뒤 넘어가 버림)
 			var btn: Button = _stage._card_screen._buttons[int(op.get("card", 1))]
 			UiKit.flip_card(btn)

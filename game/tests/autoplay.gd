@@ -18,6 +18,7 @@ extends Node
 ##   -- --tune=monsters.9.poison_touch=0.15 : tuning 값 하나를 이번 실행에서만 바꿈 (측정용)
 ##   -- --locale=en : 화면 언어 (ko·en·zh_CN, 스토어 스크린샷용)
 ##   -- --set=jade:3 : 신화 세트를 무기·방어구·반지 순으로 3부위 끼고 출진 (세트 효과 측정용, plain:3 = 세트 없는 신화 등급 장비)
+##   -- --advance=fighter:warlord,elf:ranger : 전직한 모습·스킬로,  -- --ults : 2.5초마다 한 명씩 필살기 (컷인 확인용)
 ## 통과 조건: 모든 층을 시간 안에 클리어.
 
 const TIME_LIMIT: float = 300.0
@@ -47,6 +48,10 @@ var _set_pieces: int = 0
 var _opts: bool = false
 var _enh: int = 0
 var _roster: Array = []
+var _advance: Dictionary = {}   # --advance=fighter:warlord,elf:ranger : 전직한 모습·스킬로
+var _ults: bool = false       # --ults : 2.5초마다 한 명씩 돌아가며 필살기 (컷인 확인용)
+var _ult_next: float = 3.0
+var _ult_who: int = 0
 var _stats: Dictionary = {}   # 층 -> {runs, clears, time, alive}
 var _locale: String = ""      # --locale=en : 화면 언어 (스토어 스크린샷용)
 
@@ -74,6 +79,11 @@ func _ready() -> void:
 			_repeat = maxi(1, int(arg.trim_prefix("--repeat=")))
 		elif arg.begins_with("--roster="):
 			_roster = Array(arg.trim_prefix("--roster=").split(",", false))
+		elif arg.begins_with("--advance="):
+			for pair: String in arg.trim_prefix("--advance=").split(",", false):
+				_advance[pair.get_slice(":", 0)] = pair.get_slice(":", 1)
+		elif arg == "--ults":
+			_ults = true
 		elif arg.begins_with("--enh="):
 			_enh = int(arg.trim_prefix("--enh="))
 		elif arg == "--opts":
@@ -150,6 +160,7 @@ func _start_floor() -> void:
 	_stage.fallback_enh = _enh
 	if not _roster.is_empty():
 		_stage.roster_override = _roster
+	_stage.advance_override = _advance
 	if _locale != "":
 		TranslationServer.set_locale(_locale)   # 상태 화면이 만들어지기 전에
 	add_child(_stage)
@@ -200,6 +211,12 @@ func _physics_process(_delta: float) -> void:
 			print("[Autoplay] %.0f초 남은 적: %s, 카메라 %.0f, 리더 (%.0f,%.0f)" % [_time, ", ".join(left), _stage._camera.position.x,
 				_stage.leader.position.x, _stage.leader.position.y])
 	_drive(_stage.leader)
+	if _ults and _time >= _ult_next and _stage.nearest_enemy(_stage.leader.position, 260.0) != null:
+		var who: Player = _stage.party[_ult_who % _stage.party.size()]
+		who.ult = 100.0
+		if who.try_skill("ultimate"):
+			_ult_who += 1
+			_ult_next = _time + 2.5
 
 
 func _release_all() -> void:

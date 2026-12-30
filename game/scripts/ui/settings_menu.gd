@@ -7,7 +7,7 @@ extends CanvasLayer
 
 signal closed
 
-const W: float = 460.0
+const W: float = 480.0
 
 var _root: Control
 var _panel: PanelContainer
@@ -27,13 +27,13 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
+	dim.color = Color(0.01, 0.016, 0.06, 0.76)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.BG, UiKit.BORDER))
-	_panel.position = Vector2((640.0 - W) / 2.0, 20)
-	_panel.custom_minimum_size = Vector2(W, 320)
+	_panel.add_theme_stylebox_override("panel", UiKit.panel_box(12.0, true))
+	_panel.position = Vector2((640.0 - W) / 2.0, 14)
+	_panel.custom_minimum_size = Vector2(W, 332)
 	_root.add_child(_panel)
 	_box = UiKit.vbox(3)
 	_panel.add_child(_box)
@@ -42,19 +42,19 @@ func _ready() -> void:
 
 func _build() -> void:
 	UiKit.clear(_box)
-	_box.add_child(UiKit.label(tr("SET_TITLE"), 11, UiKit.FOCUS))
+	_box.add_child(UiKit.label(tr("SET_TITLE"), 16, UiKit.FOCUS))
 	var tabs: HBoxContainer = UiKit.hbox(3)
 	_box.add_child(tabs)
 	var tab_btn: Button = null
 	for t: Dictionary in GameSettings.tabs():
 		var id: String = String(t["id"])
-		var b: Button = UiKit.button(tr("SET_TAB_" + id.to_upper()), _set_tab.bind(id), Vector2(86, 16))
-		b.add_theme_color_override("font_color", UiKit.FOCUS if id == _tab else UiKit.TEXT)
+		var b: Button = UiKit.button(tr("SET_TAB_" + id.to_upper()), _set_tab.bind(id), Vector2((W - 36.0) / 5.0, 20))
+		UiKit.mark_selected(b, id == _tab)
 		tabs.add_child(b)
 		if id == _tab:
 			tab_btn = b
 	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(W - 8, 236))
+	var sc: ScrollContainer = UiKit.scroll(Vector2(W - 24, 206))
 	sc.add_child(list)
 	_box.add_child(sc)
 	var first: Button = null
@@ -75,8 +75,9 @@ func _build() -> void:
 					_pad_mode = not _pad_mode
 					_waiting_action = ""
 					_focus_id = "device"
-					_build(), Vector2(W - 20, 16))
+					_build(), Vector2(W - 34, 19))
 		dev.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(dev)
 		list.add_child(dev)
 		if _focus_id == "device":
 			focus_btn = dev
@@ -87,19 +88,22 @@ func _build() -> void:
 		for a: String in (GameSettings.PAD_REBINDABLE if _pad_mode else GameSettings.REBINDABLE):
 			var current: String = GameInput.pad_label(GameSettings.pad_of(a), pad_dev) if _pad_mode else GameSettings.key_label(GameSettings.key_of(a))
 			var text: String = "%s    %s" % [tr("ACTION_" + a.to_upper()), tr("SET_PRESS_KEY") if a == _waiting_action else current]
-			var b: Button = UiKit.button(text, _start_rebind.bind(a), Vector2(W - 20, 15))
+			var b: Button = UiKit.button(text, _start_rebind.bind(a), Vector2(W - 34, 18))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			UiKit.row_style(b, a == _waiting_action)
 			list.add_child(b)
 			if "key_" + a == _focus_id:
 				focus_btn = b
 		var reset: Button = UiKit.button(tr("SET_RESET_KEYS"), func() -> void:
 			GameSettings.reset_keys()
 			_msg_text(tr("SET_KEYS_RESET"))
-			_build(), Vector2(W - 20, 15))
+			_build(), Vector2(W - 34, 19))
 		list.add_child(reset)
 	_msg = UiKit.label("", 7, Color(0.6, 1, 0.7))
 	_box.add_child(_msg)
-	var back: Button = UiKit.button(tr("SET_BACK"), close, Vector2(120, 16))
+	var back: Button = UiKit.button(tr("SET_BACK"), close, Vector2(130, 21))
+	UiKit.make_primary(back, 10)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(back)
 	_box.add_child(UiKit.label(tr("SET_HELP"), 7, UiKit.DIM))
 	var f: Button = focus_btn if focus_btn != null else (first if first != null else tab_btn)
@@ -109,8 +113,9 @@ func _build() -> void:
 
 func _option_button(id: String) -> Button:
 	var b: Button = UiKit.button("%s    %s" % [tr("SET_" + id.to_upper()), GameSettings.value_label(id)],
-			_change.bind(id, 1), Vector2(W - 20, 16))
+			_change.bind(id, 1), Vector2(W - 34, 19))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	UiKit.row_style(b)
 	b.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev.is_action_pressed("ui_left"):
 			_change(id, -1)

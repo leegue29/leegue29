@@ -144,7 +144,7 @@ func _enter_rage() -> void:
 	var ms: float = float(rc.get("move_speed_mult", 1.0))
 	_cfg["move_speed"] = (_cfg["move_speed"] as Array).map(func(v: Variant) -> float: return float(v) * ms)
 	_scale *= float(rc.get("scale", 1.0))
-	_sprite.scale = Vector2(_scale, _scale)
+	_sprite.scale = Vector2(_scale, _scale) * _art_scale
 	_rig.amp_mult = float(rc.get("rig_amp_mult", 1.0))
 	_rig.set_rage(1.0, Color.html(String(rc.get("glow_color", "ff5020"))))
 	var glow: Color = Color.html(String(rc.get("glow_color", "ff5020")))

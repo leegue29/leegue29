@@ -34,7 +34,7 @@ func _ready() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.65)
+	dim.color = Color(0.01, 0.015, 0.06, 0.72)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
@@ -54,19 +54,14 @@ func _fit() -> void:
 	_body.position = ((Vector2(maxf(vis.x, 640.0), maxf(vis.y, 360.0)) - Vector2(W, H)) / 2.0).round()
 
 
-## 픽셀 테두리 판 (Hud와 같은 색)
+## 금테 판
 func _frame(parent: Control, pos: Vector2, frame_size: Vector2) -> void:
-	for spec: Array in [[Vector2.ZERO, frame_size, Hud.FRAME_OUT],
-			[Vector2(1, 1), frame_size - Vector2(2, 2), Hud.FRAME_WOOD],
-			[Vector2(1, 1), Vector2(frame_size.x - 2, 1), Hud.FRAME_LIGHT],
-			[Vector2(3, 3), frame_size - Vector2(6, 6), Hud.FRAME_OUT],
-			[Vector2(4, 4), frame_size - Vector2(8, 8), Color(0.11, 0.08, 0.1, 0.98)]]:
-		var r: ColorRect = ColorRect.new()
-		r.position = pos + spec[0]
-		r.size = spec[1]
-		r.color = spec[2]
-		r.mouse_filter = Control.MOUSE_FILTER_STOP if spec[1] == frame_size else Control.MOUSE_FILTER_IGNORE
-		parent.add_child(r)
+	var p: Panel = Panel.new()
+	p.add_theme_stylebox_override("panel", UiKit.panel_box(0.0, true))
+	p.position = pos
+	p.size = frame_size
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(p)
 
 
 func _build() -> void:
@@ -76,8 +71,8 @@ func _build() -> void:
 		return
 	var p: Player = party[index]
 	# 위: 제목 + 동료 고르는 얼굴 줄
-	var title: Label = UiKit.label(tr("INFO_TITLE"), 10, UiKit.FOCUS)
-	title.position = Vector2(12, 7)
+	var title: Label = UiKit.label(tr("INFO_TITLE"), 14, UiKit.FOCUS)
+	title.position = Vector2(13, 9)
 	_body.add_child(title)
 	for i: int in party.size():
 		var b: Button = Button.new()
@@ -87,17 +82,18 @@ func _build() -> void:
 		b.size = Vector2(28, 28)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(_show.bind(i))
-		var edge: ColorRect = ColorRect.new()
+		var edge: Panel = Panel.new()
+		edge.add_theme_stylebox_override("panel", UiKit.slot_box(i == index))
 		edge.size = Vector2(28, 28)
-		edge.color = Hud.GOLD if i == index else Hud.FRAME_WOOD
 		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(edge)
 		var face: TextureRect = TextureRect.new()
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var path: String = Hud.PORTRAIT_DIR + party[i].art_id + ".png"
-		face.texture = load(path) if ResourceLoader.exists(path) else null
+		face.texture = load(HdArt.path(path)) if ResourceLoader.exists(path) else null
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		face.position = Vector2(1, 1)
 		face.size = Vector2(26, 26)
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.modulate = Color(0.4, 0.4, 0.4) if party[i].is_dead else Color.WHITE
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -107,7 +103,8 @@ func _build() -> void:
 	var art: TextureRect = TextureRect.new()
 	var art_path: String = UiKit.keyart_path(p)
 	if ResourceLoader.exists(art_path) and not p.is_sub:
-		art.texture = load(art_path)
+		art.texture = load(HdArt.path(art_path))
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	else:
@@ -119,10 +116,14 @@ func _build() -> void:
 	art.clip_contents = true
 	art.modulate = Color(0.5, 0.5, 0.5) if p.is_dead else Color.WHITE
 	_body.add_child(art)
-	var edge_l: ColorRect = ColorRect.new()
-	edge_l.position = Vector2(12, 207)
-	edge_l.size = Vector2(120, 1)
-	edge_l.color = Grades.color(p.grade)
+	var edge_l: Panel = Panel.new()   # 등급 색 테두리
+	var es: LuxBox = UiKit.focus_box()
+	es.line = Grades.color(p.grade)
+	es.line_width = 1.2
+	edge_l.add_theme_stylebox_override("panel", es)
+	edge_l.position = Vector2(11, 39)
+	edge_l.size = Vector2(122, 170)
+	edge_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.add_child(edge_l)
 	var nav: HBoxContainer = UiKit.hbox(4)
 	nav.position = Vector2(12, 214)
@@ -133,7 +134,7 @@ func _build() -> void:
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nav.add_child(who)
 	nav.add_child(UiKit.button("▶", _step.bind(1), Vector2(28, 18)))
-	var close_b: Button = UiKit.button(tr("INFO_CLOSE"), close, Vector2(120, 18))
+	var close_b: Button = UiKit.button(tr("INFO_CLOSE"), close, Vector2(120, 20))
 	close_b.position = Vector2(12, 238)
 	_body.add_child(close_b)
 	close_b.grab_focus.call_deferred()
@@ -144,7 +145,7 @@ func _build() -> void:
 	_body.add_child(v)
 	var head: HBoxContainer = UiKit.hbox(8)
 	v.add_child(head)
-	head.add_child(UiKit.label(Collection.char_name(p.char_id), 11))
+	head.add_child(UiKit.label(Collection.char_name(p.char_id), 14, UiKit.FOCUS))
 	head.add_child(UiKit.grade_badge(p.grade, false))
 	head.add_child(UiKit.label("Lv%d" % p.level, 9, UiKit.FOCUS))
 	v.add_child(UiKit.label("%s · %s" % [tr("ROW_ROLE_%d" % p.row), tr("STANCE_" + p.stance.to_upper())], 7, UiKit.DIM))
@@ -161,13 +162,14 @@ func _build() -> void:
 		col.custom_minimum_size.x = 52
 		skills.add_child(col)
 		var icon: TextureRect = TextureRect.new()
-		icon.custom_minimum_size = Vector2(20, 20)
+		icon.custom_minimum_size = Vector2(26, 26)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_SCALE
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var sid: String = String(p.skills[slot].get("id", "")) if p.skills.has(slot) else ""
 		var ipath: String = Hud.ICON_DIR + sid + ".png"
-		icon.texture = load(ipath) if sid != "" and ResourceLoader.exists(ipath) else null
+		icon.texture = load(HdArt.path(ipath)) if sid != "" and ResourceLoader.exists(ipath) else null
 		col.add_child(icon)
 		var name_l: Label = UiKit.label(tr("SKILL_" + sid.to_upper()) if sid != "" else tr("SLOT_EMPTY"), 6,
 				Hud.GOLD if slot == "ultimate" else UiKit.TEXT)
@@ -192,7 +194,7 @@ func _build() -> void:
 
 
 func _section(v: VBoxContainer, text: String) -> void:
-	var l: Label = UiKit.label(text, 7, Hud.FRAME_LIGHT.lightened(0.3))
+	var l: Label = UiKit.label(text, 7, UiKit.LINE.lightened(0.2))
 	v.add_child(l)
 
 

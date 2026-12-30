@@ -42,20 +42,20 @@ func _reset_counts() -> void:
 func _check_data() -> void:
 	var ids: Array[String] = Consumables.ids()
 	_ok(ids.size() >= 13, "소모품 %d종" % ids.size())
-	for cat: String in ["enhance", "growth", "hunt"]:
+	for cat: String in ["enhance", "growth", "hunt", "claw"]:
 		_ok(not Consumables.ids_of(cat).is_empty(), "분류 %s: %s" % [cat, str(Consumables.ids_of(cat))])
 	var bad: Array = []
 	for id: String in ids:
 		var r: Dictionary = Consumables.row(id)
-		if int(r["price"]) <= 0 or float(r["value"]) <= 0.0 or not (Consumables.category(id) in ["enhance", "growth", "hunt"]):
+		if int(r["price"]) <= 0 or float(r["value"]) <= 0.0 or not (Consumables.category(id) in ["enhance", "growth", "hunt", "claw"]):
 			bad.append(id)
 	_ok(bad.is_empty(), "가격·효과 값·분류가 모두 있음 %s" % str(bad))
 	var no_icon: Array = []
 	for id: String in ids:
 		var tex: Texture2D = Consumables.icon_texture(id)
-		if tex == null or tex.get_width() != 40:
+		if tex == null or tex.get_width() < 40 or tex.get_width() != tex.get_height():
 			no_icon.append(id)
-	_ok(no_icon.is_empty(), "아이콘 13종 모두 있음 (40px) %s" % str(no_icon))
+	_ok(no_icon.is_empty(), "아이콘 13종 모두 있음 (정사각형, 40px 이상) %s" % str(no_icon))
 	var missing: Array = []
 	for loc: String in ["ko", "en", "zh_CN"]:
 		TranslationServer.set_locale(loc)
@@ -400,14 +400,14 @@ func _check_stage() -> void:
 	s2._on_smashed(box, s2.party[0])
 	_ok(s2.item_drops.size() == n0 + 1, "황금 상자를 부수면 아이템 드롭")
 	crow["value"] = old_c
-	# 황금 부적: 이 층에서 얻은 금화 ×2 (카드 고른 뒤)
+	# 황금 부적: 이 층에서 얻은 금화 ×2
 	s2.floor_buffs["gold_charm"] = 2.0
 	s2._gold_at_start = int(p["gold"])
 	p["gold"] = int(p["gold"]) + 300
 	GameState.in_battle = false
-	s2._on_cards_finished([])
+	s2._apply_gold_charm()
 	_ok(int(p["gold"]) == s2._gold_at_start + 600, "황금 부적: 얻은 금화 300 → 600")
-	s2._on_cards_finished([])
+	s2._apply_gold_charm()
 	_ok(int(p["gold"]) == s2._gold_at_start + 600, "황금 부적은 한 번만")
 	s2.queue_free()
 	await get_tree().process_frame

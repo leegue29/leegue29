@@ -2,7 +2,7 @@ class_name Shop
 extends RefCounted
 ## 상점 (기획서 3-3). 10층 단위 보스(중간보스·드래곤)를 처음 잡을 때마다 한 단계 열리고 진열이 바뀜.
 ## 직접 구매 6칸(직업 캐릭터 2, 하위 캐릭터 1, 장비 3), 지금 섹터의 카드 등급 이하만.
-## 랜덤 1회(300 × 섹터 번호), 랜덤 10연(1회 × 9, 섹터 카드 등급 이상 1장 확정). 현금 결제 없음, 금화만.
+## 뽑기코인은 금화로 삼 (인형뽑기 claw.gd, 값은 data/shop.csv coin1·coin10). 현금 결제 없음, 금화만.
 ## 도전 조건 보장(7단계 마무리 점검): 다음 드래곤의 도전 조건 직업 칸을 가진 캐릭터로 못 채우면, 진열의 직업 캐릭터 한 칸을
 ## 그 직업(섹터 최고 등급)으로 바꿔 둠 — 필요한 직업 카드가 안 나와 운에 막히지 않게 (ensure_needed).
 
@@ -29,14 +29,13 @@ static func direct_price(grade: String, sub: bool) -> int:
 	return p / 2 if sub else p
 
 
-static func random1_price() -> int:
-	return int(DataDB.parse_amount(_price_row("random1").get("price", "300"), 300)) * sector()
-
-
-static func random10_price() -> int:
-	# "1회 가격 × 9 (1회분 할인)" 에서 × 뒤 숫자
-	var m: RegExMatch = RegEx.create_from_string("×\\s*([0-9]+)").search(_price_row("random10").get("price", "× 9"))
-	return random1_price() * (int(m.get_string(1)) if m != null else 9)
+## 뽑기코인 값 (인형뽑기): 1개 = 표 값 × 섹터, 10개 = 1개 값 × 9 ("1회 가격 × 9 (1회분 할인)"에서 × 뒤 숫자)
+static func coin_price(amount: int = 1) -> int:
+	var one: int = int(DataDB.parse_amount(_price_row("coin1").get("price", "500"), 500)) * sector()
+	if amount < 10:
+		return one * amount
+	var m: RegExMatch = RegEx.create_from_string("×\\s*([0-9]+)").search(_price_row("coin10").get("price", "× 9"))
+	return one * (int(m.get_string(1)) if m != null else 9)
 
 
 static func on_floor_first_clear(floor_num: int) -> void:
@@ -190,32 +189,12 @@ static func buy(index: int) -> String:
 	return ""
 
 
-## 랜덤 뽑기 (금화). 돌려줌: {error, cards}
-static func draw(times: int) -> Dictionary:
-	var price: int = random10_price() if times == 10 else random1_price()
-	if int(GameState.profile["gold"]) < price:
-		return {"error": "SHOP_NO_GOLD", "cards": []}
-	if Collection.inventory_count() + times > int(DataDB.get_tuning()["progression"]["inventory_cap"]):
-		return {"error": "SHOP_BAG_FULL", "cards": []}
-	GameState.profile["gold"] = int(GameState.profile["gold"]) - price
-	var floor_num: int = maxi(1, int(GameState.profile.get("highest", 1)))
-	var base: String = CardRewards.sector_grade(floor_num)
-	var cap: String = CardRewards.card_max(floor_num)
-	var cards: Array = []
-	for i: int in times:
-		var type: String = "character" if randf() < 0.5 else "equip"
-		var card: Dictionary = CardRewards._make(type, floor_num, CardRewards.roll_grade("normal", base, cap))
-		if type == "equip":
-			card["count"] = 1   # 장비 여러 장(equip_copies)은 층 카드만
-		cards.append(card)
-	if times == 10:
-		# 섹터 카드 등급 이상 1장 확정
-		var ok: bool = false
-		for c: Dictionary in cards:
-			if Grades.step(c["grade"]) >= Grades.step(base):
-				ok = true
-		if not ok:
-			cards[0]["grade"] = base
-	for c: Dictionary in cards:
-		CardRewards.grant(c)
-	return {"error": "", "cards": cards}
+## 금화 → 뽑기코인 (1개 또는 10개). 돌려줌: 이유 키 ("" = 성공)
+static func buy_coins(amount: int) -> String:
+	if not is_open():
+		return "SHOP_LOCKED"
+	if int(GameState.profile["gold"]) < coin_price(amount):
+		return "SHOP_NO_GOLD"
+	GameState.profile["gold"] = int(GameState.profile["gold"]) - coin_price(amount)
+	Claw.add_coins(Claw.NORMAL, amount)
+	return ""

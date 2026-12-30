@@ -134,6 +134,9 @@ func _physics_process(_delta: float) -> void:
 					_ranged_front += 1
 				if absf(near.position.x - p.position.x) < 50.0:
 					_close += 1
+				if _report and _frames % 8 == 0 and (gap < min_gap or absf(near.position.x - p.position.x) < 50.0):
+					print("[Bad] %.1fs %s x%d hp%d%% %s 앞줄%d 적%d(%s) bounds%d~%d" % [_time, p.class_id, roundi(p.position.x - left), roundi(100.0 * p.hp / p.max_hp), Player.State.keys()[p.state],
+						roundi(fr - left), roundi(near.position.x - left), Monster.State.keys()[(near as Monster).state], roundi(p.move_bounds.position.x - left), roundi(p.move_bounds.end.x - left)])
 	if _stage.phase in [FloorStage.Phase.CLEAR, FloorStage.Phase.OVER] or _time > TIME_LIMIT:
 		print("[BattleLineCheck] %d층 끝 (%.0f초, %s)" % [_floor, _time, FloorStage.Phase.keys()[_stage.phase]])
 		if _floors.is_empty():

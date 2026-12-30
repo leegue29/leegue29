@@ -11,6 +11,7 @@ var _layers: Array[TextureRect] = []
 var _speeds: Array = []
 var _walkers: Array[AnimatedSprite2D] = []
 var _shadows: Control
+var _dim_tween: Tween
 var _dim: ColorRect
 var _sky_fill: ColorRect
 var _time: float = 0.0
@@ -52,18 +53,32 @@ func setup(chapter: String, party: Array, dim: float) -> void:
 		var s: AnimatedSprite2D = AnimatedSprite2D.new()
 		s.sprite_frames = Player.frames_for(String(id))
 		s.offset = Player._foot_offset("characters/%s/base" % String(id))
-		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var art: float = Player.art_scale(String(id))
+		s.scale = Vector2(art, art)
+		s.texture_filter = HdArt.filter_for("characters/%s/base" % String(id))
 		var anim: String = "walk" if s.sprite_frames != null and s.sprite_frames.has_animation("walk") else "idle"
 		s.play(anim)
 		s.frame = randi() % maxi(s.sprite_frames.get_frame_count(anim), 1) if s.sprite_frames != null else 0
 		add_child(s)
 		_walkers.append(s)
+	for i: int in range(0, _walkers.size(), 2):
+		move_child(_walkers[i], -1)   # 앞줄을 나중에 그림 (z_index를 쓰면 직업 고르기 창 위로 튀어나옴)
 	_dim = ColorRect.new()
-	_dim.color = Color(0.02, 0.01, 0.05, dim)
+	_dim.color = Color(0.02, 0.03, 0.1, dim)
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_dim)
 	_layout()
+
+
+## 어둡기를 부드럽게 바꿈 (로비 탭에 따라)
+func set_dim(a: float) -> void:
+	if _dim == null:
+		return
+	if _dim_tween != null:
+		_dim_tween.kill()   # 옮겨 가던 중에 탭이 또 바뀌면 새 값으로
+	_dim_tween = create_tween()
+	_dim_tween.tween_property(_dim, "color:a", a, 0.2)
 
 
 ## 배경 챕터만 바꿈 (로비에서 층을 고를 때)
@@ -73,10 +88,19 @@ func set_chapter(chapter: String) -> void:
 	_chapter = chapter
 	for i: int in LAYERS.size():
 		var path: String = "res://assets/backgrounds/%s/%s.png" % [chapter, LAYERS[i]]
-		_layers[i].texture = load(path) if ResourceLoader.exists(path) else null
+		var key: String = "backgrounds/%s/%s" % [chapter, LAYERS[i]]
+		var k: float = HdArt.px(key)
+		_layers[i].texture = load(HdArt.path(path)) if ResourceLoader.exists(path) else null
+		_layers[i].texture_filter = HdArt.filter_for(key)
+		_layers[i].size = Vector2(BG_W * 2.0, BG_H) * k   # 고해상도 그림은 크게 깔고 줄임
+		_layers[i].scale = Vector2.ONE / k
 	# 16:10에서 위로 늘어난 부분은 하늘 맨 위 색으로 채움
 	var sky: Texture2D = _layers[0].texture
-	_sky_fill.color = sky.get_image().get_pixel(4, 1) if sky != null else Color.BLACK
+	var top: String = String(HdArt.info("backgrounds/%s/1sky" % chapter).get("top_color", ""))
+	if top != "":
+		_sky_fill.color = Color.html(top)
+	else:
+		_sky_fill.color = sky.get_image().get_pixel(4, 1) if sky != null else Color.BLACK
 
 
 func _layout() -> void:
@@ -96,7 +120,6 @@ func _layout() -> void:
 		var x: float = cx + (float(n - 1) / 2.0 - float(i)) * gap
 		var y: float = foot - (6.0 if i % 2 == 1 else 0.0)
 		_walkers[i].position = Vector2(roundf(x), roundf(y))
-		_walkers[i].z_index = 0 if i % 2 == 1 else 1
 	_shadows.queue_redraw()
 
 

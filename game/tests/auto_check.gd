@@ -29,7 +29,7 @@ func _ready() -> void:
 		p["roster"].append(c["uid"])
 	p["cleared"]["2"] = true
 	p["highest"] = 2
-	GameState.run = {"speed": 2.0, "auto": true, "repeat": REPEAT, "repeat_left": REPEAT, "pick": "equip", "results": []}
+	GameState.run = {"speed": 2.0, "auto": true, "repeat": REPEAT, "repeat_left": REPEAT, "results": []}
 	GameState.current_floor = 2
 	_reparent_and_go.call_deferred()
 
@@ -65,8 +65,9 @@ func _process(delta: float) -> void:
 		_ok(_fast_seen, "빠름: 시간 2배 + 물리 120틱")
 		_ok(_auto_leader_seen, "자동 전투: 리더도 AI가 조작")
 		_ok(Engine.physics_ticks_per_second == 60 and is_equal_approx(Engine.time_scale, 1.0), "로비로 오면 속도 원래대로")
-		_ok(GameState.profile["items"].size() >= 5 + REPEAT - 1, "카드 보상이 쌓임 (장비 %d개)" % GameState.profile["items"].size())
-		_ok(SaveManager.load_slot(1).get("items", []).size() == GameState.profile["items"].size(), "반복 중 자동 저장됨")
+		var coins: int = Claw.coins(Claw.NORMAL)
+		_ok(coins == int(Claw.cfg()["start_coins"]) + REPEAT * int(Claw.cfg()["coins_repeat"]), "반복 중 뽑기코인이 쌓임 (%d개)" % coins)
+		_ok(int(SaveManager.load_slot(1).get("materials", {}).get(Claw.COINS[Claw.NORMAL], 0)) == coins, "반복 중 자동 저장됨")
 		_finish()
 	if _time > TIME_LIMIT:
 		_ok(false, "시간 초과 (층 %d번)" % _floors_seen)

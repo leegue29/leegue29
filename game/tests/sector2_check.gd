@@ -52,10 +52,10 @@ func _branch_check() -> void:
 	_ok(not _stage.plan["branch"].is_empty(), "33층 설계도에 분기 설정이 있음")
 	_stage._show_rewards()
 	var cs: CardScreen = _stage._card_screen
-	_ok(cs._root.visible and cs._cards.is_empty(), "33층 클리어 → 카드보다 먼저 선택지가 뜸")
+	_ok(cs._root.visible and not _stage.rewards_done, "33층 클리어 → 보상보다 먼저 선택지가 뜸")
 	_stage._on_menu_chosen("branch_trust")
 	_ok(GameState.get_flag("lord_choice") == "trust", "영주를 믿음 → 플래그 trust")
-	_ok(not cs._cards.is_empty(), "선택한 뒤 카드 보상으로 넘어감")
+	_ok(_stage.rewards_done, "선택한 뒤 뽑기코인 보상으로 넘어감")
 	_ok(GameState.is_cleared(33), "33층 클리어 기록")
 	_next()
 
@@ -70,20 +70,20 @@ func _recruit_check() -> void:
 	var classes: Dictionary = {}
 	for r: Dictionary in recruits:
 		classes[r["id"]] = true
-	_ok(cs._root.visible and cs._cards.is_empty() and recruits.size() == 3 and classes.size() == 3,
-			"23층 클리어 → 카드 전에 용병 3명(서로 다른 직업) 선택지")
+	_ok(cs._root.visible and not _stage.rewards_done and recruits.size() == 3 and classes.size() == 3,
+			"23층 클리어 → 보상 전에 용병 3명(서로 다른 직업) 선택지")
 	_ok(String(recruits[0]["grade"]) == "B", "용병 등급 = 섹터 카드 등급 C + 1 = %s" % recruits[0]["grade"])
 	_stage._on_menu_chosen("recruit_1")
 	var got: Dictionary = GameState.profile["chars"][-1]
 	_ok(GameState.profile["chars"].size() == chars_before + 1 and got["id"] == recruits[1]["id"] and got["grade"] == recruits[1]["grade"],
 			"고른 용병(%s %s)이 캐릭터 목록에 들어옴" % [got["id"], got["grade"]])
-	_ok(not cs._cards.is_empty() and GameState.get_flag("recruit_f23") == "1", "그다음 카드 보상, 다시는 안 물어봄 (플래그)")
+	_ok(_stage.rewards_done and GameState.get_flag("recruit_f23") == "1", "그다음 뽑기코인 보상, 다시는 안 물어봄 (플래그)")
 	var again: FloorStage = _stage
 	_stage = null
 	again.queue_free()
 	_stage = _make_stage(23)
 	_stage._show_rewards()
-	_ok(not _stage._card_screen._cards.is_empty(), "두 번째 클리어는 바로 카드")
+	_ok(_stage.rewards_done, "두 번째 클리어는 바로 코인 보상")
 	_next()
 
 

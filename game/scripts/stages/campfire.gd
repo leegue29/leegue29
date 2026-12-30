@@ -31,7 +31,8 @@ func _draw() -> void:
 	# 장작
 	if tex != null:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / DRAW_SCALE)
-		draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height() * 0.8))
+		var ts: Vector2 = HdArt.size_of(tex)
+		HdArt.draw(self, tex, Vector2(-ts.x / 2.0, -ts.y * 0.8))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_rect(Rect2(-9, -3, 18, 4), Color(0.35, 0.2, 0.1))

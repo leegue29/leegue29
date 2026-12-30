@@ -201,10 +201,6 @@ FLOORTYPE_DRAGON,드래곤,Dragon,巨龙
 OPT_SPEED,전투 속도: %s,Speed: %s,战斗速度：%s
 OPT_AUTO,자동 전투: %s,Auto battle: %s,自动战斗：%s
 OPT_REPEAT,반복: %s회,Repeat: %s,重复：%s次
-OPT_PICK,자동 카드: %s,Auto card: %s,自动选卡：%s
-PICK_CHARACTER,캐릭터 우선,Characters first,角色优先
-PICK_EQUIP,장비 우선,Equipment first,装备优先
-PICK_GOLD,금화 우선,Gold first,金币优先
 CHARS_COUNT,보유 %d / %d,Owned %d / %d,持有 %d / %d
 CHAR_SUB_TAG,(하위 캐릭터),(Support),（辅助角色）
 CHAR_LEVEL,Lv %d / %d,Lv %d / %d,Lv %d / %d
@@ -251,9 +247,6 @@ PACK_EXP_TIP,%s · 경험치 %s,%s · %s EXP,%s · 经验 %s
 SHOP_LOCKED,10층 중간보스를 처음 쓰러뜨리면 상점이 열려요,The shop opens after you first defeat the Floor 10 boss,首次击败第10层头目后开启商店
 SHOP_TIER,상점 %d단계,Shop tier %d,商店 %d 阶
 SHOP_SOLD,판매 완료,Sold,已售
-SHOP_RANDOM1,랜덤 1회 (금화 %s),Random ×1 (%s Gold),随机 1 次（金币 %s）
-SHOP_RANDOM10,랜덤 10연 (금화 %s),Random ×10 (%s Gold),随机 10 连（金币 %s）
-SHOP_GOT,받은 카드:,Received:,获得：
 SHOP_BOUGHT,샀어요,Purchased,购买成功
 SHOP_SOLD_OUT,이미 팔렸어요,Already sold,已售出
 SHOP_NO_GOLD,금화가 부족해요,Not enough gold,金币不足
@@ -507,7 +500,8 @@ COND_STUN,기절,Stun,眩晕
 COND_BLIND,암흑,Blind,黑暗
 BREAK_POTION,상자에서 포션을 찾았다! (+1),Found a potion in the crate! (+1),在箱子里找到了药水！（+1）
 BREAK_HEAL,상자 속 약초로 회복했다,Healed with herbs from the crate,用箱子里的草药恢复了
-SORTIE_VIEW_ROSTER,출진 명단,Party,出征名单
+SORTIE_VIEW_ROSTER,명단 바꾸기,Edit party,编辑名单
+SORTIE_VIEW_STAGE,파티 보기,Party view,查看队伍
 SORTIE_VIEW_INFO,층 정보,Floor Info,楼层情报
 PRESET_TITLE,프리셋,Presets,预设
 PRESET_SLOT,%d번,#%d,%d号
@@ -1009,3 +1003,53 @@ SHOP_ITEM_LEFT,%s금화 · 남은 %d,%s gold · %d left,%s金币 · 剩%d
 DEMO_PICK_ADVANCE,체험판: 시작할 전직을 고르세요 (하위 캐릭터 2장도 함께 받아요),Demo: Choose your advanced class (you also get 2 support characters),试玩版：请选择初始转职（同时获得2张辅助角色）
 DEMO_ADVANCE_HINT,공격·Enter: 이 전직으로 시작    Esc: 뒤로,Attack/Enter: Start as this class    Esc: Back,攻击/Enter：以此转职开始    Esc：返回
 DEMO_ADVANCE_FROM,%s의 전직 · 체험판은 전직한 채 시작해요,Advanced %s · In the demo you start already advanced,%s的转职·试玩版直接以转职状态开始
+CLAW_TITLE,인형뽑기,Claw Machine,抓娃娃机
+CLAW_MACHINE_NORMAL,일반 기계,Regular,普通机
+CLAW_MACHINE_STAR,직업 캐릭터 기계,Hero machine,职业角色机
+CLAW_COIN_NORMAL,뽑기코인,Claw Coin,抓取币
+CLAW_COIN_STAR,특별 코인,Hero Coin,特别币
+CLAW_EXIT,나가기,Exit,离开
+CLAW_INSERT,코인 넣고 뽑기,Insert coin,投币开始
+CLAW_DROP,집게 내리기!,Drop the claw!,放下爪子！
+CLAW_AUTO_ONE,자동 1번,Auto ×1,自动1次
+CLAW_AUTO_ALL,자동 모두,Auto all,全部自动
+CLAW_PREFER,자동으로 노릴 것: %s,Auto aims at: %s,自动目标：%s
+CLAW_TYPE_CHARACTER,캐릭터,Heroes,角色
+CLAW_TYPE_EQUIP,장비,Gear,装备
+CLAW_TYPE_ITEM,아이템,Items,道具
+CLAW_TYPE_GOLD,금화,Gold,金币
+CLAW_HELPER_ON,사용 중,Using,使用中
+CLAW_ODDS,캐릭터·장비 등급 확률: %s,Hero/gear grade odds: %s,角色·装备等级概率：%s
+CLAW_HINT_IDLE,꽝은 없어요! 어두운 캡슐은 밑에 깔린 것 — 위를 걷어내면 집을 수 있어요.,No blanks! Dark capsules are buried: clear the ones on top to reach them.,不会落空！暗色胶囊被压在下面，先取走上面的就能夹到。
+CLAW_HINT_PLAY,이동: 방향키·스틱·마우스 누르기    내리기: 공격·Enter,"Move: arrows, stick or hold mouse    Drop: Attack/Enter",移动：方向键·摇杆·按住鼠标    放下：攻击/Enter
+CLAW_STATUS,남은 시간 %d초   노리는 것: %s   그대로 나올 확률 %d%%,Time %ds   Target: %s   Hold chance %d%%,剩余%d秒   目标：%s   抓稳概率 %d%%
+CLAW_SKIP,누르면 건너뛰어요,Press to skip,按键跳过
+CLAW_SLIPPED,"앗, 놓쳤다! 옆 캡슐을 집어요","Oops, it slipped! Grabbing the one next to it",哎呀，滑掉了！改抓旁边的
+CLAW_RESULT,뽑았어요!,You got it!,抓到了！
+CLAW_RESULT_SLIP,%s 대신 옆 캡슐이 나왔어요!,%s slipped — you got its neighbor!,没抓到%s，抓到了旁边的！
+CLAW_OK,확인,OK,确定
+CLAW_MORE,한 번 더 (코인 %d),Again (coins: %d),再来一次（币 %d）
+CLAW_STAR_UP,별가루: 등급 상승!,Stardust: grade up!,星尘：等级提升！
+CLAW_NO_COIN,코인이 없어요. 층을 깨거나 상점에서 금화로 바꿔요.,No coins. Clear floors or exchange gold at the shop.,没有币了。通关楼层或在商店用金币兑换。
+CLAW_ALREADY_SEEN,이미 등급이 모두 보여요,All grades are already visible,等级已全部显示
+CLAW_USED,%s 사용!,Used %s,使用了%s
+MENU_CLAW,인형뽑기 (코인 %d),Claw machine (coins: %d),抓娃娃机（币 %d）
+CLEAR_COINS,받은 코인: %s,Coins earned: %s,获得：%s
+SHOP_COIN,뽑기코인 %d개 — %s금화,%d Claw Coin(s) — %s gold,抓取币%d枚 — %s金币
+SHOP_COIN_BOUGHT,뽑기코인 %d개를 받았어요,Got %d Claw Coin(s),获得抓取币%d枚
+CARD_ITEM,아이템,Item,道具
+ITEM_CAT_CLAW,뽑기,Claw,抓取
+ITEM_CLAW_GRIP,강철 집게발,Steel Grip,钢铁爪
+ITEM_DESC_CLAW_GRIP,한 번: 집게가 절대 놓치지 않아요,One pull: the claw never slips,一次：爪子绝不滑落
+ITEM_CLAW_MAGNET,자석 집게,Magnet Claw,磁力爪
+ITEM_DESC_CLAW_MAGNET,한 번: 빗나간 거리를 %d%% 줄여 줘요,One pull: reduces your miss distance by %d%%,一次：偏差距离减少%d%%
+ITEM_CLAW_HOURGLASS,느린 모래시계,Slow Hourglass,缓慢沙漏
+ITEM_DESC_CLAW_HOURGLASS,"한 번: 제한 시간 +%d초, 집게가 덜 흔들려요",One pull: +%d seconds and a steadier claw,一次：时间+%d秒，爪子更稳
+ITEM_CLAW_LENS,감정 돋보기,Appraisal Lens,鉴定放大镜
+ITEM_DESC_CLAW_LENS,바로: 기계 안 캡슐의 등급을 모두 보여 줘요,Now: reveals the grade of every capsule inside,立即：显示机内所有胶囊的等级
+ITEM_CLAW_STARDUST,별가루,Stardust,星尘
+ITEM_DESC_CLAW_STARDUST,한 번: %d%% 확률로 나온 캐릭터·장비 등급이 한 단계 올라요,One pull: %d%% chance to raise the grade by one,一次：%d%%概率使等级提升一阶
+ITEM_CLAW_TWIN,쌍둥이 집게,Twin Claw,双子爪
+ITEM_DESC_CLAW_TWIN,한 번: 옆 캡슐 %d개를 같이 뽑아요,One pull: also grabs %d nearby capsule,一次：同时抓取旁边%d个胶囊
+ITEM_CLAW_SHAKE,캡슐 섞기,Capsule Shuffle,胶囊重置
+ITEM_DESC_CLAW_SHAKE,바로: 기계 안 캡슐을 모두 새것으로 바꿔요,Now: replaces every capsule in the machine,立即：更换机内所有胶囊

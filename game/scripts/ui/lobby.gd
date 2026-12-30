@@ -8,6 +8,18 @@ extends Control
 
 const FLOOR_SCENE: String = "res://scenes/stages/floor.tscn"
 const TABS: Array[String] = ["sortie", "chars", "fusion", "items", "shop", "system"]
+# 2026-12-30 새 배치 '달빛 금장': 왼쪽 세로 메뉴 · 위 제목과 지갑 · 가운데 내용
+const NAV_W: float = 88.0
+const CONTENT_AT: Vector2 = Vector2(96, 34)
+const CONTENT_SIZE: Vector2 = Vector2(536, 304)
+const STAGE_W: float = 354.0                  # 출진 탭 왼쪽(파티 무대·명단·층 정보) 너비
+const CARD_W: float = 174.0                   # 출진 탭 오른쪽 층 카드 너비
+const LIST_W: float = 196.0                   # 다른 탭 왼쪽 목록 판 너비
+const DETAIL_W: float = 332.0                 # 다른 탭 오른쪽 판 너비
+const PAD: float = 7.0
+const NAV_ICONS: Dictionary = {"sortie": "res://assets/ui/frames/icon_wave.png", "chars": "res://assets/ui/frames/icon_party.png",
+		"fusion": "item:fusion_crystal", "items": "res://assets/ui/chest.png", "shop": "res://assets/ui/gold.png",
+		"claw": "item:claw_grip", "system": "res://assets/ui/key.png"}
 
 var _tab: String = "sortie"
 var _floor: int = 1
@@ -24,9 +36,8 @@ var _advance_pick: String = ""     # 전직 화면: 한 번 누른 갈래 (한 �
 var _confirm_auto: bool = false     # 자동 합성 버튼도 두 번 눌러야
 var _confirm_recommend: bool = false   # 추천 명단 버튼도 두 번 눌러야 (명단·장비를 바꿈)
 var _confirm_fusion: int = 0      # 아끼는 재료(출진·장착·신화·더 높은 등급)는 두 번 눌러야 합성
-var _mid_view: String = "roster"   # 출진 탭 가운데 칸: roster(명단) / info(층 정보)
+var _mid_view: String = "stage"    # 출진 탭 왼쪽: stage(파티 무대) / roster(명단) / info(층 정보)
 var _preset_save: bool = false     # 프리셋 칸을 누르면 저장 (아니면 불러오기)
-var _last_draw: Array = []
 var _items_mode: String = "use"      # 가방 탭: use(아이템) / enhance(무기 강화)
 var _item_sel: String = ""           # 가방 탭: 고른 소모품 id
 var _enh_uid: int = 0                # 무기 강화: 고른 무기
@@ -37,6 +48,9 @@ var _content: Control
 var _gold_label: Label
 var _msg: Label
 var _tab_buttons: Dictionary = {}
+var _coin_label: Label
+var _title: Label
+var _claw_nav: Button
 var _backdrop: MenuBackdrop   # 뒤 배경: 고른 층의 챕터 그림이 천천히 흐름 (2026-12-06)
 
 
@@ -58,58 +72,7 @@ func _ready() -> void:
 	add_child(_backdrop)
 	_backdrop.setup(String(FloorPlan.build(clampi(GameState.current_floor, 1, _max_floor()))["background"]), [],
 			float(DataDB.get_tuning().get("menu", {}).get("lobby_dim", 0.6)))
-	# 위: 나무 띠 (전투 화면 위 띠와 같은 그림) 위에 제목·난이도·최고 층·금화
-	var band: NinePatchRect = NinePatchRect.new()
-	if ResourceLoader.exists(UiKit.FRAME_DIR + "bar.png"):
-		band.texture = load(UiKit.FRAME_DIR + "bar.png")
-	band.patch_margin_left = UiKit.FRAME_MARGIN
-	band.patch_margin_right = UiKit.FRAME_MARGIN
-	band.patch_margin_top = UiKit.FRAME_MARGIN
-	band.patch_margin_bottom = UiKit.FRAME_MARGIN
-	band.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	band.position = Vector2(2, 2)
-	band.size = Vector2(636, 20)
-	add_child(band)
-	var top: HBoxContainer = UiKit.hbox(8)
-	top.position = Vector2(12, 3)
-	top.size = Vector2(616, 18)
-	add_child(top)
-	var tl: Label = UiKit.label(tr("LOBBY_TITLE"), 10, UiKit.FOCUS)
-	tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(tl)
-	var diff_col: Color = [Color(0.55, 0.95, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.45, 0.4)][clampi(int(GameState.difficulty), 0, 2)]
-	var dl: Label = UiKit.label(tr("DIFF_%d" % int(GameState.difficulty)), 8, diff_col)
-	dl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(dl)
-	var tower: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_floor.png", 14.0)
-	tower.modulate = Color(1.7, 1.7, 1.8)   # 어두운 돌탑이 남색 띠에 묻혀서 밝게 (전투 화면과 같게)
-	top.add_child(tower)
-	var hl: Label = UiKit.label(tr("LOBBY_HIGHEST") % int(GameState.profile.get("highest", 0)), 8, UiKit.TEXT)
-	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(hl)
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(spacer)
-	top.add_child(UiKit.icon("res://assets/ui/gold.png", 14.0))
-	_gold_label = UiKit.label("", 10, Color(1, 0.85, 0.3))
-	_gold_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_gold_label)
-	# 탭
-	var tabs: HBoxContainer = UiKit.hbox(4)
-	tabs.position = Vector2(10, 24)
-	add_child(tabs)
-	for t: String in TABS:
-		var b: Button = UiKit.button(tr("TAB_" + t.to_upper()), _set_tab.bind(t), Vector2(70, 16))
-		tabs.add_child(b)
-		_tab_buttons[t] = b
-	_content = Control.new()
-	_content.position = Vector2(10, 46)
-	_content.size = Vector2(620, 290)
-	add_child(_content)
-	_msg = UiKit.label("", 8, Color(0.6, 1, 0.7))
-	_msg.position = Vector2(10, 342)
-	_msg.label_settings.outline_size = 3
-	add_child(_msg)
+	_build_frame()
 	_floor = clampi(GameState.current_floor, 1, _max_floor())
 	# 자동 반복이 끝나고 돌아왔으면 결과 요약 (기획서 3-5)
 	if not GameState.run.get("results", []).is_empty():
@@ -138,6 +101,116 @@ func _ready() -> void:
 		_open_starter_pack()
 
 
+## 화면 틀: 왼쪽 메뉴, 위 제목(지금 탭·난이도·최고 층), 오른쪽 위 지갑(뽑기코인·금화), 아래 안내 글
+func _build_frame() -> void:
+	var nav: Control = Control.new()
+	nav.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	nav.offset_right = NAV_W
+	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav.draw.connect(func() -> void:
+		var h: float = nav.size.y
+		var dark: Color = Color(0.02, 0.03, 0.085, 0.94)
+		nav.draw_rect(Rect2(0, 0, NAV_W - 1.0, h), dark)
+		nav.draw_polygon(PackedVector2Array([Vector2(NAV_W, 0), Vector2(NAV_W + 26.0, 0), Vector2(NAV_W + 26.0, h), Vector2(NAV_W, h)]),
+				PackedColorArray([Color(dark, 0.55), Color(dark, 0.0), Color(dark, 0.0), Color(dark, 0.55)]))
+		var w: float = maxf(size.x, 640.0)   # 위 제목 줄 뒤도 옅게 어둡게 (밝은 챕터 배경에서 글이 보이게)
+		nav.draw_polygon(PackedVector2Array([Vector2(NAV_W, 0), Vector2(w, 0), Vector2(w, 46), Vector2(NAV_W, 46)]),
+				PackedColorArray([Color(dark, 0.72), Color(dark, 0.72), Color(dark, 0.0), Color(dark, 0.0)]))
+		nav.draw_polyline_colors(PackedVector2Array([Vector2(NAV_W - 0.5, 0), Vector2(NAV_W - 0.5, h * 0.5), Vector2(NAV_W - 0.5, h)]),
+				PackedColorArray([Color(UiKit.LINE, 0.1), UiKit.LINE, Color(UiKit.LINE, 0.1)]), 0.6))
+	add_child(nav)
+	var logo: Label = UiKit.label(tr("UI_TITLE"), 15, UiKit.FOCUS)
+	logo.position = Vector2(4, 10)
+	logo.size = Vector2(NAV_W - 8, 22)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	while logo.label_settings.font_size > 9 and GameFonts.heading().get_string_size(logo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, logo.label_settings.font_size).x > NAV_W - 14.0:
+		logo.label_settings.font_size -= 1
+	add_child(logo)
+	var line: Control = Control.new()
+	line.position = Vector2(8, 34)
+	line.size = Vector2(NAV_W - 16, 2)
+	line.draw.connect(func() -> void: UiKit.draw_divider(line, line.size.x))
+	add_child(line)
+	var menu: VBoxContainer = UiKit.vbox(4)
+	menu.position = Vector2(0, 46)
+	add_child(menu)
+	for t: String in ["sortie", "chars", "fusion", "items", "shop", "claw", "system"]:
+		var b: Button = UiKit.button(tr("CLAW_TITLE") if t == "claw" else tr("TAB_" + t.to_upper()), _open_claw if t == "claw" else _set_tab.bind(t), Vector2(NAV_W - 1, 30))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var src: String = NAV_ICONS[t]
+		src = Consumables.icon_path(src.trim_prefix("item:")) if src.begins_with("item:") else HdArt.path(src)
+		b.icon = UiKit.small_texture(src, 17)
+		b.add_theme_constant_override("icon_max_width", 17)
+		b.add_theme_constant_override("h_separation", 5)
+		b.add_theme_font_override("font", GameFonts.heading())
+		b.add_theme_font_size_override("font_size", GameFonts.px(10))
+		UiKit.nav_style(b, false)
+		menu.add_child(b)
+		if t == "claw":
+			_claw_nav = b
+		else:
+			_tab_buttons[t] = b
+	# 위 제목
+	var head: HBoxContainer = UiKit.hbox(7)
+	head.position = Vector2(CONTENT_AT.x + 2, 6)
+	head.size = Vector2(300, 22)
+	add_child(head)
+	_title = UiKit.label("", 15, UiKit.TEXT)
+	head.add_child(_title)
+	var diff_col: Color = [Color(0.55, 0.95, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.45, 0.4)][clampi(int(GameState.difficulty), 0, 2)]
+	for l: Label in [UiKit.label(tr("DIFF_%d" % int(GameState.difficulty)), 8, diff_col),
+			UiKit.label(tr("LOBBY_HIGHEST") % int(GameState.profile.get("highest", 0)), 8, UiKit.DIM)]:
+		l.size_flags_vertical = Control.SIZE_SHRINK_END
+		head.add_child(l)
+	# 오른쪽 위 지갑
+	var wallet: HBoxContainer = UiKit.hbox(6)
+	wallet.position = Vector2(400, 7)
+	wallet.size = Vector2(232, 19)
+	wallet.alignment = BoxContainer.ALIGNMENT_END
+	add_child(wallet)
+	_coin_label = _pill(wallet, UiKit.small_texture(Consumables.icon_path(Claw.COINS[Claw.NORMAL]), 14))
+	_gold_label = _pill(wallet, UiKit.small_texture(HdArt.path("res://assets/ui/gold.png"), 14))
+	_content = Control.new()
+	_content.position = CONTENT_AT
+	_content.size = CONTENT_SIZE
+	add_child(_content)
+	_msg = UiKit.label("", 8, Color(0.7, 1, 0.78))
+	_msg.position = Vector2(CONTENT_AT.x + 2, 342)
+	_msg.size = Vector2(CONTENT_SIZE.x - 4, 14)
+	_msg.clip_text = true
+	_msg.label_settings.outline_size = 3
+	add_child(_msg)
+
+
+## 지갑 한 칸: 둥근 어두운 바탕 + 아이콘 + 숫자
+func _pill(box: HBoxContainer, tex: Texture2D) -> Label:
+	var p: PanelContainer = PanelContainer.new()
+	var s: LuxBox = UiKit.button_box(-0.03)
+	s.cut = 5.0
+	s.content_margin_left = 5
+	s.content_margin_right = 8
+	p.add_theme_stylebox_override("panel", s)
+	box.add_child(p)
+	var h: HBoxContainer = UiKit.hbox(4)
+	p.add_child(h)
+	var i: TextureRect = TextureRect.new()
+	i.texture = tex
+	i.custom_minimum_size = Vector2(14, 14)
+	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	i.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(i)
+	var l: Label = UiKit.label("", 9, Color(1, 0.9, 0.62))
+	h.add_child(l)
+	return l
+
+
+## 내용 판 한 장
+func _pane(x: float, y: float, w: float, h: float, gem: bool = false) -> VBoxContainer:
+	return UiKit.panel_at(_content, Rect2(x, y, w, h), gem, PAD)
+
+
 func _open_starter_pack() -> void:
 	var cards: Array = CardRewards.open_starter_pack()
 	if cards.is_empty():
@@ -146,10 +219,22 @@ func _open_starter_pack() -> void:
 	var cs: CardScreen = CardScreen.new()
 	add_child(cs)
 	cs.show_pack(cards, tr("STARTER_TITLE"), tr("STARTER_SUB"))
+	# 로비가 늦게 잡는 선택(call_deferred)보다 뒤에: 로비 버튼을 잠그고 카드로 선택을 옮김.
+	# 안 그러면 키보드·게임패드로 초보팩을 닫을 수 없음 (2026-12-30)
+	_lock_focus.call_deferred(true)
+	cs.focus_card.call_deferred()
 	cs.finished.connect(func(_picked: Array) -> void:
+		_lock_focus(false)
 		cs.queue_free()
 		_msg.text = tr("STARTER_DONE") % Collection.char_name(String(cards[0]["id"]))
 		_set_tab("sortie"))
+
+
+## 위에 창이 떠 있는 동안 뒤쪽 로비 버튼으로 선택이 넘어가지 않게
+func _lock_focus(on: bool) -> void:
+	for c: Node in get_children():
+		if c is Control:
+			(c as Control).focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
 
 
 func _max_floor() -> int:
@@ -171,19 +256,20 @@ func _set_tab(t: String) -> void:
 
 func _refresh() -> void:
 	_gold_label.text = UiKit.num(int(GameState.profile["gold"]))
+	_coin_label.text = str(Claw.total_coins())
+	_title.text = tr("TAB_" + _tab.to_upper())
 	for t: String in _tab_buttons:
-		var tb: Button = _tab_buttons[t]
-		tb.add_theme_color_override("font_color", UiKit.FOCUS if t == _tab else UiKit.TEXT)
-		if t == _tab:   # 지금 탭은 금빛 테두리
-			tb.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
-		else:
-			tb.remove_theme_stylebox_override("normal")
+		UiKit.nav_style(_tab_buttons[t] as Button, t == _tab)
+
+	_backdrop.set_dim(float(DataDB.get_tuning().get("menu", {}).get("lobby_stage_dim" if _tab == "sortie" and _mid_view == "stage" else "lobby_dim", 0.6)))
 	# 안 쓴 경험치팩이 있으면 합성 탭에 개수 표시 (보고서 4장 8번)
 	var packs: int = 0
 	for k: Variant in GameState.profile.get("packs", {}):
 		packs += int(GameState.profile["packs"][k])
 	if _tab_buttons.has("fusion"):
 		(_tab_buttons["fusion"] as Button).text = tr("TAB_FUSION") if packs <= 0 else tr("TAB_FUSION_PACKS") % [tr("TAB_FUSION"), packs]
+	for nb: Button in _tab_buttons.values() + [_claw_nav]:   # 긴 번역은 글자를 줄여 메뉴 칸에 맞춤
+		nb.add_theme_font_size_override("font_size", UiKit.fit_size(nb.text, NAV_W - 40.0, 10, 7))
 	UiKit.clear(_content)
 	match _tab:
 		"sortie":
@@ -229,122 +315,276 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- 출진
 
 func _build_sortie() -> void:
-	var h: HBoxContainer = UiKit.hbox(8)
-	_content.add_child(h)
-	# 층 목록
-	var fl: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(160, 280))
-	sc.add_child(fl)
-	h.add_child(sc)
-	var first_btn: Button = null
-	for f: int in range(1, _max_floor() + 1):
-		var mark: String = " ✓" if GameState.is_cleared(f) else ""
-		var b: Button = UiKit.button("%s%s%s" % ["▶ " if f == _floor else "", tr("UI_FLOOR_TITLE") % [f, tr("SCENE_F%d" % f)], mark],
-				_select_floor.bind(f), Vector2(150, 16))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		UiKit.row_style(b, f == _floor)
-		fl.add_child(b)
-		if f == _floor:
-			first_btn = b
-	# 출진 명단 또는 캐릭터 고르기
-	var mid: VBoxContainer = UiKit.vbox(3)
-	mid.custom_minimum_size = Vector2(240, 0)
-	h.add_child(mid)
-	var views: HBoxContainer = UiKit.hbox(3)
-	mid.add_child(views)
-	for v: String in ["roster", "info"]:
-		var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(118, 16))
-		if v == _mid_view:
-			vb.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
-		vb.add_theme_color_override("font_color", UiKit.FOCUS if v == _mid_view else UiKit.TEXT)
-		views.add_child(vb)
-	var syn_lines: Array = []
-	if _mid_view == "info":
-		_build_floor_info(mid)
-	else:
-		var roster: Array = GameState.profile["roster"]
-		_build_formation(mid)
-		_add_presets(mid)
-		# 직업 시너지 (기획서 2-7)
-		var classes: Array = []
-		for uid: Variant in roster:
-			classes.append(Collection.class_of(Collection.char_by_uid(int(uid))["id"]))
-		syn_lines = Synergy.compute(classes)["lines"]
-	# 층 정보·설정·출진
-	var right: VBoxContainer = UiKit.vbox(3)
-	right.custom_minimum_size = Vector2(190, 0)
-	h.add_child(right)
 	var plan: Dictionary = FloorPlan.build(_floor)
 	_backdrop.set_chapter(String(plan["background"]))
-	right.add_child(UiKit.label(tr("UI_FLOOR_TITLE") % [_floor, tr("SCENE_F%d" % _floor)], 9, UiKit.FOCUS))
-	right.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
+	# 보기 고르기: 파티 무대 / 명단 바꾸기 / 층 정보
+	var views: HBoxContainer = UiKit.hbox(4)
+	_content.add_child(views)
+	for v: String in ["stage", "roster", "info"]:
+		var vb: Button = UiKit.button(tr("SORTIE_VIEW_" + v.to_upper()), _set_mid_view.bind(v), Vector2(86, 17))
+		UiKit.mark_selected(vb, v == _mid_view)
+		views.add_child(vb)
+	var classes: Array = []
+	for uid: Variant in GameState.profile["roster"]:
+		classes.append(Collection.class_of(Collection.char_by_uid(int(uid))["id"]))
+	var syn_lines: Array = Synergy.compute(classes)["lines"]   # 직업 시너지 (기획서 2-7)
+	var node_btn: Button = null
+	match _mid_view:
+		"roster":
+			var mid: VBoxContainer = _pane(0, 21, STAGE_W, CONTENT_SIZE.y - 21.0)
+			_build_formation(mid)
+			_add_presets(mid)
+			UiKit.wrap_labels(mid, STAGE_W - PAD * 2.0)
+		"info":
+			var box: VBoxContainer = _pane(0, 21, STAGE_W, 236)
+			_build_floor_info(box)
+			UiKit.wrap_labels(box, STAGE_W - PAD * 2.0)
+			node_btn = _build_floor_strip()
+		_:
+			_build_stage()
+			node_btn = _build_floor_strip()
+	_build_floor_card(plan, syn_lines)
+	if node_btn != null and _picker == "":
+		node_btn.grab_focus.call_deferred()
+
+
+## 파티 무대: 출진 명단이 배경 땅 위에 서 있고 발밑에 이름표. 이름표를 누르면 그 캐릭터 화면, 빈 자리는 명단 화면
+func _build_stage() -> void:
+	var roster: Array = GameState.profile["roster"]
+	var n: int = int(DataDB.get_tuning()["party"]["max_members"])
+	var gap: float = STAGE_W / float(n)
+	var foot: float = 214.0
+	var shadows: Control = Control.new()
+	shadows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(shadows)
+	shadows.draw.connect(func() -> void:
+		for i: int in roster.size():
+			shadows.draw_set_transform(Vector2(gap * (float(i) + 0.5), foot), 0.0, Vector2(1.0, 0.28))
+			shadows.draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.2))
+			shadows.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.3)))
+	for i: int in n:
+		var cx: float = gap * (float(i) + 0.5)
+		if i >= roster.size():
+			var add: Button = UiKit.button("+", _set_mid_view.bind("roster"), Vector2(gap - 6.0, 30))
+			add.position = Vector2(cx - gap / 2.0 + 3.0, foot + 6.0)
+			add.tooltip_text = tr("SORTIE_EMPTY")
+			_content.add_child(add)
+			continue
+		var c: Dictionary = Collection.char_by_uid(int(roster[i]))
+		var id: String = Collection.art_id(c)
+		var s: AnimatedSprite2D = AnimatedSprite2D.new()
+		s.sprite_frames = Player.frames_for(id)
+		s.offset = Player._foot_offset("characters/%s/base" % id)
+		s.scale = Vector2.ONE * Player.art_scale(id) * float(DataDB.get_tuning().get("menu", {}).get("lobby_stage_scale", 1.25))
+		s.texture_filter = HdArt.filter_for("characters/%s/base" % id)
+		s.position = Vector2(cx, foot)
+		if s.sprite_frames != null and s.sprite_frames.has_animation("idle"):
+			s.play("idle")
+			s.frame = (i * 3) % maxi(1, s.sprite_frames.get_frame_count("idle"))
+		_content.add_child(s)
+		_content.add_child(_stage_tag(c, i == 0, Rect2(cx - gap / 2.0 + 2.0, foot + 6.0, gap - 4.0, 30)))
+
+
+## 발밑 이름표: 이름 · 등급(색)·레벨, 리더는 왕관, 전직은 문장
+func _stage_tag(c: Dictionary, leader: bool, r: Rect2) -> Button:
+	var b: Button = UiKit.button("", _open_char.bind(int(c["uid"])), r.size)
+	b.position = r.position
+	b.size = r.size
+	b.tooltip_text = Collection.char_name(c["id"])
+	if leader:
+		b.add_theme_stylebox_override("normal", UiKit.selected_box())
+	for spec: Array in [[Collection.char_name(c["id"]), 8, UiKit.TEXT, 2.0], ["%s · Lv%d" % [Grades.label_of(c, false), int(c["level"])], 7, UiKit.grade_color(String(c["grade"])), 15.0]]:
+		var l: Label = UiKit.label(spec[0], spec[1], spec[2])
+		l.position = Vector2(2, spec[3])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.size = Vector2(r.size.x - 4.0, 12)
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	if Advance.is_advanced(c):
+		var em: BranchEmblem = BranchEmblem.make(Advance.of(c), 10.0)
+		em.position = Vector2(-3, -4)
+		b.add_child(em)
+	if leader:
+		var crown: TextureRect = UiKit.icon(UiKit.FRAME_DIR + "icon_crown.png", 13.0)
+		crown.position = Vector2(r.size.x / 2.0 - 6.5, -9)
+		b.add_child(crown)
+	return b
+
+
+func _open_char(uid: int) -> void:
+	_char_uid = uid
+	_set_tab("chars")
+
+
+## 층 띠: 마름모가 줄로 이어진 층 고르기. 돌려줌: 지금 층 버튼
+func _build_floor_strip() -> Button:
+	UiKit.panel_at(_content, Rect2(0, 261, STAGE_W, 43))
+	var sc: ScrollContainer = UiKit.scroll(Vector2(STAGE_W - 12.0, 39))
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.position = Vector2(6, 263)
+	sc.size = Vector2(STAGE_W - 12.0, 39)
+	_content.add_child(sc)
+	var row: HBoxContainer = UiKit.hbox(0)
+	sc.add_child(row)
+	var picked: Button = null
+	var last: int = _max_floor()
+	for f: int in range(1, last + 1):
+		var b: Button = UiKit.button("", _select_floor.bind(f), Vector2(38, 39))
+		b.tooltip_text = tr("UI_FLOOR_TITLE") % [f, tr("SCENE_F%d" % f)]
+		for st: String in ["normal", "hover", "focus", "pressed"]:
+			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var boss: bool = String(FloorPlan.build(f)["boss_id"]) != ""
+		b.draw.connect(_draw_floor_node.bind(b, f, last, boss))
+		row.add_child(b)
+		if f == _floor:
+			picked = b
+	# 고른 층이 가운데 오게
+	(func() -> void:
+		if is_instance_valid(sc):
+			sc.scroll_horizontal = int(38.0 * (float(_floor) - 0.5) - sc.size.x / 2.0)).call_deferred()
+	return picked
+
+
+func _draw_floor_node(b: Button, f: int, last: int, boss: bool) -> void:
+	var c: Vector2 = Vector2(19, 19.5)
+	var on: bool = f == _floor
+	var lit: bool = b.has_focus() or b.is_hovered()
+	var line_col: Color = Color(UiKit.LINE, 0.6)
+	if f > 1:
+		b.draw_line(Vector2(0, c.y), c, line_col, 0.7, true)
+	if f < last:
+		b.draw_line(c, Vector2(38, c.y), line_col, 0.7, true)
+	var r: float = 15.0 if on else 12.0
+	var shape: Callable = func(k: float) -> PackedVector2Array:
+		return PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, 0), c + Vector2(0, k), c + Vector2(-k, 0)])
+	if on or lit:
+		for g: int in 3:
+			b.draw_colored_polygon(shape.call(r + 1.5 + float(g) * 1.3), Color(1, 0.85, 0.5, 0.12))
+	if on:
+		b.draw_polygon(shape.call(r), PackedColorArray([Color(1, 0.95, 0.78), Color(0.88, 0.7, 0.36), Color(0.72, 0.52, 0.2), Color(0.95, 0.82, 0.52)]))
+	else:
+		b.draw_polygon(shape.call(r), PackedColorArray([Color(0.17, 0.23, 0.42), Color(0.09, 0.13, 0.27), Color(0.04, 0.06, 0.15), Color(0.09, 0.13, 0.27)]))
+	var edge: PackedVector2Array = shape.call(r)
+	edge.append(edge[0])
+	b.draw_polyline(edge, UiKit.FOCUS if on or lit else (UiKit.LINE if GameState.is_cleared(f) else Color(0.6, 0.75, 1.0)), 0.8, true)
+	var font: Font = GameFonts.heading()
+	var col: Color = UiKit.INK if on else (Color(1, 0.62, 0.55) if boss else UiKit.TEXT)
+	b.draw_string(font, Vector2(0, c.y + 3.4), str(f), HORIZONTAL_ALIGNMENT_CENTER, 38, 10 if on else 9, col)
+
+
+## 오른쪽 층 카드: 챕터 그림 + 층 이름, 정보(스크롤), 아래에 설정·추천·출진 버튼
+func _build_floor_card(plan: Dictionary, syn_lines: Array) -> void:
+	var x: float = CONTENT_SIZE.x - CARD_W
+	var h: float = CONTENT_SIZE.y
+	var w: float = CARD_W - PAD * 2.0
+	UiKit.panel_at(_content, Rect2(x, 0, CARD_W, h), true)
+	var pic: Control = Control.new()
+	pic.position = Vector2(x + 4, 4)
+	pic.size = Vector2(CARD_W - 8, 66)
+	pic.clip_contents = true
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.draw.connect(_draw_floor_pic.bind(pic, plan))
+	_content.add_child(pic)
+	var name_l: Label = UiKit.label(tr("UI_FLOOR_TITLE") % [_floor, tr("SCENE_F%d" % _floor)], 11, UiKit.FOCUS)
+	name_l.position = Vector2(x + PAD, 52)
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_l.size = Vector2(w, 16)
+	name_l.tooltip_text = name_l.text
+	name_l.label_settings.font_size = UiKit.fit_size(name_l.text, w - 7.0, 11, 8)
+	name_l.label_settings.outline_size = 3
+	name_l.label_settings.outline_color = Color(0.02, 0.03, 0.08, 0.9)
+	_content.add_child(name_l)
+	# 아래 버튼 줄
+	var foot: VBoxContainer = UiKit.vbox(3)
+	_content.add_child(foot)
+	var cleared: bool = GameState.is_cleared(_floor)
+	var run: Dictionary = GameState.run
+	var auto: bool = run.get("auto", false) and cleared
+	var speed_fast: bool = float(GameState.profile["settings"].get("speed", 1.0)) > 1.0
+	foot.add_child(UiKit.button(tr("OPT_SPEED") % tr("UI_SPEED_FAST" if speed_fast else "UI_SPEED_NORMAL"), _toggle_speed, Vector2(w, 16)))
+	var auto_row: HBoxContainer = UiKit.hbox(3)
+	foot.add_child(auto_row)
+	var half: float = (w - 3.0) / 2.0
+	var auto_b: Button = UiKit.button(tr("OPT_AUTO") % tr("UI_ON" if auto else "UI_OFF"), _toggle_auto, Vector2(half + 8.0 if auto else w, 16))
+	auto_b.disabled = not cleared
+	if not cleared:
+		auto_b.text = tr("UI_AUTO_LOCKED")
+		auto_b.tooltip_text = auto_b.text
+	auto_row.add_child(auto_b)
+	if auto:
+		var rep: int = int(run.get("repeat", 1))
+		auto_row.add_child(UiKit.button(tr("OPT_REPEAT") % (tr("UI_REPEAT_FOREVER") if rep == 0 else str(rep)), _cycle_repeat, Vector2(half - 8.0, 16)))
+	# 추천 명단 (플레이 테스트 보고서 4장 6번): 드래곤 조건 직업 먼저 + 강한 순, 장비도 좋은 것으로. 두 번 눌러야
+	var rb: Button = UiKit.button(tr("RECOMMEND_CONFIRM") if _confirm_recommend else tr("RECOMMEND"), _recommend, Vector2(w, 16))
+	rb.tooltip_text = tr("RECOMMEND_HINT")
+	rb.disabled = GameState.profile["chars"].is_empty()
+	UiKit.mark_selected(rb, _confirm_recommend)
+	foot.add_child(rb)
+	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(w, 30))
+	go.disabled = GameState.profile["roster"].is_empty()
+	UiKit.make_primary(go, 14)
+	foot.add_child(go)
+	var foot_h: float = 16.0 * 3.0 + 30.0 + 9.0
+	foot.position = Vector2(x + PAD, h - foot_h - PAD)
+	# 가운데 정보
+	var info: VBoxContainer = UiKit.vbox(3)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(w, 0))
+	sc.position = Vector2(x + PAD, 74)
+	sc.size = Vector2(w, h - foot_h - PAD - 78.0)
+	sc.add_child(info)
+	_content.add_child(sc)
+	info.add_child(UiKit.label(tr("FLOORTYPE_" + String(plan["type"]).to_upper()), 8, UiKit.DIM))
+	if plan["boss_id"] != "":
+		info.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 9, Color(1, 0.58, 0.5)))
+		var bw: Dictionary = FloorInfo.boss_element(String(plan["boss_id"]))   # 보스 속성·약점 (기획서 2-7 층 정보)
+		info.add_child(UiKit.label(tr("INFO_BOSS_LINE") % [FloorInfo.elem_text(bw["element"]), FloorInfo.elem_text(bw["weakness"])], 7, UiKit.DIM))
 	# 스테이지 유리한 직업 (2026-12-06): 그 직업을 Tab으로 골라 조작하면 보너스
 	var fav: String = Synergy.favored_class(_floor)
 	if fav != "":
 		var ac: Dictionary = Synergy.affinity_cfg()
-		var fav_row: HBoxContainer = UiKit.hbox(3)
-		fav_row.add_child(UiKit.portrait_slot(fav, 18, true))
+		var fav_row: HBoxContainer = UiKit.hbox(5)
+		fav_row.add_child(UiKit.portrait_slot(fav, 24, true))
 		var fl_l: Label = UiKit.label(tr("AFFINITY_INFO") % [tr("CLASS_" + fav.to_upper()),
 				roundi((float(ac.get("leader_damage_mult", 1.0)) - 1.0) * 100.0), roundi((1.0 - float(ac.get("leader_cooldown_mult", 1.0))) * 100.0)],
-				7, Color(1, 0.85, 0.35))
+				7, Color(1, 0.87, 0.5))
 		fl_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		fl_l.custom_minimum_size = Vector2(160, 0)
+		fl_l.custom_minimum_size = Vector2(w - 36.0, 0)
 		fl_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		fav_row.add_child(fl_l)
-		right.add_child(fav_row)
-	if plan["boss_id"] != "":
-		right.add_child(UiKit.label(tr("BOSS_" + String(plan["boss_id"]).to_upper()), 8, Color(1, 0.5, 0.45)))
-		var bw: Dictionary = FloorInfo.boss_element(String(plan["boss_id"]))   # 보스 속성·약점 (기획서 2-7 층 정보)
-		right.add_child(UiKit.label(tr("INFO_BOSS_LINE") % [FloorInfo.elem_text(bw["element"]), FloorInfo.elem_text(bw["weakness"])], 7, UiKit.DIM))
+		info.add_child(fav_row)
 	if plan["type"] == "dragon":
-		_add_challenge(right)
-	var cleared: bool = GameState.is_cleared(_floor)
-	var run: Dictionary = GameState.run
-	var speed_fast: bool = float(GameState.profile["settings"].get("speed", 1.0)) > 1.0
-	right.add_child(UiKit.button(tr("OPT_SPEED") % tr("UI_SPEED_FAST" if speed_fast else "UI_SPEED_NORMAL"), _toggle_speed, Vector2(185, 16)))
-	var auto_b: Button = UiKit.button(tr("OPT_AUTO") % tr("UI_ON" if run.get("auto", false) and cleared else "UI_OFF"), _toggle_auto, Vector2(185, 16))
-	auto_b.disabled = not cleared
-	right.add_child(auto_b)
-	if not cleared:
-		right.add_child(UiKit.label(tr("UI_AUTO_LOCKED"), 7, UiKit.DIM))
-	if run.get("auto", false) and cleared:
-		var rep: int = int(run.get("repeat", 1))
-		right.add_child(UiKit.button(tr("OPT_REPEAT") % (tr("UI_REPEAT_FOREVER") if rep == 0 else str(rep)), _cycle_repeat, Vector2(185, 16)))
-		right.add_child(UiKit.button(tr("OPT_PICK") % tr("PICK_" + String(GameState.profile["settings"].get("pick", "character")).to_upper()),
-				_cycle_pick, Vector2(185, 16)))
-	# 추천 명단 (플레이 테스트 보고서 4장 6번): 드래곤 조건 직업 먼저 + 강한 순, 장비도 좋은 것으로. 두 번 눌러야
-	var rb: Button = UiKit.button(tr("RECOMMEND_CONFIRM") if _confirm_recommend else tr("RECOMMEND"), _recommend, Vector2(185, 16))
-	rb.tooltip_text = tr("RECOMMEND_HINT")
-	rb.disabled = GameState.profile["chars"].is_empty()
-	if _confirm_recommend:
-		rb.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	right.add_child(rb)
-	var go: Button = UiKit.button(tr("SORTIE_GO"), _start, Vector2(185, 28))
-	go.disabled = GameState.profile["roster"].is_empty()
-	# 출진 버튼은 붉은 금테로 눈에 띄게
-	go.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.7, 0.75, 0.55)))
-	go.add_theme_stylebox_override("hover", UiKit.frame_box(Color(2.0, 1.1, 0.7)))
-	go.add_theme_font_size_override("font_size", GameFonts.px(12))
-	go.add_theme_color_override("font_color", Color(1, 0.95, 0.8))
-	right.add_child(go)
-	# 직업 시너지 (기획서 2-7): 출진 버튼 아래 남은 높이 안에서 보여 주고, 넘치면 스크롤
+		_add_challenge(info)
 	if not syn_lines.is_empty():
-		right.add_child(UiKit.label(tr("SYNERGY_TITLE"), 8, UiKit.FOCUS))
-		var syn_box: VBoxContainer = UiKit.vbox(0)
-		var syn_sc: ScrollContainer = UiKit.scroll(Vector2(185, 0))
-		syn_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		syn_sc.add_child(syn_box)
-		right.add_child(syn_sc)
+		info.add_child(UiKit.label(tr("SYNERGY_TITLE"), 8, UiKit.FOCUS))
 		for line: Variant in syn_lines:
-			var sl: Label = UiKit.label("· " + String(line), 7, Color(0.6, 1, 0.7))
-			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			sl.custom_minimum_size = Vector2(178, 0)
-			syn_box.add_child(sl)
-	# 긴 번역(영어 등)이 옆 칸을 밀어내지 않게 글줄을 칸 너비에서 줄바꿈
-	UiKit.wrap_labels(mid, 235.0)
-	UiKit.wrap_labels(right, 185.0)
-	if first_btn != null and _picker == "":
-		first_btn.grab_focus.call_deferred()
+			info.add_child(UiKit.label("· " + String(line), 7, Color(0.65, 1, 0.75)))
+	UiKit.wrap_labels(info, w - 7.0)   # 긴 번역(영어 등)은 줄바꿈
+
+
+## 층 카드 위 그림: 챕터 배경을 겹쳐 그리고 보스가 있으면 앞에, 아래는 이름이 잘 보이게 어둡게
+func _draw_floor_pic(c: Control, plan: Dictionary) -> void:
+	for n: String in MenuBackdrop.LAYERS:
+		var path: String = HdArt.path("res://assets/backgrounds/%s/%s.png" % [plan["background"], n])
+		if not ResourceLoader.exists(path):
+			continue
+		var tex: Texture2D = load(path)
+		var k: float = tex.get_size().y / 360.0
+		var src_h: float = 330.0
+		c.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, c.size), Rect2(Vector2(300, 14) * k, Vector2(src_h * c.size.x / c.size.y, src_h) * k))
+	var key: String = "bosses/%s" % String(plan["boss_id"]).to_lower()
+	if String(plan["boss_id"]) != "" and HdArt.has(key):
+		var bt: Texture2D = load(HdArt.path("res://assets/%s.png" % key))
+		var bh: float = c.size.y * 1.05
+		var bs: Vector2 = Vector2(bt.get_size().x / bt.get_size().y * bh, bh)
+		c.draw_texture_rect(bt, Rect2(Vector2(c.size.x * 0.62 - bs.x / 2.0, c.size.y - bs.y + 2.0), bs), false)
+	var dark: Color = Color(0.03, 0.045, 0.12, 0.95)
+	c.draw_polygon(PackedVector2Array([Vector2(0, c.size.y * 0.45), Vector2(c.size.x, c.size.y * 0.45), c.size, Vector2(0, c.size.y)]),
+			PackedColorArray([Color(dark, 0.0), Color(dark, 0.0), dark, dark]))
 
 
 ## 드래곤 도전 조건 (기획서 3-6 출진 화면): 조건마다 충족 여부 체크, 미달이면 패널티 안내
@@ -364,7 +604,7 @@ func _add_challenge(box: VBoxContainer) -> void:
 			text = tr("REQ_UNMET_SHIELD") + " / " + text
 		var l: Label = UiKit.label(text, 7, UiKit.DIM)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(185, 0)
+		l.custom_minimum_size = Vector2(152, 0)
 		box.add_child(l)
 		if pen["shield"]:
 			# 보호막을 깨는 길 안내 (2026-11-27 플레이 테스트 2-3: 신화 세트 우회로는 두되, 정상 길이 더 빠르다고 알려 줌)
@@ -373,7 +613,7 @@ func _add_challenge(box: VBoxContainer) -> void:
 				help += " " + tr("REQ_SHIELD_HELP_MYTHIC")
 			var hl: Label = UiKit.label(help, 7, UiKit.FOCUS)
 			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			hl.custom_minimum_size = Vector2(185, 0)
+			hl.custom_minimum_size = Vector2(152, 0)
 			box.add_child(hl)
 
 
@@ -396,12 +636,12 @@ func _add_presets(box: VBoxContainer) -> void:
 		var text: String = tr("PRESET_SLOT") % (i + 1)
 		if not empty:
 			text += " (%d)" % (list[i] as Array).size()
-		var b: Button = UiKit.button(text, _press_preset.bind(i), Vector2(44, 16))
+		var b: Button = UiKit.button(text, _press_preset.bind(i), Vector2(66, 17))
 		b.disabled = empty and not _preset_save
 		if _preset_save:
 			b.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 		row.add_child(b)
-	var sb: Button = UiKit.button(tr("PRESET_SAVE_CANCEL" if _preset_save else "PRESET_SAVE"), _toggle_preset_save, Vector2(36, 16))
+	var sb: Button = UiKit.button(tr("PRESET_SAVE_CANCEL" if _preset_save else "PRESET_SAVE"), _toggle_preset_save, Vector2(52, 17))
 	sb.disabled = GameState.profile["roster"].is_empty() and not _preset_save
 	row.add_child(sb)
 
@@ -472,7 +712,7 @@ func _build_floor_info(box: VBoxContainer) -> void:
 	box.add_child(icons)
 	var names: PackedStringArray = []
 	for cid: String in info["recommend"]:
-		icons.add_child(UiKit.char_icon(cid, 20))
+		icons.add_child(UiKit.portrait_slot(cid, 24))
 		names.append(tr("CLASS_" + cid.to_upper()))
 	var nl: Label = UiKit.label(" · ".join(names), 7)
 	nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -516,13 +756,6 @@ func _cycle_repeat() -> void:
 	_refresh()
 
 
-func _cycle_pick() -> void:
-	var opts: Array = DataDB.get_tuning()["auto"]["pick_orders"]
-	var s: Dictionary = GameState.profile["settings"]
-	s["pick"] = opts[(opts.find(s.get("pick", "character")) + 1) % opts.size()]
-	_refresh()
-
-
 func _start() -> void:
 	if GameState.profile["roster"].is_empty():
 		_say(tr("SORTIE_NEED_MEMBER"))
@@ -559,7 +792,7 @@ func _go_sortie() -> void:
 	var auto: bool = GameState.run.get("auto", false) and GameState.is_cleared(_floor)
 	GameState.run = {"speed": float(GameState.profile["settings"].get("speed", 1.0)), "auto": auto,
 			"repeat": int(GameState.run.get("repeat", 1)), "repeat_left": int(GameState.run.get("repeat", 1)) if auto else 1,
-			"pick": GameState.profile["settings"].get("pick", "character"), "results": []}
+			"results": []}
 	GameState.current_floor = _floor
 	_save()
 	# 드래곤 층에 처음 들어갈 때 입장 영상 (config/intro_dragon_<층>.json이 있는 층만)
@@ -578,14 +811,14 @@ func _go_sortie() -> void:
 # ---------------------------------------------------------------- 출진 배치 칸 (3×3, 2026-11-27)
 # 대기 캐릭터(또는 칸의 캐릭터)를 눌러 고른 뒤 원하는 칸을 누르면 그 자리에 들어감. 세로줄 = 1·2·3열.
 
-const CELL_SIZE: Vector2 = Vector2(78, 32)   # 이름·등급 두 줄이 들어가는 높이 (빈 칸도 같은 높이)
+const CELL_SIZE: Vector2 = Vector2(110, 33)   # 이름·등급 두 줄이 들어가는 높이 (빈 칸도 같은 높이)
 
 
 func _build_formation(box: VBoxContainer) -> void:
 	var roster: Array = GameState.profile["roster"]
 	var grid: Array = Collection.formation_grid()
 	box.add_child(UiKit.label(tr("SORTIE_ROSTER") % [roster.size(), int(DataDB.get_tuning()["party"]["max_members"])], 9, UiKit.FOCUS))
-	var cols: HBoxContainer = UiKit.hbox(3)
+	var cols: HBoxContainer = UiKit.hbox(5)
 	box.add_child(cols)
 	var first: Button = null
 	for r: int in Collection.GRID_CELLS:
@@ -601,13 +834,13 @@ func _build_formation(box: VBoxContainer) -> void:
 			if uid == 0:
 				b = UiKit.button(tr("SORTIE_EMPTY"), _press_cell.bind(r + 1, k), CELL_SIZE)
 				b.add_theme_color_override("font_color", UiKit.DIM)
-				b.add_theme_stylebox_override("normal", UiKit.frame_box(Color(0.7, 0.7, 0.75, 0.75)))
+				b.add_theme_stylebox_override("normal", UiKit.button_box(-0.04, 0.6))
 			else:
 				var c: Dictionary = Collection.char_by_uid(uid)
 				var leader: bool = not roster.is_empty() and int(roster[0]) == uid
 				b = _cell_button(c, leader, _press_cell.bind(r + 1, k))
 				if uid == _sel_uid:
-					b.add_theme_stylebox_override("normal", UiKit.frame_box(Color(1.5, 1.3, 0.75)))
+					b.add_theme_stylebox_override("normal", UiKit.selected_box())
 			col.add_child(b)
 			if first == null:
 				first = b
@@ -620,22 +853,26 @@ func _build_formation(box: VBoxContainer) -> void:
 	else:
 		act.add_child(UiKit.label(tr("SORTIE_SELECTED") % Collection.char_name(sel["id"]), 7, UiKit.FOCUS))
 		if roster.has(_sel_uid):
-			act.add_child(UiKit.button(tr("SORTIE_LEADER"), _make_leader, Vector2(36, 16)))
-			act.add_child(UiKit.button(tr("SORTIE_REMOVE"), _remove_selected, Vector2(30, 16)))
+			act.add_child(UiKit.button(tr("SORTIE_LEADER"), _make_leader, Vector2(56, 17)))
+			act.add_child(UiKit.button(tr("SORTIE_REMOVE"), _remove_selected, Vector2(48, 17)))
 			# AI 성향 (기획서 2-7): 눌러서 공격형 → 방어형 → 지원형
-			var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(sel).to_upper()), _cycle_stance.bind(_sel_uid), Vector2(48, 16))
+			var sb: Button = UiKit.button(tr("STANCE_" + Collection.stance_of(sel).to_upper()), _cycle_stance.bind(_sel_uid), Vector2(66, 17))
 			sb.tooltip_text = tr("STANCE_HINT")
 			act.add_child(sb)
 	# 대기 캐릭터 (명단에 없는 캐릭터)
-	var bench: VBoxContainer = UiKit.vbox(1)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(240, 52))
+	var bench: GridContainer = GridContainer.new()
+	bench.columns = 2
+	bench.add_theme_constant_override("h_separation", 4)
+	bench.add_theme_constant_override("v_separation", 2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(STAGE_W - PAD * 2.0, 0))
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.add_child(bench)
 	box.add_child(sc)
 	for c: Dictionary in _sorted_chars():
 		if roster.has(int(c["uid"])):
 			continue
 		var bb: Button = UiKit.button("%s  %s  Lv%d" % [Collection.char_name(c["id"]), Grades.label_of(c, false), int(c["level"])],
-				_pick_bench.bind(int(c["uid"])), Vector2(230, 14))
+				_pick_bench.bind(int(c["uid"])), Vector2(164, 17))
 		bb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		UiKit.row_style(bb, int(c["uid"]) == _sel_uid)
 		if int(c["uid"]) == _sel_uid:
@@ -647,19 +884,19 @@ func _build_formation(box: VBoxContainer) -> void:
 func _cell_button(c: Dictionary, leader: bool, on_press: Callable) -> Button:
 	var b: Button = UiKit.button("", on_press, CELL_SIZE)
 	b.tooltip_text = Collection.char_name(c["id"])
-	var face: Control = UiKit.portrait_slot(Collection.art_id(c), 26, leader)
+	var face: Control = UiKit.portrait_slot(Collection.art_id(c), 27, leader)
 	face.position = Vector2(3, 3)
 	b.add_child(face)
 	var n: Label = UiKit.label(Collection.char_name(c["id"]), 7, UiKit.TEXT)
-	n.position = Vector2(30, 3)
-	n.size = Vector2(CELL_SIZE.x - 33, 12)
+	n.position = Vector2(34, 4)
+	n.size = Vector2(CELL_SIZE.x - 37, 12)
 	n.clip_text = true
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(n)
-	var g: Label = UiKit.label("%s Lv%d" % [Grades.label_of(c, false), int(c["level"])], 7, Grades.color(String(c["grade"])))
-	g.position = Vector2(30, 15)
-	g.size = Vector2(CELL_SIZE.x - 33, 12)
+	var g: Label = UiKit.label("%s Lv%d" % [Grades.label_of(c, false), int(c["level"])], 7, UiKit.grade_color(String(c["grade"])))
+	g.position = Vector2(34, 17)
+	g.size = Vector2(CELL_SIZE.x - 37, 12)
 	g.clip_text = true
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(g)
@@ -729,6 +966,10 @@ func _result_summary() -> String:
 			var sk: String = tr("MYTHIC_SHARDS_SUM") % tr("SET_" + String(c["set"]).to_upper())
 			counts[sk] = int(counts.get(sk, 0)) + int(c["amount"])
 			continue
+		if c["type"] == "coin":
+			var ck: String = tr("CLAW_COIN_" + String(c["kind"]).to_upper())
+			counts[ck] = int(counts.get(ck, 0)) + int(c["amount"])
+			continue
 		if c["type"] == "material":
 			var mk: String = tr("ITEM_" + String(c["id"]).to_upper())
 			counts[mk] = int(counts.get(mk, 0)) + int(c["amount"])
@@ -745,56 +986,64 @@ func _result_summary() -> String:
 # ---------------------------------------------------------------- 캐릭터
 
 func _build_chars() -> void:
-	var h: HBoxContainer = UiKit.hbox(10)
-	_content.add_child(h)
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(230, 280))
-	sc.add_child(list)
-	h.add_child(sc)
 	var chars: Array = _sorted_chars()
 	if _char_uid == 0 and not chars.is_empty():
 		_char_uid = int(chars[0]["uid"])
+	var c2: Dictionary = Collection.char_by_uid(_char_uid)
+	if _picker == "advance" and not c2.is_empty():   # 전직 고르기는 넓게
+		_build_advance_picker(_pane(0, 0, CONTENT_SIZE.x, CONTENT_SIZE.y, true), c2)
+		return
+	var left: VBoxContainer = _pane(0, 0, LIST_W, CONTENT_SIZE.y)
+	left.add_child(UiKit.label(tr("CHARS_COUNT") % [Collection.inventory_count(), int(DataDB.get_tuning()["progression"]["inventory_cap"])], 7, UiKit.DIM))
+	var list: VBoxContainer = _list(left)
 	var focus: Button = null
 	for c: Dictionary in chars:
 		var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
-		var b: Button = _char_row(c, _select_char.bind(int(c["uid"])), in_roster)
+		var b: Button = _char_row(c, _select_char.bind(int(c["uid"])), in_roster, int(c["uid"]) == _char_uid)
 		list.add_child(b)
 		if int(c["uid"]) == _char_uid:
 			focus = b
-	list.add_child(UiKit.label(tr("CHARS_COUNT") % [Collection.inventory_count(), int(DataDB.get_tuning()["progression"]["inventory_cap"])], 7, UiKit.DIM))
-	var detail: VBoxContainer = UiKit.vbox(3)
-	detail.custom_minimum_size = Vector2(370, 0)
-	h.add_child(detail)
-	var c2: Dictionary = Collection.char_by_uid(_char_uid)
+	var detail: VBoxContainer = _pane(CONTENT_SIZE.x - DETAIL_W, 0, DETAIL_W, CONTENT_SIZE.y, true)
 	if c2.is_empty():
 		return
 	if _picker == "equip_slot":
 		_build_equip_picker(detail, c2, String(_picker_arg))
-		return
-	if _picker == "advance":
-		_build_advance_picker(detail, c2)
 		return
 	_char_detail(detail, c2)
 	if focus != null and _picker == "":
 		focus.grab_focus.call_deferred()
 
 
-func _char_row(c: Dictionary, on_press: Callable, in_roster: bool) -> Button:
-	var b: Button = UiKit.button("", on_press, Vector2(222, 26))
-	var row: HBoxContainer = UiKit.hbox(4)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.position = Vector2(3, 1)
-	var icon: TextureRect = UiKit.char_icon(Collection.art_id(c), 24)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(icon)
-	var name: Label = UiKit.label(("★ " if in_roster else "") + Collection.char_name(c["id"]), 8)
-	name.custom_minimum_size = Vector2(100, 0)
-	row.add_child(name)
+## 판 안의 남은 높이를 다 쓰는 스크롤 목록
+func _list(box: VBoxContainer, w: float = LIST_W - PAD * 2.0) -> VBoxContainer:
+	var list: VBoxContainer = UiKit.vbox(2)
+	var sc: ScrollContainer = UiKit.scroll(Vector2(w, 0))
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.add_child(list)
+	box.add_child(sc)
+	return list
+
+
+func _char_row(c: Dictionary, on_press: Callable, in_roster: bool, picked: bool = false) -> Button:
+	var b: Button = UiKit.button("", on_press, Vector2(LIST_W - PAD * 2.0 - 7.0, 29))
+	UiKit.row_style(b, picked)
+	var face: Control = UiKit.portrait_slot(Collection.art_id(c), 25, in_roster)
+	face.position = Vector2(4, 2)
+	b.add_child(face)
+	var name: Label = UiKit.label(("★ " if in_roster else "") + Collection.char_name(c["id"]), 8, UiKit.FOCUS if picked else UiKit.TEXT)
+	name.position = Vector2(34, 2)
+	name.size = Vector2(LIST_W - 60.0, 12)
+	name.clip_text = true
+	b.add_child(name)
+	var row: HBoxContainer = UiKit.hbox(5)
+	row.position = Vector2(34, 14)
 	row.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	row.add_child(UiKit.label("Lv%d" % int(c["level"]), 8, UiKit.DIM))
 	if Advance.is_advanced(c):   # 전직 갈래 문장
 		row.add_child(BranchEmblem.make(Advance.of(c), 10.0))
 	b.add_child(row)
+	for l: Node in [name, row] + row.get_children():
+		(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
 
@@ -805,13 +1054,14 @@ func _select_char(uid: int) -> void:
 	_refresh()
 
 
-func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
+func _char_detail(outer: VBoxContainer, c: Dictionary) -> void:
+	var box: VBoxContainer = _list(outer, DETAIL_W - PAD * 2.0)   # 신화 세트처럼 글이 길면 스크롤
 	var top: HBoxContainer = UiKit.hbox(8)
 	box.add_child(top)
-	top.add_child(UiKit.char_icon(Collection.art_id(c), 64))
+	top.add_child(_char_art(c, Vector2(92, 132)))
 	var info: VBoxContainer = UiKit.vbox(2)
 	top.add_child(info)
-	info.add_child(UiKit.label(Collection.char_name(c["id"]) + ("  " + tr("CHAR_SUB_TAG") if Collection.is_sub(c["id"]) else ""), 11))
+	info.add_child(UiKit.label(Collection.char_name(c["id"]) + ("  " + tr("CHAR_SUB_TAG") if Collection.is_sub(c["id"]) else ""), 13, UiKit.FOCUS))
 	info.add_child(UiKit.grade_badge(c["grade"], false, int(c.get("stars", 0))))
 	if Advance.is_advanced(c):   # 전직 갈래 이름 + 문장
 		var adv_row: HBoxContainer = UiKit.hbox(3)
@@ -833,14 +1083,14 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 					text += " " + tr("CHAR_PASSIVE_LOCKED") % int(row["unlock_level"])
 				var pl: Label = UiKit.label(text, 7, Color(0.6, 1, 0.7) if open else UiKit.DIM)
 				pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				pl.custom_minimum_size.x = 230
+				pl.custom_minimum_size.x = 205
 				info.add_child(pl)
 				if Advance.is_advanced(c):   # 전직 패시브 (기본 패시브와 같이 열림)
 					var aid: String = Advance.of(c).to_upper()
 					var al: Label = UiKit.label(tr("CHAR_PASSIVE") % [tr("SKILL_" + _adv_passive_id(Advance.of(c)).to_upper()), tr("ADV_PASSIVE_DESC_" + aid)]
 							+ ("" if open else " " + tr("CHAR_PASSIVE_LOCKED") % int(row["unlock_level"])), 7, Color(0.75, 0.9, 1.0) if open else UiKit.DIM)
 					al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-					al.custom_minimum_size.x = 230
+					al.custom_minimum_size.x = 205
 					info.add_child(al)
 	var build: Dictionary = Collection.member_build(c)
 	var s: Dictionary = Combat.member_stats(DataDB.get_row("class_base_stats", "class", build["class"]), build)
@@ -851,32 +1101,58 @@ func _char_detail(box: VBoxContainer, c: Dictionary) -> void:
 		var wl: String = tr("MYTHIC_WORN") % [tr("SET_" + set_id.to_upper()), int(counts[set_id]), Mythic.SLOTS.size()]
 		if int(counts[set_id]) < Mythic.min_pieces():
 			wl += "  " + tr("MYTHIC_NO_EFFECT")   # 1부위는 효과 없음 (보고서 4장 7번)
-		box.add_child(UiKit.label(wl, 8, Grades.color("SSS")))
+		box.add_child(UiKit.label(wl, 8, UiKit.grade_color("SSS")))
 	if counts.size() >= 2:
 		var ml: Label = UiKit.label(tr("MYTHIC_MIXED"), 7, Color(1, 0.6, 0.4))
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ml.custom_minimum_size = Vector2(360, 0)
+		ml.custom_minimum_size = Vector2(DETAIL_W - 26.0, 0)
 		box.add_child(ml)
 	for slot: String in Collection.SLOTS:
 		var it: Dictionary = Collection.equipped(int(c["uid"]), slot)
 		var text: String = tr("SLOT_" + slot.to_upper()) + ": " + (tr("SLOT_EMPTY") if it.is_empty() else
 				"%s  %s  +%d" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"])])
-		var b: Button = UiKit.button(text, _open_equip_picker.bind(slot), Vector2(360, 18))
+		var b: Button = UiKit.button(text, _open_equip_picker.bind(slot), Vector2(DETAIL_W - 24.0, 20))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(b)
+		if not it.is_empty():
+			_item_look(b, it)
 		box.add_child(b)
 		if not it.is_empty() and EquipOptions.line(it) != "":
 			var ol: Label = UiKit.label(EquipOptions.line(it), 7, UiKit.DIM)
 			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # 신화는 옵션 4개 + 고유 효과라 길어짐
-			ol.custom_minimum_size = Vector2(360, 0)
+			ol.custom_minimum_size = Vector2(DETAIL_W - 26.0, 0)
 			box.add_child(ol)
-	var row: HBoxContainer = UiKit.hbox(6)
-	box.add_child(row)
+	UiKit.wrap_labels(box, DETAIL_W - PAD * 2.0 - 10.0)
+	var row: HBoxContainer = UiKit.hbox(5)
+	outer.add_child(row)
 	var in_roster: bool = GameState.profile["roster"].has(int(c["uid"]))
-	row.add_child(UiKit.button(tr("CHAR_ROSTER_OUT" if in_roster else "CHAR_ROSTER_IN"), _toggle_roster.bind(int(c["uid"])), Vector2(120, 18)))
+	row.add_child(UiKit.button(tr("CHAR_ROSTER_OUT" if in_roster else "CHAR_ROSTER_IN"), _toggle_roster.bind(int(c["uid"])), Vector2(104, 20)))
 	if not Collection.is_sub(String(c["id"])):   # 전직 (S등급부터, 전직기획 1장)
-		row.add_child(UiKit.button(tr("ADV_RE_BUTTON" if Advance.is_advanced(c) else "ADV_BUTTON"), _open_advance_picker, Vector2(60, 18)))
+		row.add_child(UiKit.button(tr("ADV_RE_BUTTON" if Advance.is_advanced(c) else "ADV_BUTTON"), _open_advance_picker, Vector2(66, 20)))
 	var dis_text: String = tr("CHAR_DISMANTLE_CONFIRM") % Grades.dismantle_gold(c["grade"]) if _confirm_dismantle == int(c["uid"]) else tr("CHAR_DISMANTLE")
-	row.add_child(UiKit.button(dis_text, _dismantle_char.bind(int(c["uid"])), Vector2(170, 18)))
+	row.add_child(UiKit.button(dis_text, _dismantle_char.bind(int(c["uid"])), Vector2(138, 20)))
+
+
+## 캐릭터 큰 그림: 키아트(직업·전직), 없으면 전투 그림. 등급 색 금테
+func _char_art(c: Dictionary, size: Vector2) -> Control:
+	var root: Panel = Panel.new()
+	root.custom_minimum_size = size
+	root.add_theme_stylebox_override("panel", UiKit.card_box(Grades.color(String(c["grade"]))))
+	var id: String = Collection.art_id(c)
+	var path: String = "res://assets/ui/keyart/%s.png" % id
+	var art: TextureRect = UiKit.char_icon(id, int(size.x) - 6)
+	if ResourceLoader.exists(path):
+		art = TextureRect.new()
+		art.texture = load(HdArt.path(path))
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.clip_contents = true
+	art.position = Vector2(3, 3)
+	art.size = size - Vector2(6, 6)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(art)
+	return root
 
 
 # ---------------------------------------------------------------- 전직 (전직기획 v1)
@@ -910,7 +1186,7 @@ func _build_advance_picker(box: VBoxContainer, c: Dictionary) -> void:
 		var b: Button = _advance_card(cards, c, row, readv)
 		if focus == null and not b.disabled:
 			focus = b
-	box.add_child(UiKit.button(tr("ADV_BACK"), _close_picker, Vector2(80, 16)))
+	box.add_child(UiKit.button(tr("ADV_BACK"), _close_picker, Vector2(90, 18)))
 	if focus != null:
 		focus.grab_focus.call_deferred()
 
@@ -918,13 +1194,17 @@ func _build_advance_picker(box: VBoxContainer, c: Dictionary) -> void:
 func _advance_card(parent: HBoxContainer, c: Dictionary, row: Dictionary, readv: bool) -> Button:
 	var adv_id: String = String(row["id"])
 	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.frame_box(Color(0.9, 0.95, 1.2) if Advance.of(c) == adv_id else Color.WHITE, 2))
-	panel.custom_minimum_size = Vector2(176, 0)
+	panel.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.FOCUS if Advance.of(c) == adv_id else Color(UiKit.LINE, 0.7)))
+	panel.custom_minimum_size = Vector2(257, 0)
 	parent.add_child(panel)
+	var pad: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 6)
+	panel.add_child(pad)
 	var v: VBoxContainer = UiKit.vbox(1)
-	panel.add_child(v)
+	pad.add_child(v)
 	AdvanceInfo.add_lines(v, row)   # 이름·역할·주 능력치·보정·스킬 (체험판 갈래 고르기와 같이 씀)
-	UiKit.wrap_labels(v, 156)
+	UiKit.wrap_labels(v, 240)
 	var reason: String = Advance.can_readvance(c, adv_id) if readv else Advance.can_advance(c, adv_id)
 	var text: String
 	if readv and Advance.of(c) == adv_id:
@@ -933,7 +1213,7 @@ func _advance_card(parent: HBoxContainer, c: Dictionary, row: Dictionary, readv:
 		text = tr("ADV_RE_CONFIRM" if readv else "ADV_CONFIRM")
 	else:
 		text = tr("ADV_RE_DO" if readv else "ADV_DO")
-	var b: Button = UiKit.button(text, _press_advance.bind(int(c["uid"]), adv_id), Vector2(156, 18))
+	var b: Button = UiKit.button(text, _press_advance.bind(int(c["uid"]), adv_id), Vector2(240, 20))
 	b.disabled = reason != ""
 	v.add_child(b)
 	if reason != "" and not (readv and Advance.of(c) == adv_id):
@@ -1043,14 +1323,18 @@ func _open_equip_picker(slot: String) -> void:
 	_refresh()
 
 
+## 장비 버튼: 앞에 아이콘, 글은 등급 색
+func _item_look(b: Button, it: Dictionary, size: int = 16) -> void:
+	b.icon = UiKit.small_texture(Collection.item_icon(it), size)
+	b.add_theme_constant_override("icon_max_width", size)
+	b.add_theme_color_override("font_color", UiKit.grade_color(String(it["grade"])))
+
+
 func _build_equip_picker(box: VBoxContainer, c: Dictionary, slot: String) -> void:
 	box.add_child(UiKit.label(tr("EQUIP_PICK") % tr("SLOT_" + slot.to_upper()), 9, UiKit.FOCUS))
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(370, 250))
-	sc.add_child(list)
-	box.add_child(sc)
+	var list: VBoxContainer = _list(box, DETAIL_W - PAD * 2.0)
 	var cur: Dictionary = Collection.equipped(int(c["uid"]), slot)
-	var first: Button = UiKit.button(tr("EQUIP_REMOVE"), _equip.bind(int(c["uid"]), -int(cur.get("uid", 0)) if not cur.is_empty() else 0), Vector2(360, 16))
+	var first: Button = UiKit.button(tr("EQUIP_REMOVE"), _equip.bind(int(c["uid"]), -int(cur.get("uid", 0)) if not cur.is_empty() else 0), Vector2(DETAIL_W - 24.0, 18))
 	list.add_child(first)
 	for it: Dictionary in GameState.profile["items"]:
 		if Collection.item_slot(it["kind"]) != slot or not Collection.can_equip(c, it):
@@ -1060,11 +1344,10 @@ func _build_equip_picker(box: VBoxContainer, c: Dictionary, slot: String) -> voi
 			var o: Dictionary = Collection.char_by_uid(int(it["owner"]))
 			owner_text = "  (" + Collection.char_name(o.get("id", "?")) + ")"
 		var b: Button = UiKit.button("%s  %s  +%d%s%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]), owner_text,
-				_set_tag(int(c["uid"]), slot, it)], _equip.bind(int(c["uid"]), int(it["uid"])), Vector2(360, 18))
+				_set_tag(int(c["uid"]), slot, it)], _equip.bind(int(c["uid"]), int(it["uid"])), Vector2(DETAIL_W - 24.0, 20))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.icon = load(Collection.item_icon(it)) if ResourceLoader.exists(Collection.item_icon(it)) else null
-		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 14)
+		UiKit.row_style(b)
+		_item_look(b, it)
 		list.add_child(b)
 	first.grab_focus.call_deferred()
 
@@ -1096,50 +1379,43 @@ func _equip(char_uid: int, item_uid: int) -> void:
 # ---------------------------------------------------------------- 합성
 
 func _build_fusion() -> void:
-	var v: VBoxContainer = UiKit.vbox(4)
-	_content.add_child(v)
 	var modes: HBoxContainer = UiKit.hbox(4)
-	v.add_child(modes)
-	var b1: Button = UiKit.button(tr("FUSION_CHARS"), _fusion_mode.bind(false), Vector2(80, 16))
-	var b2: Button = UiKit.button(tr("FUSION_ITEMS"), _fusion_mode.bind(true), Vector2(80, 16))
-	var b3: Button = UiKit.button(tr("FUSION_MYTHIC"), _fusion_mythic_mode, Vector2(80, 16))
+	_content.add_child(modes)
+	var b1: Button = UiKit.button(tr("FUSION_CHARS"), _fusion_mode.bind(false), Vector2(86, 17))
+	var b2: Button = UiKit.button(tr("FUSION_ITEMS"), _fusion_mode.bind(true), Vector2(86, 17))
+	var b3: Button = UiKit.button(tr("FUSION_MYTHIC"), _fusion_mythic_mode, Vector2(86, 17))
 	modes.add_child(b1)
 	modes.add_child(b2)
 	modes.add_child(b3)
 	for mb: Button in [b1, b2, b3]:
 		mb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # 도움말이 두 줄이어도 버튼은 그대로
-	(b3 if _fusion_mythic else (b2 if _fusion_items else b1)).add_theme_color_override("font_color", UiKit.FOCUS)
+	UiKit.mark_selected(b3 if _fusion_mythic else (b2 if _fusion_items else b1), true)
 	if _fusion_mythic:
-		_build_mythic(v, b3)
+		_build_mythic(_pane(0, 21, CONTENT_SIZE.x, CONTENT_SIZE.y - 21.0, true), b3)
 		return
 	var help: Label = UiKit.label(tr("FUSION_HELP"), 7, UiKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.custom_minimum_size = Vector2(330, 0)
+	help.custom_minimum_size = Vector2(262, 0)
 	modes.add_child(help)
-	var h: HBoxContainer = UiKit.hbox(10)
-	v.add_child(h)
 	# 대상 목록
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(230, 260))
-	sc.add_child(list)
-	h.add_child(sc)
+	var list: VBoxContainer = _list(_pane(0, 21, LIST_W, CONTENT_SIZE.y - 21.0))
 	var targets: Array = GameState.profile["items"] if _fusion_items else _sorted_chars()
 	var focus: Button = null
 	for e: Dictionary in targets:
 		var b: Button
 		if _fusion_items:
 			b = UiKit.button("%s  %s  +%d" % [Collection.item_name(e), Grades.label_of(e, true), int(e["enh"])],
-					_fusion_select.bind(int(e["uid"])), Vector2(222, 18))
+					_fusion_select.bind(int(e["uid"])), Vector2(LIST_W - 21.0, 20))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			UiKit.row_style(b, int(e["uid"]) == _fusion_target)
+			_item_look(b, e)
 		else:
-			b = _char_row(e, _fusion_select.bind(int(e["uid"])), GameState.profile["roster"].has(int(e["uid"])))
+			b = _char_row(e, _fusion_select.bind(int(e["uid"])), GameState.profile["roster"].has(int(e["uid"])), int(e["uid"]) == _fusion_target)
 		list.add_child(b)
 		if int(e["uid"]) == _fusion_target:
 			focus = b
 	# 오른쪽: 대상 정보 + 재료
-	var right: VBoxContainer = UiKit.vbox(3)
-	right.custom_minimum_size = Vector2(370, 0)
-	h.add_child(right)
+	var right: VBoxContainer = _pane(CONTENT_SIZE.x - DETAIL_W, 21, DETAIL_W, CONTENT_SIZE.y - 21.0, true)
 	var target: Dictionary = Collection.item_by_uid(_fusion_target) if _fusion_items else Collection.char_by_uid(_fusion_target)
 	if target.is_empty():
 		right.add_child(UiKit.label(tr("FUSION_PICK_TARGET"), 9, UiKit.DIM))
@@ -1149,14 +1425,18 @@ func _build_fusion() -> void:
 	var name: String = Collection.item_name(target) if _fusion_items else Collection.char_name(target["id"])
 	var head: HBoxContainer = UiKit.hbox(6)
 	right.add_child(head)
-	head.add_child(UiKit.label(name, 10))
+	if _fusion_items:
+		head.add_child(UiKit.item_icon(target, 26))
+	else:
+		head.add_child(UiKit.portrait_slot(Collection.art_id(target), 26, true))
+	head.add_child(UiKit.label(name, 11, UiKit.FOCUS))
 	head.add_child(UiKit.grade_badge(target["grade"], _fusion_items, int(target.get("stars", 0))))
 	if _fusion_items:
 		head.add_child(UiKit.label(tr("ITEM_ENH") % [int(target["enh"]), Grades.enhance_cap(target["grade"])], 8, UiKit.DIM))
 		if EquipOptions.line(target) != "":
 			var ol: Label = UiKit.label(EquipOptions.line(target), 7, UiKit.DIM)
 			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			ol.custom_minimum_size = Vector2(360, 0)
+			ol.custom_minimum_size = Vector2(DETAIL_W - 26.0, 0)
 			right.add_child(ol)
 	else:
 		head.add_child(UiKit.label(tr("CHAR_LEVEL") % [int(target["level"]), Grades.level_cap(target["grade"])], 8, UiKit.DIM))
@@ -1167,11 +1447,14 @@ func _build_fusion() -> void:
 	if need > 0:
 		var auto_row: HBoxContainer = UiKit.hbox(6)
 		right.add_child(auto_row)
-		auto_row.add_child(UiKit.label(tr("FUSION_HINT_ITEM" if _fusion_items else "FUSION_HINT_CHAR") % need, 7, UiKit.DIM))
+		var need_l: Label = UiKit.label(tr("FUSION_HINT_ITEM" if _fusion_items else "FUSION_HINT_CHAR") % need, 7, UiKit.DIM)
+		need_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		need_l.custom_minimum_size.x = DETAIL_W - PAD * 2.0 - 150.0
+		auto_row.add_child(need_l)
 		var plan: Dictionary = Fusion.auto_plan(target, not _fusion_items)
 		var n: int = (plan["uids"] as Array).size()
 		var at: String = tr("FUSION_AUTO_CONFIRM") % [n, UiKit.num(int(plan["cost"]))] if _confirm_auto 				else tr("FUSION_AUTO") % n
-		var ab: Button = UiKit.button(at, _auto_fusion, Vector2(150, 16))
+		var ab: Button = UiKit.button(at, _auto_fusion, Vector2(140, 17))
 		ab.disabled = n == 0
 		if n == 0:
 			ab.tooltip_text = tr("FUSION_AUTO_NONE")
@@ -1183,16 +1466,13 @@ func _build_fusion() -> void:
 	for size: String in ["S", "M", "L"]:
 		var key: String = ("equip_" if _fusion_items else "char_") + size
 		var n: int = int(GameState.profile["packs"].get(key, 0))
-		var pb: Button = UiKit.button(tr("PACK_SIZE_" + size) + " ×%d" % n, _use_pack.bind(key), Vector2(70, 16))
+		var pb: Button = UiKit.button(tr("PACK_SIZE_" + size) + " ×%d" % n, _use_pack.bind(key), Vector2(66, 17))
 		var useful: bool = Fusion.can_use_pack(target, not _fusion_items)
 		pb.tooltip_text = tr("PACK_EXP_TIP") % [tr("PACK_" + key.to_upper()), UiKit.num(Fusion.pack_exp(key))] if useful else tr("PACK_AT_CAP_ITEM" if _fusion_items else "PACK_AT_CAP_CHAR")
 		pb.disabled = n <= 0 or not useful
 		packs.add_child(pb)
 	right.add_child(UiKit.label(tr("FUSION_MATERIALS"), 8, UiKit.FOCUS))
-	var mats: VBoxContainer = UiKit.vbox(2)
-	var msc: ScrollContainer = UiKit.scroll(Vector2(370, 150))
-	msc.add_child(mats)
-	right.add_child(msc)
+	var mats: VBoxContainer = _list(right, DETAIL_W - PAD * 2.0)
 	var any: bool = false
 	var pool: Array = GameState.profile["items"] if _fusion_items else GameState.profile["chars"]
 	for m: Dictionary in pool:
@@ -1210,7 +1490,8 @@ func _build_fusion() -> void:
 		var row_text: String = tr("FUSION_ROW") % [mname + used, Grades.label_of(m, _fusion_items), UiKit.num(int(pv["cost"]))]
 		if _confirm_fusion == int(m["uid"]):
 			row_text = tr("FUSION_ROW_CONFIRM") % (mname + used)
-		var b: Button = UiKit.button(row_text, _do_fusion.bind(int(m["uid"])), Vector2(360, 16))
+		var b: Button = UiKit.button(row_text, _do_fusion.bind(int(m["uid"])), Vector2(DETAIL_W - 24.0, 18))
+		UiKit.row_style(b, _confirm_fusion == int(m["uid"]))
 		if _precious_material(target, m):
 			b.add_theme_color_override("font_color", UiKit.FOCUS)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1245,14 +1526,14 @@ func _build_mythic(v: VBoxContainer, focus: Button) -> void:
 		_mythic_class = Collection.class_ids()[0]
 	var top: HBoxContainer = UiKit.hbox(6)
 	v.add_child(top)
-	top.add_child(UiKit.button(tr("MYTHIC_CLASS") % Collection.char_name(_mythic_class), _cycle_mythic_class, Vector2(150, 16)))
+	top.add_child(UiKit.button(tr("MYTHIC_CLASS") % Collection.char_name(_mythic_class), _cycle_mythic_class, Vector2(150, 18)))
 	top.add_child(UiKit.label(tr("MYTHIC_HELP"), 7, UiKit.DIM))
 	for set_id: String in Mythic.available_sets():
 		var box: VBoxContainer = UiKit.vbox(2)
 		v.add_child(box)
 		var head: HBoxContainer = UiKit.hbox(6)
 		box.add_child(head)
-		head.add_child(UiKit.label(tr("SET_" + set_id.to_upper()), 10, Grades.color("SSS")))
+		head.add_child(UiKit.label(tr("SET_" + set_id.to_upper()), 10, UiKit.grade_color("SSS")))
 		head.add_child(UiKit.label(tr("MYTHIC_SHARDS") % [Mythic.shards(set_id), Mythic.craft_cost(set_id)], 8))
 		head.add_child(UiKit.label(tr("MYTHIC_SOURCE") % Mythic.set_floor(set_id), 7, UiKit.DIM))
 		box.add_child(UiKit.label(tr("MYTHIC_SET2") % [FloorInfo.elem_text(Mythic.set_element(set_id)),
@@ -1265,7 +1546,7 @@ func _build_mythic(v: VBoxContainer, focus: Button) -> void:
 		for slot: String in Mythic.SLOTS:
 			var kind: String = Mythic.kind_for(_mythic_class, slot)
 			var b: Button = UiKit.button(tr("MYTHIC_CRAFT") % Collection.item_name({"kind": kind, "element": ring_elem}),
-					_craft_mythic.bind(set_id, slot), Vector2(140, 16))
+					_craft_mythic.bind(set_id, slot), Vector2(168, 18))
 			b.disabled = block != ""
 			row.add_child(b)
 	focus.grab_focus.call_deferred()
@@ -1361,8 +1642,8 @@ func _use_pack(key: String) -> void:
 # ---------------------------------------------------------------- 상점
 
 func _build_shop() -> void:
-	var v: VBoxContainer = UiKit.vbox(5)
-	_content.add_child(v)
+	var v: VBoxContainer = _pane(0, 0, CONTENT_SIZE.x, CONTENT_SIZE.y, true)
+	v.add_theme_constant_override("separation", 5)
 	if not Shop.is_open():
 		v.add_child(UiKit.label(tr("SHOP_LOCKED"), 10, UiKit.DIM))
 		return
@@ -1376,11 +1657,13 @@ func _build_shop() -> void:
 	for i: int in stock.size():
 		var e: Dictionary = stock[i]
 		var col: VBoxContainer = UiKit.vbox(2)
-		var b: Button = UiKit.card_button(e, _buy.bind(i), Vector2(96, 104))
+		var b: Button = UiKit.card_button(e, _buy.bind(i), Vector2(81, 132))
 		b.disabled = e["sold"]
 		col.add_child(b)
-		col.add_child(UiKit.label(tr("SHOP_SOLD") if e["sold"] else tr("UI_GOLD_AMOUNT") % int(e["price"]), 8,
-				UiKit.DIM if e["sold"] else Color(1, 0.85, 0.3)))
+		var pl: Label = (UiKit.label(tr("SHOP_SOLD") if e["sold"] else tr("UI_GOLD_AMOUNT") % int(e["price"]), 8,
+				UiKit.DIM if e["sold"] else Color(1, 0.87, 0.5)))
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(pl)
 		grid.add_child(col)
 		if first == null and not e["sold"]:
 			first = b
@@ -1395,25 +1678,22 @@ func _build_shop() -> void:
 		var e: Dictionary = istock[i]
 		var id: String = String(e["id"])
 		var ib: Button = UiKit.button("%s\n%s" % [Consumables.item_name(id), tr("SHOP_ITEM_LEFT") % [UiKit.num(Consumables.price(id)), int(e["left"])]],
-				_buy_item.bind(i), Vector2(118, 30))
-		UiKit.set_consumable_icon(ib, id, 16)
+				_buy_item.bind(i), Vector2((CONTENT_SIZE.x - PAD * 2.0 - 4.0 * float(istock.size() - 1)) / float(istock.size()), 38))
+		UiKit.set_consumable_icon(ib, id, 22)
 		ib.tooltip_text = Consumables.item_desc(id)
 		ib.disabled = int(e["left"]) <= 0
-		ib.add_theme_font_size_override("font_size", 8)
+		ib.add_theme_font_size_override("font_size", GameFonts.px(7))
+		ib.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		irow.add_child(ib)
 	var row: HBoxContainer = UiKit.hbox(8)
 	v.add_child(row)
-	var r1: Button = UiKit.button(tr("SHOP_RANDOM1") % UiKit.num(Shop.random1_price()), _shop_draw.bind(1), Vector2(180, 20))
-	row.add_child(r1)
-	row.add_child(UiKit.button(tr("SHOP_RANDOM10") % UiKit.num(Shop.random10_price()), _shop_draw.bind(10), Vector2(180, 20)))
-	if not _last_draw.is_empty():
-		var parts: Array[String] = []
-		for c: Dictionary in _last_draw:
-			parts.append("%s(%s)" % [CardRewards.describe(c), c["grade"]])
-		var l: Label = UiKit.label(tr("SHOP_GOT") + " " + ", ".join(parts), 7)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(600, 0)
-		v.add_child(l)
+	# 금화 → 뽑기코인, 인형뽑기 (2026-12-28)
+	var r1: Button = UiKit.button(tr("SHOP_COIN") % [1, UiKit.num(Shop.coin_price(1))], _buy_coins.bind(1), Vector2(168, 28))
+	var r10: Button = UiKit.button(tr("SHOP_COIN") % [10, UiKit.num(Shop.coin_price(10))], _buy_coins.bind(10), Vector2(168, 28))
+	for b: Button in [r1, r10]:
+		UiKit.set_consumable_icon(b, Claw.COINS[Claw.NORMAL], 16)
+		row.add_child(b)
+	row.add_child(_claw_button(Vector2(170, 28)))
 	(first if first != null else r1).grab_focus.call_deferred()
 
 
@@ -1433,36 +1713,53 @@ func _buy_item(i: int) -> void:
 	_refresh()
 
 
-func _shop_draw(times: int) -> void:
-	var r: Dictionary = Shop.draw(times)
-	if r["error"] != "":
-		_say(tr(r["error"]))
-		return
-	_last_draw = r["cards"]
-	_say(tr("SHOP_BOUGHT"))
-	_save()
+func _buy_coins(amount: int) -> void:
+	var err: String = Shop.buy_coins(amount)
+	_say(tr(err) if err != "" else tr("SHOP_COIN_BOUGHT") % amount)
+	if err == "":
+		AudioBus.sfx("gold")
+		_save()
 	_refresh()
+
+
+## 인형뽑기 버튼 (출진 전·상점·가방): 남은 코인 수를 같이 보여 줌
+func _claw_button(size: Vector2) -> Button:
+	var b: Button = UiKit.button(tr("MENU_CLAW") % Claw.total_coins(), _open_claw, size)
+	UiKit.set_consumable_icon(b, Claw.COINS[Claw.NORMAL], 16)
+	UiKit.make_primary(b, 9)
+	return b
+
+
+func _open_claw() -> void:
+	var hidden: Array = get_children().filter(func(c: Node) -> bool: return c is Control and (c as Control).visible)
+	for c: Control in hidden:   # 뒤 버튼으로 포커스가 새지 않게
+		c.visible = false
+	var cs: ClawScreen = ClawScreen.new()
+	add_child(cs)
+	cs.closed.connect(func() -> void:
+		cs.queue_free()
+		for c: Control in hidden:
+			c.visible = true
+		_refresh())
 
 
 # ---------------------------------------------------------------- 가방 (소모품·무기 강화)
 
 func _build_items() -> void:
-	var v: VBoxContainer = UiKit.vbox(4)
-	_content.add_child(v)
 	var modes: HBoxContainer = UiKit.hbox(4)
-	v.add_child(modes)
-	var bu: Button = UiKit.button(tr("ITEMS_MODE_USE"), _items_set_mode.bind("use"), Vector2(80, 16))
-	var be: Button = UiKit.button(tr("ITEMS_MODE_ENHANCE"), _items_set_mode.bind("enhance"), Vector2(80, 16))
+	_content.add_child(modes)
+	var bu: Button = UiKit.button(tr("ITEMS_MODE_USE"), _items_set_mode.bind("use"), Vector2(86, 17))
+	var be: Button = UiKit.button(tr("ITEMS_MODE_ENHANCE"), _items_set_mode.bind("enhance"), Vector2(86, 17))
 	modes.add_child(bu)
 	modes.add_child(be)
-	(be if _items_mode == "enhance" else bu).add_theme_color_override("font_color", UiKit.FOCUS)
+	UiKit.mark_selected(be if _items_mode == "enhance" else bu, true)
 	var ready: Array = Consumables.pending_buffs()
 	var ready_text: String = tr("ITEM_READY_NONE") % int(Consumables.rule("hunt_per_floor", 3)) if ready.is_empty() 			else tr("ITEM_READY_LIST") % ", ".join(ready.map(func(i: Variant) -> String: return Consumables.item_name(String(i))))
 	modes.add_child(UiKit.label(ready_text, 7, UiKit.FOCUS if not ready.is_empty() else UiKit.DIM))
 	if _items_mode == "enhance":
-		_build_enhance(v)
+		_build_enhance()
 	else:
-		_build_item_use(v)
+		_build_item_use()
 
 
 func _items_set_mode(m: String) -> void:
@@ -1471,15 +1768,8 @@ func _items_set_mode(m: String) -> void:
 	_refresh()
 
 
-func _build_item_use(v: VBoxContainer) -> void:
-	var help: Label = UiKit.label(tr("ITEMS_HELP"), 7, UiKit.DIM)
-	v.add_child(help)
-	var h: HBoxContainer = UiKit.hbox(10)
-	v.add_child(h)
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(220, 240))
-	sc.add_child(list)
-	h.add_child(sc)
+func _build_item_use() -> void:
+	var list: VBoxContainer = _list(_pane(0, 21, LIST_W, CONTENT_SIZE.y - 21.0))
 	var owned: Array = Consumables.owned()
 	if owned.is_empty() and Consumables.pending_buffs().is_empty():
 		list.add_child(UiKit.label(tr("ITEMS_EMPTY"), 8, UiKit.DIM))
@@ -1487,8 +1777,9 @@ func _build_item_use(v: VBoxContainer) -> void:
 	for e: Dictionary in owned:
 		var id: String = String(e["id"])
 		var b: Button = UiKit.button("%s  %s  [%s]" % [Consumables.item_name(id), tr("ITEM_COUNT") % int(e["count"]),
-				tr("ITEM_CAT_" + Consumables.category(id).to_upper())], _item_select.bind(id), Vector2(212, 18))
+				tr("ITEM_CAT_" + Consumables.category(id).to_upper())], _item_select.bind(id), Vector2(LIST_W - 21.0, 21))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(b, id == _item_sel)
 		UiKit.set_consumable_icon(b, id)
 		b.tooltip_text = Consumables.item_desc(id)
 		list.add_child(b)
@@ -1497,15 +1788,17 @@ func _build_item_use(v: VBoxContainer) -> void:
 	# 쓰기로 한 사냥 아이템도 목록에 (0개여도 취소할 수 있게)
 	for id: Variant in Consumables.pending_buffs():
 		if Consumables.count(String(id)) <= 0:
-			var b: Button = UiKit.button("%s  ✓" % Consumables.item_name(String(id)), _item_select.bind(String(id)), Vector2(212, 18))
+			var b: Button = UiKit.button("%s  ✓" % Consumables.item_name(String(id)), _item_select.bind(String(id)), Vector2(LIST_W - 21.0, 21))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			UiKit.row_style(b, String(id) == _item_sel)
 			UiKit.set_consumable_icon(b, String(id))
 			list.add_child(b)
 			if String(id) == _item_sel:
 				focus = b
-	var right: VBoxContainer = UiKit.vbox(3)
-	right.custom_minimum_size = Vector2(380, 0)
-	h.add_child(right)
+	var right: VBoxContainer = _pane(CONTENT_SIZE.x - DETAIL_W, 21, DETAIL_W, CONTENT_SIZE.y - 21.0, true)
+	var help: Label = UiKit.label(tr("ITEMS_HELP"), 7, UiKit.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(help)
 	if _item_sel == "" or (Consumables.count(_item_sel) <= 0 and not Consumables.is_pending(_item_sel)):
 		_item_sel = ""
 		if list.get_child_count() > 0 and list.get_child(0) is Button:
@@ -1514,20 +1807,21 @@ func _build_item_use(v: VBoxContainer) -> void:
 	var id: String = _item_sel
 	var head: HBoxContainer = UiKit.hbox(6)
 	right.add_child(head)
-	head.add_child(UiKit.consumable_icon(id, 32))
-	var title: Label = UiKit.label("%s  %s" % [Consumables.item_name(id), tr("ITEM_COUNT") % Consumables.count(id)], 10, UiKit.FOCUS)
+	head.add_child(UiKit.consumable_icon(id, 48))
+	var title: Label = UiKit.label("%s  %s" % [Consumables.item_name(id), tr("ITEM_COUNT") % Consumables.count(id)], 12, UiKit.FOCUS)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(title)
 	var d: Label = UiKit.label(Consumables.item_desc(id), 8)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size = Vector2(370, 0)
+	d.custom_minimum_size = Vector2(DETAIL_W - 20.0, 0)
 	right.add_child(d)
 	match Consumables.category(id):
 		"hunt":
 			if Consumables.is_pending(id):
-				right.add_child(UiKit.button(tr("ITEM_CANCEL"), _item_cancel.bind(id), Vector2(140, 18)))
+				right.add_child(UiKit.button(tr("ITEM_CANCEL"), _item_cancel.bind(id), Vector2(140, 20)))
 			else:
-				var rb: Button = UiKit.button(tr("ITEM_READY"), _item_ready.bind(id), Vector2(140, 18))
+				var rb: Button = UiKit.button(tr("ITEM_READY"), _item_ready.bind(id), Vector2(140, 22))
+				UiKit.make_primary(rb, 10)
 				right.add_child(rb)
 		"enhance":
 			if id == Consumables.HAMMER:
@@ -1536,6 +1830,8 @@ func _build_item_use(v: VBoxContainer) -> void:
 				right.add_child(UiKit.button(tr("ITEMS_MODE_ENHANCE"), _items_set_mode.bind("enhance"), Vector2(140, 18)))
 		"growth":
 			_item_targets(right, id, false)
+		"claw":
+			right.add_child(_claw_button(Vector2(180, 24)))
 	if focus != null:
 		focus.grab_focus.call_deferred()
 
@@ -1543,14 +1839,13 @@ func _build_item_use(v: VBoxContainer) -> void:
 ## 성장 아이템·장인의 망치: 쓸 대상 목록 (캐릭터 또는 장비)
 func _item_targets(box: VBoxContainer, id: String, equip: bool) -> void:
 	box.add_child(UiKit.label(tr("ITEM_USE_ON") % Consumables.item_name(id), 8, UiKit.DIM))
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(380, 170))
-	sc.add_child(list)
-	box.add_child(sc)
+	var list: VBoxContainer = _list(box, DETAIL_W - PAD * 2.0)
 	if equip:
 		for it: Dictionary in GameState.profile["items"]:
 			var b: Button = UiKit.button("%s  %s  +%d/+%d" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]),
-					Grades.enhance_cap(it["grade"])], _item_use.bind(id, int(it["uid"])), Vector2(370, 16))
+					Grades.enhance_cap(it["grade"])], _item_use.bind(id, int(it["uid"])), Vector2(DETAIL_W - 24.0, 19))
+			UiKit.row_style(b)
+			_item_look(b, it)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.disabled = int(it["enh"]) >= Grades.enhance_cap(it["grade"])
 			list.add_child(b)
@@ -1608,13 +1903,8 @@ func _item_use(id: String, uid: int) -> void:
 
 
 ## 무기 강화 (강화석 확률 강화, 등급 상한 안에서)
-func _build_enhance(v: VBoxContainer) -> void:
-	var h: HBoxContainer = UiKit.hbox(10)
-	v.add_child(h)
-	var list: VBoxContainer = UiKit.vbox(2)
-	var sc: ScrollContainer = UiKit.scroll(Vector2(240, 250))
-	sc.add_child(list)
-	h.add_child(sc)
+func _build_enhance() -> void:
+	var list: VBoxContainer = _list(_pane(0, 21, LIST_W, CONTENT_SIZE.y - 21.0))
 	var weapons: Array = GameState.profile["items"].filter(func(it: Dictionary) -> bool:
 		return Collection.item_slot(String(it["kind"])) == "weapon")
 	weapons.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Recommend.item_score(a) > Recommend.item_score(b))
@@ -1624,14 +1914,15 @@ func _build_enhance(v: VBoxContainer) -> void:
 		if int(it.get("owner", 0)) != 0:
 			owner = " ⚔"
 		var b: Button = UiKit.button("%s  %s  +%d/+%d%s" % [Collection.item_name(it), Grades.label_of(it, true), int(it["enh"]),
-				Grades.enhance_cap(it["grade"]), owner], _enh_select.bind(int(it["uid"])), Vector2(232, 18))
+				Grades.enhance_cap(it["grade"]), owner], _enh_select.bind(int(it["uid"])), Vector2(LIST_W - 21.0, 21))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.row_style(b, int(it["uid"]) == _enh_uid)
+		_item_look(b, it)
 		list.add_child(b)
 		if int(it["uid"]) == _enh_uid:
 			focus = b
-	var right: VBoxContainer = UiKit.vbox(4)
-	right.custom_minimum_size = Vector2(360, 0)
-	h.add_child(right)
+	var right: VBoxContainer = _pane(CONTENT_SIZE.x - DETAIL_W, 21, DETAIL_W, CONTENT_SIZE.y - 21.0, true)
+	right.add_theme_constant_override("separation", 4)
 	right.add_child(UiKit.label(tr("ENH_STONES") % [Consumables.count(Consumables.STONE), Consumables.count(Consumables.BLESSED),
 			Consumables.count(Consumables.PROTECT)], 8, UiKit.FOCUS))
 	var it: Dictionary = Collection.item_by_uid(_enh_uid)
@@ -1643,7 +1934,8 @@ func _build_enhance(v: VBoxContainer) -> void:
 		return
 	var head: HBoxContainer = UiKit.hbox(6)
 	right.add_child(head)
-	head.add_child(UiKit.label(Collection.item_name(it), 10))
+	head.add_child(UiKit.item_icon(it, 44))
+	head.add_child(UiKit.label(Collection.item_name(it), 11, UiKit.FOCUS))
 	head.add_child(UiKit.grade_badge(it["grade"], true, int(it.get("stars", 0))))
 	head.add_child(UiKit.label(tr("ITEM_ENH") % [int(it["enh"]), Grades.enhance_cap(it["grade"])], 9, UiKit.FOCUS))
 	var enh: int = int(it["enh"])
@@ -1653,17 +1945,18 @@ func _build_enhance(v: VBoxContainer) -> void:
 	var tg: HBoxContainer = UiKit.hbox(4)
 	right.add_child(tg)
 	var bb: Button = UiKit.button(("☑ " if _enh_blessed else "☐ ") + tr("ENH_BLESSED_TOGGLE") % Consumables.count(Consumables.BLESSED),
-			_enh_toggle.bind("blessed"), Vector2(170, 16))
+			_enh_toggle.bind("blessed"), Vector2(157, 18))
 	UiKit.set_consumable_icon(bb, Consumables.BLESSED, 14)
 	bb.disabled = Consumables.count(Consumables.BLESSED) <= 0 and not _enh_blessed
 	tg.add_child(bb)
 	var pb: Button = UiKit.button(("☑ " if _enh_protect else "☐ ") + tr("ENH_PROTECT_TOGGLE") % Consumables.count(Consumables.PROTECT),
-			_enh_toggle.bind("protect"), Vector2(170, 16))
+			_enh_toggle.bind("protect"), Vector2(157, 18))
 	UiKit.set_consumable_icon(pb, Consumables.PROTECT, 14)
 	pb.disabled = Consumables.count(Consumables.PROTECT) <= 0 and not _enh_protect
 	tg.add_child(pb)
 	var reason: String = Consumables.enhance_reason(it, _enh_blessed, _enh_protect)
-	var go: Button = UiKit.button(tr("ENH_DO"), _enh_do, Vector2(170, 22))
+	var go: Button = UiKit.button(tr("ENH_DO"), _enh_do, Vector2(170, 26))
+	UiKit.make_primary(go, 11)
 	go.disabled = reason != ""
 	right.add_child(go)
 	if reason != "":
@@ -1676,7 +1969,7 @@ func _build_enhance(v: VBoxContainer) -> void:
 		parts.append("+%d→%d%%" % [lv + 1, roundi(Consumables.success_rate(lv) * 100.0)])
 	var t: Label = UiKit.label(tr("ENH_TABLE") % "  ".join(parts), 7, UiKit.DIM)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size = Vector2(350, 0)
+	t.custom_minimum_size = Vector2(DETAIL_W - 20.0, 0)
 	right.add_child(t)
 	(go if not go.disabled else (focus if focus != null else bb)).grab_focus.call_deferred()
 
@@ -1715,33 +2008,36 @@ func _enh_do() -> void:
 # ---------------------------------------------------------------- 시스템
 
 func _build_system() -> void:
-	var v: VBoxContainer = UiKit.vbox(6)
-	_content.add_child(v)
+	var v: VBoxContainer = _pane(0, 0, CONTENT_SIZE.x, CONTENT_SIZE.y, true)
+	v.add_theme_constant_override("separation", 5)
+	var btns: HBoxContainer = UiKit.hbox(6)
+	v.add_child(btns)
 	var b: Button = UiKit.button(tr("SYS_SAVE"), func() -> void:
-		_say(tr("SYS_SAVED") if SaveManager.save_current() else tr("SYS_SAVE_FAIL")), Vector2(200, 20))
-	v.add_child(b)
-	v.add_child(UiKit.button(tr("SET_TITLE"), func() -> void:
+		_say(tr("SYS_SAVED") if SaveManager.save_current() else tr("SYS_SAVE_FAIL")), Vector2(168, 24))
+	btns.add_child(b)
+	btns.add_child(UiKit.button(tr("SET_TITLE"), func() -> void:
 		var s: SettingsMenu = SettingsMenu.new()
 		add_child(s)
 		s.closed.connect(func() -> void:
 			SaveManager.save_current()
-			get_tree().reload_current_scene()), Vector2(200, 20)))
-	v.add_child(UiKit.button(tr("SYS_TITLE"), func() -> void:
+			get_tree().reload_current_scene()), Vector2(168, 24)))
+	btns.add_child(UiKit.button(tr("SYS_TITLE"), func() -> void:
 		SaveManager.save_current()
-		get_tree().change_scene_to_file("res://scenes/ui/title.tscn"), Vector2(200, 20)))
+		get_tree().change_scene_to_file("res://scenes/ui/title.tscn"), Vector2(168, 24)))
 	v.add_child(UiKit.label(tr("SYS_SAVE_PATH") % ProjectSettings.globalize_path(SaveManager.save_dir), 7, UiKit.DIM))
+	UiKit.wrap_labels(v, CONTENT_SIZE.x - PAD * 2.0)
 	# 업적 (기획서 9-8, 계정 데이터)
-	v.add_child(UiKit.label(tr("ACH_TITLE") % [Achievements.unlocked_count(), Achievements.list().size()], 9, UiKit.FOCUS))
+	v.add_child(UiKit.label(tr("ACH_TITLE") % [Achievements.unlocked_count(), Achievements.list().size()], 11, UiKit.FOCUS))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 1)
+	grid.add_theme_constant_override("v_separation", 3)
 	v.add_child(grid)
 	for a: Dictionary in Achievements.list():
 		var id: String = String(a["id"])
 		var done: bool = Achievements.is_unlocked(id)
 		var row: VBoxContainer = UiKit.vbox(0)
-		row.custom_minimum_size = Vector2(300, 0)
+		row.custom_minimum_size = Vector2(248, 0)
 		row.add_child(UiKit.label(("✓ " if done else "· ") + Achievements.title(id), 8, UiKit.FOCUS if done else UiKit.TEXT))
 		row.add_child(UiKit.label("   " + Achievements.desc(id), 7, UiKit.DIM))
 		grid.add_child(row)

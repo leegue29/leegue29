@@ -52,6 +52,7 @@ var _revived: bool = false
 var _reviving: bool = false
 var _split_done: bool = false
 var _scale: float = 1.0
+var _art_scale: float = 1.0   # 고해상도 그림을 게임 크기로 줄이는 값 (HdArt)
 var _anim_pos: Vector2 = Vector2.ZERO   # 그림이 따라가는 동작 위치 (부드럽게)
 var _squash: Vector3 = Vector3(1, 1, 0)
 var _squash_t: float = 0.0
@@ -127,13 +128,15 @@ func spawn(id: String, pos: Vector2, floor_num: int, opts: Dictionary = {}) -> v
 
 
 func _apply_look(texture_path: String, hurt: Array) -> void:
-	_sprite.texture = stage.texture(texture_path)
+	_sprite.texture = stage.texture(HdArt.path(texture_path))
 	var key: String = texture_path.trim_prefix("res://assets/").trim_suffix(".png")
-	var info: Dictionary = stage.sprite_meta(key)
+	var info: Dictionary = HdArt.info(key) if HdArt.has(key) else stage.sprite_meta(key)
+	_art_scale = 1.0 / HdArt.px(key)
+	_sprite.texture_filter = HdArt.filter_for(key)
 	var cell: float = float(info.get("cell", 96))
 	var foot: Array = info.get("foot", [cell / 2.0, cell - 6.0])
 	_sprite.offset = Vector2(cell / 2.0 - float(foot[0]), cell / 2.0 - float(foot[1]))
-	_sprite.scale = Vector2(_scale, _scale)
+	_sprite.scale = Vector2(_scale, _scale) * _art_scale
 	_sprite.position = Vector2.ZERO
 	_anim_pos = Vector2.ZERO
 	_squash_t = 0.0
@@ -802,6 +805,6 @@ func _animate(delta: float) -> void:
 	if _squash_t > 0.0:
 		_squash_t = maxf(0.0, _squash_t - delta)
 		var k: float = ease(_squash_t / _squash.z, 2.0)
-		_sprite.scale = Vector2(_scale * lerpf(1.0, _squash.x, k), _scale * lerpf(1.0, _squash.y, k))
+		_sprite.scale = Vector2(_scale * lerpf(1.0, _squash.x, k), _scale * lerpf(1.0, _squash.y, k)) * _art_scale
 	var fl: float = 1.4 if GameSettings.get_bool("reduce_flash") else 2.5   # 접근성: 번쩍임 줄이기
 	_sprite.modulate = Color(fl, fl, fl) if _flash > 0.0 else tint

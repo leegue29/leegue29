@@ -1,7 +1,7 @@
 extends Node
 ## 전역 게임 상태 (자동 로드: GameState)
 ## profile = 지금 저장 슬롯의 데이터 전부 (저장은 SaveManager). 구조는 new_profile() 참고.
-## run = 이번 출진 설정 (전투 속도·자동 전투·반복 횟수·자동 카드 선택), 저장하지 않음.
+## run = 이번 출진 설정 (전투 속도·자동 전투·반복 횟수), 저장하지 않음.
 
 enum Difficulty { EASY, NORMAL, HARD }
 
@@ -14,7 +14,7 @@ var difficulty: Difficulty = Difficulty.NORMAL
 var current_floor: int = 0
 var in_battle: bool = false  # 전투 중에는 저장 금지 (기획서 9-6)
 var profile: Dictionary = {}
-var run: Dictionary = {"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 0, "pick": "character", "results": []}
+var run: Dictionary = {"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 0, "results": []}
 
 
 func _ready() -> void:
@@ -65,6 +65,7 @@ func new_profile(diff: Difficulty, start_class: String, start_advance: String = 
 	current_floor = 1
 	if Shop.is_open():
 		Shop.refresh_stock()
+	Claw.add_coins(Claw.NORMAL, int(Claw.cfg()["start_coins"]))   # 첫 전투 전에 인형뽑기를 해 보게
 	set_flag("starter_pack", "pending")   # 튜토리얼 영상 뒤 첫 로비에서 초보팩 (CardRewards.open_starter_pack)
 	print("[GameState] 새로 시작: %s%s, 난이도 %d" % [start_class, (" → " + start_advance) if start_advance != "" else "", int(diff)])
 
@@ -77,7 +78,7 @@ func _blank_profile(diff: int, start_class: String) -> Dictionary:
 		"chars": [], "items": [], "roster": [],
 		"packs": {"char_S": 0, "char_M": 0, "char_L": 0, "equip_S": 0, "equip_M": 0, "equip_L": 0},
 		"cleared": {}, "highest": 0, "shop": {"tier": 0, "stock": []},
-		"materials": {Advance.OBLIVION_WATER: 0}, "buffs": [],
+		"materials": {Advance.OBLIVION_WATER: 0}, "buffs": [], "claw": {},
 		"settings": {"speed": 1.0, "pick": "character"}, "flags": {},
 	}
 
@@ -193,6 +194,7 @@ func sanitize(data: Dictionary) -> int:
 		data["uid_next"] = max_uid + 1
 		fixes += 1
 	fixes += Consumables.sanitize(data)   # 다음 층 사냥 아이템·상점 아이템 칸
+	fixes += Claw.sanitize(data)
 	return fixes
 
 
@@ -290,6 +292,7 @@ func on_floor_cleared(floor_num: int, member_uids: Array, exp_bonus: float = 1.0
 	profile["highest"] = maxi(int(profile.get("highest", 0)), floor_num)
 	if first:
 		Shop.on_floor_first_clear(floor_num)
+		Claw.on_floor_first_clear()
 	Consumables.on_floor_cleared()   # 상점 아이템 진열은 층을 깰 때마다 바뀜
 	var unlocked: bool = DifficultyRules.on_floor_cleared(floor_num)
 	Achievements.on_floor_cleared(floor_num)

@@ -35,7 +35,9 @@ func _ready() -> void:
 		func() -> void: _sample_profile(),
 		func() -> void: _show("res://scenes/ui/lobby.tscn"),
 		func() -> void: _shot("03_sortie"),
-		func() -> void: _node.call("_press_cell", 1, 0),
+		func() -> void: (func() -> void:
+			_node.call("_set_mid_view", "roster")
+			_node.call("_press_cell", 1, 0)).call(),
 		func() -> void: _shot("04_roster_pick"),
 		func() -> void: (func() -> void:
 			_node.set("_picker", "")
@@ -66,11 +68,11 @@ func _ready() -> void:
 		func() -> void: _node.call("_set_tab", "system"),
 		func() -> void: _shot("09_system"),
 		func() -> void: _cards(),
-		func() -> void: _shot("10_cards"),
+		func() -> void: _shot("10_claw"),
 		func() -> void: (func() -> void:
-			for c: Node in get_children():
-				if c is CardScreen:
-					c.queue_free()
+			for c: Node in _node.get_children():
+				if c is ClawScreen:
+					(c as ClawScreen).closed.emit()
 			_node.set("_floor", 20)
 			_node.call("_set_tab", "sortie")).call(),
 		func() -> void: _shot("11_sortie_dragon"),
@@ -91,11 +93,14 @@ func _ready() -> void:
 			_show("res://scenes/stages/floor.tscn")).call(),
 		func() -> void: _node.call("open_pause"),
 		func() -> void: _shot("15_pause"),
+		func() -> void: ((_node as FloorStage)._pause_menu as PauseMenu)._open_info(),
+		func() -> void: _shot("16_party_info"),
 	]
 
 
 func _sample_profile() -> void:
 	GameState.new_profile(GameState.Difficulty.NORMAL, "fighter")
+	GameState.set_flag("starter_pack", "done")   # 초보팩 창이 로비를 가리지 않게
 	var p: Dictionary = GameState.profile
 	p["gold"] = 12345
 	p["highest"] = 12
@@ -114,10 +119,8 @@ func _sample_profile() -> void:
 
 
 func _cards() -> void:
-	var screen: CardScreen = CardScreen.new()
-	add_child(screen)
-	var r: Dictionary = CardRewards.roll(20, "dragon", true)
-	screen.show_cards(r["cards"], r["picks"], {"first": true, "exp": 2000, "levels": {1: 2}, "bonus": CardRewards.first_clear_bonus(1)})
+	Claw.add_coins(Claw.STAR, 1)
+	_node.call("_open_claw")
 
 
 func _show(path: String) -> void:

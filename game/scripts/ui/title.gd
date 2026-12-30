@@ -2,9 +2,9 @@ extends Control
 ## 타이틀: 저장 슬롯 3개(난이도별, 기획서 9-6·8-1) 고르기 → 이어하기 / 새로 시작(직업 고르기, 2-5) → 로비.
 ## 어려움은 보통 120층(앞서 해보기는 마지막 층)을 한 번 깨야 열림 (기획서 8-1, DifficultyRules.hard_unlock_floor).
 
-const CARD_SIZE: Vector2 = Vector2(180, 150)   # 난이도 카드 한 장
+const CARD_SIZE: Vector2 = Vector2(180, 142)   # 난이도 카드 한 장
 const CARD_GAP: float = 20.0
-const CARD_Y: float = 92.0
+const CARD_Y: float = 112.0
 const DIFF_COLORS: Array[Color] = [Color(0.55, 0.95, 0.6), Color(1.0, 0.85, 0.35), Color(1.0, 0.45, 0.4)]
 
 var _box: Control   # 난이도 카드 3장 + 설정 버튼
@@ -25,26 +25,42 @@ func _ready() -> void:
 	var bg: MenuBackdrop = MenuBackdrop.new()
 	add_child(bg)
 	bg.setup("ch01", menu.get("title_party", []), float(menu.get("title_dim", 0.2)))
-	var title: Label = UiKit.label(tr("UI_TITLE"), 32, Color(1, 0.86, 0.38))
-	title.label_settings.outline_size = 8
-	title.label_settings.outline_color = Color(0.25, 0.1, 0.03)
-	title.label_settings.shadow_size = 1
-	title.label_settings.shadow_color = Color(0, 0, 0, 0.7)
-	title.label_settings.shadow_offset = Vector2(2, 3)
+	var veil: Control = Control.new()   # 위·아래를 남색으로 물들여 제목과 카드가 또렷하게
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.draw.connect(func() -> void:
+		var s: Vector2 = veil.size
+		var top: Color = Color(0.015, 0.03, 0.12, 0.85)
+		veil.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, 160), Vector2(0, 160)]), PackedColorArray([top, top, Color(top, 0.25), Color(top, 0.25)]))
+		veil.draw_polygon(PackedVector2Array([Vector2(0, 160), Vector2(s.x, 160), s, Vector2(0, s.y)]), PackedColorArray([Color(top, 0.25), Color(top, 0.25), Color(top, 0.1), Color(top, 0.1)])))
+	add_child(veil)
+	var title: Label = UiKit.label(tr("UI_TITLE"), 48, Color(1, 0.93, 0.74))
+	title.label_settings.outline_size = 5
+	title.label_settings.outline_color = Color(0.2, 0.12, 0.03, 0.9)
+	title.label_settings.shadow_size = 14
+	title.label_settings.shadow_color = Color(1.0, 0.72, 0.28, 0.22)
+	title.label_settings.shadow_offset = Vector2.ZERO
 	title.position = Vector2(0, 8)
-	title.size = Vector2(640, 46)
+	title.size = Vector2(640, 62)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.pivot_offset = Vector2(320, 23)
+	title.pivot_offset = Vector2(320, 31)
 	add_child(title)
 	var tw: Tween = title.create_tween().set_loops()   # 제목이 천천히 숨 쉬듯
-	tw.tween_property(title, "scale", Vector2(1.03, 1.03), 1.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(title, "scale", Vector2.ONE, 1.6).set_trans(Tween.TRANS_SINE)
-	var rib: Control = UiKit.ribbon(tr("TITLE_PICK_SLOT"), 230.0, 9)
-	rib.position = Vector2(205, 58)
-	add_child(rib)
+	tw.tween_property(title, "scale", Vector2(1.02, 1.02), 1.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(title, "scale", Vector2.ONE, 1.8).set_trans(Tween.TRANS_SINE)
+	var line: Control = Control.new()
+	line.position = Vector2(170, 73)
+	line.size = Vector2(300, 2)
+	line.draw.connect(func() -> void: UiKit.draw_divider(line, 300.0))
+	add_child(line)
+	var pick: Label = UiKit.label(tr("TITLE_PICK_SLOT"), 10, UiKit.TEXT)
+	pick.position = Vector2(0, 80)
+	pick.size = Vector2(640, 18)
+	pick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(pick)
 	if Demo.is_demo():   # 체험판 표시
 		var tag: Label = UiKit.label(tr("UI_DEMO_TAG"), 9, Color(0.6, 1, 0.7))
-		tag.position = Vector2(440, 40)
+		tag.position = Vector2(440, 30)
 		tag.size = Vector2(190, 16)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(tag)
@@ -68,8 +84,8 @@ func _show_slots() -> void:
 		_cards.append(b)
 		if first == null and not b.disabled:
 			first = b
-	var set_b: Button = UiKit.button(tr("SET_TITLE"), _open_settings, Vector2(70, 18))
-	set_b.position = Vector2(562, 6)
+	var set_b: Button = UiKit.button(tr("SET_TITLE"), _open_settings, Vector2(74, 20))
+	set_b.position = Vector2(558, 6)
 	_box.add_child(set_b)
 	# 카드끼리 좌우로, 위로 가면 설정
 	for i: int in _cards.size():
@@ -84,15 +100,19 @@ func _slot_card(d: int) -> Button:
 	var locked: bool = d == GameState.Difficulty.HARD and s.is_empty() and not DifficultyRules.is_hard_unlocked()
 	var b: Button = UiKit.button("", _pick_slot.bind(d), CARD_SIZE)
 	b.size = CARD_SIZE
+	b.add_theme_stylebox_override("normal", UiKit.panel_box(0.0, true))
+	b.add_theme_stylebox_override("hover", UiKit.panel_box(0.0, true))
+	b.add_theme_stylebox_override("pressed", UiKit.panel_box(0.0, true))
+	b.add_theme_stylebox_override("disabled", UiKit.panel_box(0.0))
 	b.disabled = locked
 	b.tooltip_text = tr("DIFF_%d" % d)
 	var col: Color = DIFF_COLORS[d] if not locked else UiKit.DIM
 	var v: VBoxContainer = UiKit.vbox(3)
-	v.position = Vector2(10, 8)
+	v.position = Vector2(10, 10)
 	v.size = Vector2(CARD_SIZE.x - 20, CARD_SIZE.y - 16)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
-	var name_l: Label = UiKit.label(tr("DIFF_%d" % d), 14, col)
+	var name_l: Label = UiKit.label(tr("DIFF_%d" % d), 17, col)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name_l)
 	var stars: HBoxContainer = UiKit.hbox(1)

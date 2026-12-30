@@ -123,12 +123,12 @@ static func item_kinds() -> Array[String]:
 static func item_icon(item: Dictionary) -> String:
 	var kind: String = item["kind"]
 	if kind == "ring":
-		return "res://assets/items/icon_ring_%s.png" % item.get("element", "fire")
+		return HdArt.path("res://assets/items/icon_ring_%s.png" % item.get("element", "fire"))
 	var file_kind: String = kind
 	# 등급마다 장식이 늘어나는 v2 아이콘 (2026-11-30, tools/prepare_equip_icons.py)이 있으면 그것
 	var v2: String = "res://assets/items_v2/icon_%s_%s.png" % [file_kind, item["grade"]]
 	if ResourceLoader.exists(v2):
-		return v2
+		return HdArt.path(v2)
 	return "res://assets/items/icon_%s_%s.png" % [file_kind, item["grade"]]
 
 
@@ -273,23 +273,6 @@ static func add_item_exp(item: Dictionary, amount: int) -> int:
 
 
 # ---------------------------------------------------------------- 파티
-
-## 파티 평균 등급: 보유한 직업 캐릭터 중 등급이 높은 5명의 평균(내림) (기획서 3-2)
-static func party_avg_grade() -> String:
-	var steps: Array[int] = []
-	for c: Dictionary in profile()["chars"]:
-		if not is_sub(c["id"]):
-			steps.append(Grades.step(c["grade"]))
-	if steps.is_empty():
-		return "C"
-	steps.sort()
-	steps.reverse()
-	var top: Array[int] = steps.slice(0, 5)
-	var total: int = 0
-	for s: int in top:
-		total += s
-	return Grades.from_step(int(floor(float(total) / float(top.size()))))
-
 
 ## Player.setup에 넘길 출진 정보
 static func member_build(c: Dictionary) -> Dictionary:

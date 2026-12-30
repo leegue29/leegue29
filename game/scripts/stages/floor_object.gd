@@ -41,7 +41,8 @@ func _draw() -> void:
 			var a: float = 0.9 if not armed or bool(cfg.get("_visible", false)) else 0.35   # 씨프가 없으면 흐리게 (자세히 보면 피할 수 있게)
 			if tex != null:   # 해체·터진 함정은 회색으로
 				var tint: Color = Color(1, 1, 1, a) if armed else Color(0.5, 0.5, 0.5, 0.6)
-				draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height() * 0.7), tint)
+				var ts: Vector2 = HdArt.size_of(tex)
+				HdArt.draw(self, tex, Vector2(-ts.x / 2.0, -ts.y * 0.7), tint)
 				return
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
 			draw_circle(Vector2.ZERO, radius * 0.8, Color(0.35, 0.3, 0.25, a))
@@ -56,8 +57,9 @@ func _draw() -> void:
 				return
 			var glow: float = 0.5 + 0.4 * sin(_time * 4.0)
 			if tex != null:
-				draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()))
-				draw_circle(Vector2(0, -tex.get_height() - 6.0), 2.5, Color(1, 1, 0.7, glow))   # 반짝임
+				var ts: Vector2 = HdArt.size_of(tex)
+				HdArt.draw(self, tex, Vector2(-ts.x / 2.0, -ts.y))
+				draw_circle(Vector2(0, -ts.y - 6.0), 2.5, Color(1, 1, 0.7, glow))   # 반짝임
 				return
 			draw_rect(Rect2(-6, -8, 12, 8), Color(0.85, 0.8, 0.65))   # 떨어진 쪽지·짐 꾸러미
 			draw_line(Vector2(-4, -5), Vector2(4, -5), Color(0.4, 0.35, 0.3), 1.0)

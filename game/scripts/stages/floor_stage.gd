@@ -92,7 +92,8 @@ var _textures: Dictionary = {}
 var _meta: Dictionary = {}
 var _hints: Array = []
 var _card_screen: CardScreen
-var _pending_draw: Array = []   # 층 카드 다음에 보여 줄 캐릭터 뽑기 (10층 단위 첫 클리어)
+var _coins_got: Array = []     # 이번 클리어로 받은 뽑기코인 [{type: coin, kind, amount}]
+var rewards_done: bool = false # 보상을 다 받고 다음 행동 메뉴가 뜸 (측정 봇이 봄)
 var auto_battle: bool = false
 var floor_buffs: Dictionary = {}     # 이번 층에 쓴 사냥 소모품 {id: 효과 값} (Consumables.take_buffs)
 var item_drops: Array[String] = []   # 이번 층에 주운 소모품 id
@@ -157,6 +158,9 @@ func _ready() -> void:
 	_set_leader(party[0])
 	_apply_synergy()
 	_apply_item_buffs()
+	SkillFx.preload_common()   # 이펙트 그림도 미리 (전투 중 끊김 방지)
+	for p: Player in party:
+		Skills.preload_sheets(p)
 
 	# 오브젝트 풀: 층에 들어갈 때 미리 만들어 둠 (기획서 9-4)
 	var make_monster: Callable = func() -> Node:
@@ -207,7 +211,6 @@ func _ready() -> void:
 
 	_card_screen = CardScreen.new()
 	add_child(_card_screen)
-	_card_screen.finished.connect(_on_cards_finished)
 	_card_screen.menu_chosen.connect(_on_menu_chosen)
 	_apply_speed()
 	auto_battle = bool(GameState.run.get("auto", false)) and GameState.has_profile() and GameState.is_cleared(floor_num)
@@ -284,7 +287,7 @@ func _preload_textures() -> void:
 
 func texture(path: String) -> Texture2D:
 	if not _textures.has(path):
-		_textures[path] = load(path)
+		_textures[path] = load(HdArt.path(path))   # 새 고해상도 그림이 있으면 그것
 	return _textures[path]
 
 
@@ -1904,54 +1907,69 @@ func _show_rewards() -> void:
 			CardRewards.grant(bonus)
 			GameState.run["results"].append(bonus)
 			_clear_info["bonus"] = bonus
-	_pending_draw = CardRewards.char_draw(floor_num) if CardRewards.has_char_draw(floor_num, bool(_clear_info["first"])) else []
-	var roll: Dictionary = CardRewards.roll(floor_num, plan["type"], bool(_clear_info["first"]))
-	var auto_pick: String = String(GameState.run.get("pick", "character")) if auto_battle else ""
-	_card_screen.show_cards(roll["cards"], int(roll["picks"]), _clear_info, auto_pick)
+	# 카드 대신 뽑기코인 (2026-12-28): 다음 전투 전이나 로비·상점의 인형뽑기에서 씀
+	_coins_got = Claw.grant_floor_coins(floor_num, String(plan["type"]), bool(_clear_info["first"]))
+	GameState.run["results"].append_array(_coins_got)
+	_apply_gold_charm()
+	SaveManager.save_current()   # 층을 깨고 보상을 받은 뒤 자동 저장 (기획서 9-6)
+	AudioBus.sfx("gold")
+	rewards_done = true
+	if not auto_battle:
+		_show_clear_menu(true)
+		return
+	# 자동 반복: 받은 코인을 잠깐 보여 주고 이어서 (설정 '반복 중 결과 연출 생략'이면 바로)
+	_hud.show_banner(", ".join(_coins_got.map(Claw.coin_text)), 2.0)
+	var wait: float = 0.9
+	var left: int = int(GameState.run.get("repeat_left", 1))
+	if GameSettings.get_bool("skip_repeat_results") and (left == 0 or left > 1):
+		wait = float(_tuning["settings"]["repeat_result_delay"])
+	get_tree().create_timer(wait, true, false, true).timeout.connect(_continue_repeat)
 
 
-func _on_cards_finished(picked: Array) -> void:
-	var overflow_gold: int = 0
-	for c: Dictionary in picked:
-		overflow_gold += CardRewards.grant(c)
-		GameState.run["results"].append(c)
-	if overflow_gold > 0:
-		_hud.show_banner(tr("BAG_FULL_TO_GOLD") % overflow_gold, 4.0)
-	# 황금 부적: 이 층에서 얻은 금화(상자·층 오브젝트·카드)를 한 번 더
+## 황금 부적: 이 층에서 얻은 금화(상자·층 오브젝트)를 한 번 더
+func _apply_gold_charm() -> void:
 	if floor_buffs.has("gold_charm") and not _gold_bonus_done and GameState.has_profile():
 		_gold_bonus_done = true
 		var gained: int = int(GameState.profile["gold"]) - _gold_at_start
-		var bonus: int = roundi(float(maxi(0, gained)) * (float(floor_buffs["gold_charm"]) - 1.0))
-		if bonus > 0:
-			GameState.profile["gold"] = int(GameState.profile["gold"]) + bonus
-			_hud.show_banner(tr("ITEM_GOLD_BONUS") % bonus, 3.0)
-			print("[FloorStage] 황금 부적: 금화 +%d" % bonus)
-	# 10층 단위 첫 클리어: 층 카드 다음에 캐릭터 뽑기 (직업 캐릭터 1명)
-	if not _pending_draw.is_empty():
-		var draw: Array = _pending_draw
-		_pending_draw = []
-		AudioBus.sfx("level_up")
-		_card_screen.show_cards(draw, 1, _clear_info, "", true)
+		var extra: int = roundi(float(maxi(0, gained)) * (float(floor_buffs["gold_charm"]) - 1.0))
+		if extra > 0:
+			GameState.profile["gold"] = int(GameState.profile["gold"]) + extra
+			_hud.show_banner(tr("ITEM_GOLD_BONUS") % extra, 3.0)
+			print("[FloorStage] 황금 부적: 금화 +%d" % extra)
+
+
+## 자동 반복 (기획서 3-5): 반복 횟수가 남았고 가방이 안 찼으면 같은 층 다시
+func _continue_repeat() -> void:
+	var left: int = int(GameState.run.get("repeat_left", 1))
+	if Collection.inventory_full():
+		_end_repeat("RESULT_STOP_BAG")
+	elif left == 0 or left > 1:
+		if left > 1:
+			GameState.run["repeat_left"] = left - 1
+		_goto_floor(floor_num)
 		return
-	SaveManager.save_current()   # 층을 깨고 카드를 고른 뒤 자동 저장 (기획서 9-6)
-	# 자동 반복 (기획서 3-5): 반복 횟수가 남았고 가방이 안 찼으면 같은 층 다시
-	if auto_battle:
-		var left: int = int(GameState.run.get("repeat_left", 1))
-		if Collection.inventory_full():
-			_end_repeat("RESULT_STOP_BAG")
-		elif left == 0 or left > 1:
-			if left > 1:
-				GameState.run["repeat_left"] = left - 1
-			_goto_floor(floor_num)
-			return
-		else:
-			_end_repeat("RESULT_DONE")
-		_go_lobby()
-		return
-	var options: Array = ["next", "retry", "lobby"] if floor_num < int(_tuning["floors"].get("max_floor", 20)) else ["retry", "lobby"]
-	if Demo.is_last_floor(floor_num):
+	else:
+		_end_repeat("RESULT_DONE")
+	_go_lobby()
+
+
+## 층을 깬 뒤 메뉴: 다음 층 / 인형뽑기 / 다시 하기 / 로비
+func _show_clear_menu(first_time: bool) -> void:
+	var options: Array = ["next", "claw", "retry", "lobby"] if floor_num < int(_tuning["floors"].get("max_floor", 20)) else ["claw", "retry", "lobby"]
+	if Demo.is_last_floor(floor_num) and first_time:
 		_hud.show_banner(tr("DEMO_END"), 8.0)   # 체험판 끝: 본편 안내
-	_card_screen.show_menu(tr("UI_STAGE_CLEAR") % floor_num, options)
+	var notes: Array = [tr("CLEAR_COINS") % ", ".join(_coins_got.map(Claw.coin_text))]
+	if first_time:
+		notes.append(_card_screen.play_clear(_clear_info))
+	_card_screen.show_menu(tr("UI_STAGE_CLEAR") % floor_num, options, {"claw": tr("MENU_CLAW") % Claw.total_coins()}, notes)
+
+
+func _open_claw() -> void:
+	var cs: ClawScreen = ClawScreen.new()
+	add_child(cs)
+	cs.closed.connect(func() -> void:
+		cs.queue_free()
+		_show_clear_menu(false))
 
 
 func _end_repeat(reason: String) -> void:
@@ -2059,6 +2077,8 @@ func _on_menu_chosen(choice: String) -> void:
 	match choice:
 		"next":
 			_goto_floor(floor_num + 1)
+		"claw":
+			_open_claw()
 		"retry":
 			_goto_floor(floor_num)
 		"lobby":
@@ -2074,6 +2094,7 @@ func _go_lobby() -> void:
 
 
 func _exit_tree() -> void:
+	SkillFx.clear_sheets()
 	Engine.time_scale = 1.0
 	Engine.physics_ticks_per_second = 60
 	GameState.in_battle = false

@@ -1,14 +1,11 @@
 class_name RibbonBanner
 extends Control
-## 리본 배너 연출 (2026-12-04 UI 3단계): 첫 클리어·레벨 업 같은 축하 글을 리본 그림 위에 띄움.
+## 리본 배너 연출 (2026-12-04 UI 3단계): 첫 클리어·레벨 업 같은 축하 글을 금 이름판 위에 띄움.
 ## 리본이 위아래로 펴지며 튀어나오고, 잠깐 머문 뒤 사라짐. 여러 개를 부르면 차례로 보여 줌.
 ## 시간은 실제 시간 (일시정지·히트스톱과 상관없이). 길이는 prototype_tuning.json feel.ribbon_time.
 
-const RIBBON_TEX: String = "res://assets/ui/frames/ribbon.png"
-const RIBBON_SIZE: Vector2 = Vector2(196, 36)   # 리본 그림 크기 (tools/prepare_ui_frames.py)
+const RIBBON_SIZE: Vector2 = Vector2(240, 32)   # 금 이름판 (UiKit.draw_plate, 2026-12-30)
 
-var _art: TextureRect
-var _fallback: ColorRect
 var _text: Label
 var _queue: Array = []        # [[글, 색], ...]
 var _busy: bool = false
@@ -19,31 +16,17 @@ func _ready() -> void:
 	size = RIBBON_SIZE
 	pivot_offset = RIBBON_SIZE / 2.0
 	visible = false
-	_fallback = ColorRect.new()
-	_fallback.color = Color(0.55, 0.1, 0.14)
-	_fallback.position = Vector2(14, 6)
-	_fallback.size = RIBBON_SIZE - Vector2(28, 12)
-	_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_fallback)
-	_art = TextureRect.new()
-	_art.size = RIBBON_SIZE
-	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_SCALE
-	_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(RIBBON_TEX):
-		_art.texture = load(RIBBON_TEX)
-		_fallback.visible = false
-	add_child(_art)
+	draw.connect(func() -> void: UiKit.draw_plate(self, Rect2(Vector2.ZERO, RIBBON_SIZE)))
 	_text = Label.new()
-	_text.size = Vector2(RIBBON_SIZE.x, RIBBON_SIZE.y - 10)   # 리본 몸통(꼬리보다 위)에 글을 맞춤
+	_text.size = RIBBON_SIZE
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var s: LabelSettings = LabelSettings.new()
-	s.font_size = GameFonts.px(12)
+	s.font_size = GameFonts.px(15)
+	s.font = GameFonts.heading()
 	s.outline_size = 4
-	s.outline_color = Color(0.12, 0.02, 0.03)
+	s.outline_color = Color(0.05, 0.03, 0.02, 0.85)
 	_text.label_settings = s
 	add_child(_text)
 

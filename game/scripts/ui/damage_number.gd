@@ -2,7 +2,7 @@ class_name DamageNumber
 extends Label
 ## 피해 숫자 (풀에서 재사용). 위로 떠오르며 사라짐.
 ## kind: normal(흰색), crit(노랑), weak(주황, 약점), skill(스킬 — 속성 색), player(빨강, 아군 피격), heal(초록), dot(보라, 지속 피해), miss(회색)
-## 적에게 준 피해 숫자는 리더 것만 뜸(FloorStage.deal_hit). 픽셀 글꼴이라 크기는 10/20만 또렷함 — 리더 타격은 20.
+## 적에게 준 피해 숫자는 리더 것만 뜸(FloorStage.deal_hit). 리더 타격은 20 (제목 글꼴).
 ## 뜰 때 크게 튀어나왔다 줄어듦(치명은 더 크게).
 
 const STYLES: Dictionary = {
@@ -41,9 +41,11 @@ func _init() -> void:
 	for kind: String in STYLES:
 		var s: LabelSettings = LabelSettings.new()
 		s.font_color = STYLES[kind][0]
-		s.font_size = GameFonts.px(int(STYLES[kind][1]))   # 픽셀 글꼴 크기 (치명은 20)
-		s.outline_size = 3
-		s.outline_color = Color(0, 0, 0)
+		s.font_size = GameFonts.px(int(STYLES[kind][1]))
+		if int(STYLES[kind][1]) >= 14:
+			s.font = GameFonts.heading()
+		s.outline_size = 4
+		s.outline_color = Color(0.03, 0.02, 0.05, 0.9)
 		_settings[kind] = s
 
 

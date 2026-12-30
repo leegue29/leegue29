@@ -1,12 +1,11 @@
 class_name CardRewards
 extends RefCounted
-## 층 클리어 카드 보상 (기획서 3-1, 3-2).
-## 카드 3장 중 1장 (드래곤 처음 클리어는 2장, 그중 1장은 파티 평균 등급 +1 확정).
-## 등급 확률: data/card_grade_rates.csv / 최고 등급: data/card_grade_caps.csv / 종류 비율: tuning cards.
+## 받는 것(카드·캡슐) 하나를 만들고 주는 규칙 (기획서 3-1, 3-2). 2026-12-28부터 무엇을 받을지는 인형뽑기(claw.gd)로 정함.
+## 등급 확률: data/card_grade_rates.csv / 최고 등급: data/card_grade_caps.csv
 ##
-## 카드 = {type: character|equip|gold|char_pack|equip_pack, id, kind, element, grade, count, amount, size}
-## 캐릭터 얻는 방식 (2026-11-30 사용자 결정): 층 카드의 캐릭터는 하위 캐릭터만. 직업 캐릭터는
-## 10층 단위 층을 처음 깰 때 '캐릭터 뽑기'(char_draw)로 — 서로 다른 직업 카드 여러 장 중 1장. 장 수·등급은 난이도별 (tuning char_draw)
+## 카드 = {type: character|equip|item|gold|char_pack|equip_pack, id, kind, element, grade, count, amount, size}
+## 캐릭터 얻는 방식 (2026-11-30 사용자 결정): 보통 뽑기의 캐릭터는 하위 캐릭터만. 직업 캐릭터는
+## 10층 단위 층을 처음 깰 때 받는 특별 코인으로 — 직업 캐릭터만 든 기계. 등급은 난이도별 (tuning char_draw)
 
 
 static func _cfg() -> Dictionary:
@@ -66,51 +65,17 @@ static func roll_grade(kind: String, base: String, cap: String) -> String:
 	return Grades.from_step(step)
 
 
-## 층 유형 → 확률표 종류 (처음 클리어한 보스 층만 보스 확률)
-static func _rate_kind(plan_type: String, first: bool) -> String:
-	if first and plan_type in ["elite_boss", "midboss", "dragon_sub"]:
-		return plan_type
-	return "normal"
-
-
-## 카드 만들기. 돌려줌: {cards: [...], picks: 고를 수}
-static func roll(floor_num: int, plan_type: String, first: bool) -> Dictionary:
-	var caps: Dictionary = _caps(floor_num)
-	var cards: Array = []
-	var picks: int = 1
-	var rate_kind: String = _rate_kind(plan_type, first)
-	var base: String = caps["sector_grade"] if rate_kind == "normal" else Collection.party_avg_grade()
-	var cap: String = caps["card_max"]
-	if first and plan_type == "dragon":
-		picks = 2
-		var party: String = Collection.party_avg_grade()
-		cards.append(_make("equip", floor_num, roll_grade("dragon_1", party, caps["dragon_max"])))
-		cards.append(_make("character", floor_num, roll_grade("dragon_2", party, cap)))
-		cards.append(_make(_random_type(), floor_num, roll_grade("dragon_2", party, cap)))
-	elif first:
-		cards.append(_make("equip", floor_num, roll_grade(rate_kind, base, cap)))
-		cards.append(_make("character", floor_num, roll_grade(rate_kind, base, cap)))
-		cards.append(_make(_random_type(), floor_num, roll_grade(rate_kind, base, cap)))
-	else:
-		var first_type: String = "character" if randf() < float(_cfg()["repeat_first_char_chance"]) else "equip"
-		cards.append(_make(first_type, floor_num, roll_grade("normal", caps["sector_grade"], cap)))
-		for i: int in 2:
-			var t: String = "gold" if randf() < 0.5 else ("char_pack" if randf() < 0.5 else "equip_pack")
-			cards.append(_make(t, floor_num, "C"))
-	return {"cards": cards, "picks": picks}
-
-
-static func _random_type() -> String:
-	var w: Dictionary = _cfg()["random_weights"]
-	var total: float = 0.0
-	for k: String in w:
-		total += float(w[k])
-	var r: float = randf() * total
-	for k: String in w:
-		r -= float(w[k])
-		if r <= 0.0:
-			return k
-	return "gold"
+## 확률표 한 줄의 등급별 확률 {등급: 0~1} (인형뽑기 확률 보기). roll_grade와 같은 규칙
+static func grade_odds(kind: String, base: String, cap: String) -> Dictionary:
+	var row: Dictionary = DataDB.get_row("card_grade_rates", "kind", kind)
+	var offsets: Dictionary = {"m2": -2, "m1": -1, "p0": 0, "p1": 1}
+	var out: Dictionary = {}
+	for col: String in offsets:
+		var text: String = String(row.get(col, "-"))
+		if text.contains("%"):
+			var g: String = Grades.from_step(clampi(Grades.step(base) + int(offsets[col]), 0, Grades.step(cap)))
+			out[g] = float(out.get(g, 0.0)) + DataDB.parse_amount(text, 0.0) / 100.0
+	return out
 
 
 static func _make(type: String, floor_num: int, grade: String) -> Dictionary:
@@ -161,43 +126,28 @@ static func has_char_draw(floor_num: int, first: bool) -> bool:
 	return first and every > 0 and floor_num % every == 0
 
 
-## 캐릭터 뽑기 카드: 서로 다른 직업 캐릭터 n장 (아직 없는 직업이 먼저 나올 확률이 높음).
-## 등급 = 섹터 카드 등급 + 난이도별 확률표 (최고는 드래곤 층이면 dragon_max, 아니면 card_max)
-static func char_draw(floor_num: int) -> Array:
-	var cfg: Dictionary = _draw_cfg()
-	var d: String = str(int(GameState.difficulty))
-	var n: int = int(cfg.get("choices", {}).get(d, 3))
-	var caps: Dictionary = _caps(floor_num)
-	var cap: String = caps["dragon_max"] if FloorPlan.build(floor_num)["type"] == "dragon" else caps["card_max"]
-	var owned: Dictionary = {}
-	for c: Dictionary in GameState.profile.get("chars", []):
-		owned[String(c["id"])] = true
-	var pool: Array = Collection.class_ids().duplicate()
-	var out: Array = []
-	var new_weight: float = float(cfg.get("new_class_weight", 2.0))
-	var rates: Array = cfg.get("grade_rates", {}).get(d, [])
-	# 조건 직업 보장: 다음 드래곤의 도전 조건 직업 칸을 아직 못 채웠으면 그 직업 1장을 먼저 넣음
-	var guarantee: Variant = cfg.get("guarantee_needed", false)
-	if bool(guarantee.get(d, false) if guarantee is Dictionary else guarantee):
-		var need: Array = _needed_classes(int(ceil(float(floor_num + 1) / 20.0)) * 20)
-		if not need.is_empty():
-			var id: String = String(need.pick_random())
-			pool.erase(id)
-			out.append({"type": "character", "id": id, "grade": _draw_grade(caps["sector_grade"], cap, rates), "count": 1, "draw": true})
-	while out.size() < n and not pool.is_empty():
-		var total: float = 0.0
-		for id: String in pool:
-			total += new_weight if not owned.has(id) else 1.0
-		var r: float = randf() * total
-		var pick: String = pool[0]
-		for id: String in pool:
-			r -= new_weight if not owned.has(id) else 1.0
-			if r <= 0.0:
-				pick = id
-				break
-		pool.erase(pick)
-		out.append({"type": "character", "id": pick, "grade": _draw_grade(caps["sector_grade"], cap, rates), "count": 1, "draw": true})
-	out.shuffle()
+static func dragon_max(floor_num: int) -> String:
+	return _caps(floor_num)["dragon_max"]
+
+
+## 직업 캐릭터 캡슐의 등급 = 섹터 카드 등급 + 난이도별 확률표 (최고는 드래곤 층이면 dragon_max, 아니면 card_max)
+static func draw_grade(floor_num: int) -> String:
+	return _draw_grade(sector_grade(floor_num), _draw_cap(floor_num), _draw_rates())
+
+
+static func _draw_cap(floor_num: int) -> String:
+	return dragon_max(floor_num) if FloorPlan.build(floor_num)["type"] == "dragon" else card_max(floor_num)
+
+
+static func _draw_rates() -> Array:
+	return _draw_cfg().get("grade_rates", {}).get(str(int(GameState.difficulty)), [])
+
+
+static func draw_grade_odds(floor_num: int) -> Dictionary:
+	var out: Dictionary = {}
+	for row: Array in _draw_rates():
+		var g: String = Grades.from_step(clampi(Grades.step(sector_grade(floor_num)) + int(row[0]), 0, Grades.step(_draw_cap(floor_num))))
+		out[g] = float(out.get(g, 0.0)) + float(row[1])
 	return out
 
 
@@ -234,17 +184,6 @@ static func open_starter_pack() -> Array:
 	print("[CardRewards] 초보팩: %s %s + %s %s" % [cls, grade, kind, grade])
 	return [{"type": "character", "id": cls, "grade": grade, "count": 1},
 			{"type": "equip", "kind": kind, "grade": grade, "count": 1}]
-
-
-## 그 드래곤의 도전 조건에서 아직 못 채운 직업 칸의 직업 목록 (다 채웠거나 조건이 없으면 [])
-static func _needed_classes(dragon_floor: int) -> Array:
-	var c: Dictionary = DifficultyRules.check(dragon_floor, Shop._owned_members())
-	if not c["has_req"]:
-		return []
-	for s: Dictionary in c["slots"]:
-		if not s["met"] and not s["classes"].is_empty():
-			return s["classes"]
-	return []
 
 
 ## 뽑은 캐릭터의 처음 레벨: 다른 캐릭터 중 레벨 높은 5명 평균 × level_ratio (등급 레벨 상한까지)
@@ -304,6 +243,8 @@ static func grant(card: Dictionary) -> int:
 					overflow_gold += Grades.dismantle_gold(card["grade"])
 				else:
 					Collection.add_item(card["kind"], card["grade"], card.get("element", ""))
+		"item":
+			Consumables.add(String(card["id"]), int(card.get("count", 1)))
 		"gold":
 			p["gold"] = int(p["gold"]) + int(card["amount"])
 		"char_pack":
@@ -316,20 +257,6 @@ static func grant(card: Dictionary) -> int:
 	return overflow_gold
 
 
-## 자동 반복 중 카드 고르기 (기획서 3-5: 캐릭터 우선 / 장비 우선 / 금화 우선)
-static func auto_pick(cards: Array, order: String) -> int:
-	var prefer: Array = {"character": ["character", "equip", "gold"], "equip": ["equip", "character", "gold"],
-			"gold": ["gold", "equip", "character"]}.get(order, ["character"])
-	for t: String in prefer:
-		var best: int = -1
-		for i: int in cards.size():
-			if cards[i]["type"] == t and (best < 0 or Grades.step(cards[i]["grade"]) > Grades.step(cards[best]["grade"])):
-				best = i
-		if best >= 0:
-			return best
-	return 0
-
-
 ## 카드 설명 글 (화면 표시용)
 static func describe(card: Dictionary) -> String:
 	match String(card["type"]):
@@ -339,6 +266,8 @@ static func describe(card: Dictionary) -> String:
 		"equip":
 			var s: String = Collection.item_name({"kind": card["kind"], "element": card.get("element", "")})
 			return s + (" ×%d" % int(card["count"]) if int(card.get("count", 1)) > 1 else "")
+		"item":
+			return Consumables.item_name(String(card["id"]))
 		"gold":
 			return TranslationServer.translate("UI_GOLD_AMOUNT") % int(card["amount"])
 		"char_pack":

@@ -13,9 +13,9 @@ float hash(vec2 p) {
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	vec2 px = TEXTURE_PIXEL_SIZE;
+	vec2 px = max(TEXTURE_PIXEL_SIZE, vec2(1.0 / 64.0));   // 큰 새 그림에서도 빛 테두리·반짝이 굵기가 예전과 비슷하게
 	// 테두리 빛: 그림 바깥 1~2픽셀
-	if (glow_color.a > 0.0 && c.a < 0.5) {
+	if (glow_color.a > 0.0 && c.a < 0.99) {
 		float a = 0.0;
 		for (int i = 0; i < 8; i++) {
 			float ang = float(i) * 0.7853982;
@@ -24,7 +24,8 @@ void fragment() {
 			a = max(a, texture(TEXTURE, UV + d * 2.0).a * 0.5);
 		}
 		float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
-		c = vec4(glow_color.rgb, a * glow_color.a * pulse);
+		// 빛을 그림 뒤에 깔음 (활시위처럼 가는 선이 끊기지 않게)
+		c = vec4(mix(glow_color.rgb, c.rgb, c.a), max(c.a, a * glow_color.a * pulse));
 	}
 	// 대각선 빛줄기 (그림 위에서만)
 	if (sweep > 0.0 && c.a > 0.5) {
@@ -32,12 +33,13 @@ void fragment() {
 		float band = 1.0 - smoothstep(0.0, 0.12, abs((UV.x + UV.y) * 0.5 - t));
 		c.rgb += vec3(band * sweep);
 	}
-	// 반짝이: 칸마다 다른 때에 잠깐 밝은 점
-	if (sparkle > 0.0) {
+	// 반짝이: 그림 위에서만, 칸마다 다른 때에 잠깐 밝은 둥근 점
+	if (sparkle > 0.0 && c.a > 0.5) {
 		vec2 cell = floor(UV / (px * 3.0));
 		float h = hash(cell);
 		float blink = step(0.985, h) * max(0.0, sin(TIME * 4.0 + h * 40.0));
-		c = mix(c, vec4(1.0, 0.95, 0.6, 1.0), blink * sparkle);
+		float dot_soft = 1.0 - smoothstep(0.15, 0.5, length(fract(UV / (px * 3.0)) - 0.5));
+		c = mix(c, vec4(1.0, 0.95, 0.6, 1.0), blink * sparkle * dot_soft);
 	}
 	COLOR = c;
 }

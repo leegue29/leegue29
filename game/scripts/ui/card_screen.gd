@@ -1,7 +1,7 @@
 class_name CardScreen
 extends CanvasLayer
-## 층 클리어 카드 보상 화면 (기획서 3-1) + 다음 행동 메뉴.
-## show_cards(): 뒤집어 놓은 카드 3장 중 picks장 고르기 → 고른 카드만 뒤집혀 내용이 보이고 잠깐 뒤 finished(picked)
+## 카드 팩 화면(초보팩) + 층 클리어 뒤 다음 행동 메뉴. 층 보상은 2026-12-28부터 뽑기코인 (claw_screen.gd).
+## show_cards(): 뒤집어 놓은 카드 중 picks장 고르기 → 고른 카드만 뒤집혀 내용이 보이고 잠깐 뒤 finished(picked)
 ## show_menu(): 다음 층 / 다시 하기 / 로비 → menu_chosen(choice)
 
 signal finished(picked: Array)
@@ -36,7 +36,7 @@ func _ready() -> void:
 func _clear() -> void:
 	UiKit.clear(_root)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.75)
+	dim.color = Color(0.01, 0.016, 0.06, 0.8)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(dim)
 	_root.visible = true
@@ -45,7 +45,7 @@ func _clear() -> void:
 ## info = GameState.on_floor_cleared() 결과 {first, exp, levels}
 ## draw = true: 캐릭터 뽑기 (10층 단위) — 제목이 다르고, 엎어 둔 카드 중 1장을 눌러 뒤집음 (무엇이 나올지는 운.
 ##   2026-12-04: 다 뒤집어 보여 준 뒤 고르던 방식은 '뽑기'가 아니라서 바꿈)
-func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = "", draw: bool = false) -> void:
+func show_cards(cards: Array, picks: int, info: Dictionary, draw: bool = false) -> void:
 	_clear()
 	_cards = cards
 	_picks = picks
@@ -56,10 +56,10 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	_opening = false
 	drawing = draw
 	var v: VBoxContainer = UiKit.vbox(6)
-	v.position = Vector2(110, 40)
+	v.position = Vector2(110, 58)
 	v.custom_minimum_size = Vector2(420, 0)
 	_root.add_child(v)
-	var title: Label = UiKit.label(tr("DRAW_TITLE") if draw else tr("CARD_TITLE") % picks, 12, UiKit.FOCUS)
+	var title: Label = UiKit.label(tr("DRAW_TITLE") if draw else tr("CARD_TITLE") % picks, 18, UiKit.FOCUS)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	var lv_up: int = 0
@@ -88,7 +88,7 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(h)
 	for i: int in cards.size():
-		var b: Button = UiKit.card_button(cards[i], _on_card.bind(i), Vector2(110, 120), true)
+		var b: Button = UiKit.card_button(cards[i], _on_card.bind(i), Vector2(116, 158), true)
 		h.add_child(b)
 		_buttons.append(b)
 	_info = UiKit.label("", 8, UiKit.DIM)
@@ -97,39 +97,22 @@ func show_cards(cards: Array, picks: int, info: Dictionary, auto_pick: String = 
 	_buttons[0].grab_focus()
 	if draw:
 		_info.text = tr("DRAW_PICK")
-	if auto_pick != "":
-		# 자동 반복: 정한 순서로 골라 바로 넘어감 (기획서 3-5)
-		_info.text = tr("CARD_AUTO")
-		var order: String = auto_pick
-		# 설정 '반복 중 결과 연출 생략'이면 반복 도중에는 바로 넘어감
-		var wait: float = 0.6
-		var left: int = int(GameState.run.get("repeat_left", 1))
-		if GameSettings.get_bool("skip_repeat_results") and (left == 0 or left > 1):
-			wait = float(DataDB.get_tuning()["settings"]["repeat_result_delay"])
-		get_tree().create_timer(wait, true, false, true).timeout.connect(func() -> void:
-			var remaining: Array = []
-			for i: int in _cards.size():
-				remaining.append(i)
-			while _picked.size() < _picks and not remaining.is_empty():
-				var options: Array = []
-				for i: int in remaining:
-					options.append(_cards[i])
-				var k: int = remaining[CardRewards.auto_pick(options, order)]
-				remaining.erase(k)
-				_picked.append(_cards[k])
-				UiKit.flip_card(_buttons[k])
-			_finish_after(minf(wait, REVEAL_WAIT)))
 
 
 ## 팩 열기 (초보팩): 카드가 하나씩 뒤집혀 모두 받음. 다 보이면 아무 카드나 눌러 닫음 → finished(전부)
 func show_pack(cards: Array, title: String, sub: String) -> void:
-	show_cards(cards, cards.size(), {}, "", true)
+	show_cards(cards, cards.size(), {}, true)
 	_opening = true
 	_reveal_all()
 	var v: VBoxContainer = _root.get_child(_root.get_child_count() - 1)
 	(v.get_child(0) as Label).text = title
 	(v.get_child(1) as Label).text = sub
 
+
+
+func focus_card() -> void:
+	if _root.visible and not _buttons.is_empty():
+		_buttons[0].grab_focus()
 
 
 ## 팩 열기: 카드를 왼쪽부터 하나씩 뒤집어 다 보여 줌 (다 보일 때까지 잠금)
@@ -183,16 +166,30 @@ func _done() -> void:
 	finished.emit(_picked)
 
 
+## 층 클리어 연출 (첫 클리어·레벨 업 리본). 돌려줌: 메뉴에 보여 줄 경험치·레벨·덤 한 줄
+func play_clear(info: Dictionary) -> String:
+	var parts: Array[String] = [tr("CARD_EXP") % int(info.get("exp", 0))]
+	if bool(info.get("first", false)):
+		ribbon.play(tr("FX_FIRST_CLEAR"), Color(1.0, 0.88, 0.45))
+	var lv_up: int = 0
+	for uid: Variant in info.get("levels", {}):
+		lv_up += int(info["levels"][uid])
+	if lv_up > 0:
+		parts.append(tr("CARD_LEVEL_UP") % lv_up)
+		AudioBus.sfx("level_up")
+		ribbon.play(tr("FX_LEVEL_UP"), Color(0.7, 1.0, 0.75))
+	if info.has("bonus"):
+		parts.append(tr("CARD_BONUS_PACK") % CardRewards.describe(info["bonus"]))
+	return "  ".join(parts)
+
+
 ## options: next / retry / lobby … (글은 MENU_<선택> 번역 키, labels에 있으면 그 글)
 ## notes: 제목 밑에 한 줄씩 보여 줄 안내 (전멸 화면의 진 이유·다음 할 일, 2026-12-09)
 func show_menu(title: String, options: Array, labels: Dictionary = {}, notes: Array = []) -> void:
 	_clear()
-	var v: VBoxContainer = UiKit.vbox(6)
-	var w: float = 200.0 if labels.is_empty() and notes.is_empty() else 320.0
-	v.position = Vector2((640.0 - w) / 2.0, 110)
-	v.custom_minimum_size = Vector2(w, 0)
-	_root.add_child(v)
-	var t: Label = UiKit.label(title, 12, UiKit.FOCUS)
+	var w: float = 216.0 if labels.is_empty() and notes.is_empty() else 330.0
+	var v: VBoxContainer = UiKit.dialog(_root, w + 24.0, 5)
+	var t: Label = UiKit.label(title, 15, UiKit.FOCUS)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = w
@@ -210,10 +207,11 @@ func show_menu(title: String, options: Array, labels: Dictionary = {}, notes: Ar
 	for o: String in options:
 		var b: Button = UiKit.button(String(labels.get(o, tr("MENU_" + o.to_upper()))), func() -> void:
 			_root.visible = false
-			menu_chosen.emit(o), Vector2(w, 20))
+			menu_chosen.emit(o), Vector2(w, 23))
 		v.add_child(b)
 		if first == null:
 			first = b
+			UiKit.make_primary(b, 11)
 	first.grab_focus()
 
 

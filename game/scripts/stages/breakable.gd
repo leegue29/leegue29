@@ -79,9 +79,10 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, w * 0.55, Color(0, 0, 0, 0.35))   # 그림자
 	draw_set_transform(off, 0.0, Vector2.ONE)
 	if _tex != null:   # 그림 (발밑 가운데가 원점, tuning texture — 상자는 prepare_chests.py, 나머지는 prepare_objects.py)
-		var tw: float = float(_tex.get_width())
-		var th: float = float(_tex.get_height())
-		draw_texture(_tex, Vector2(-tw / 2.0, -th))
+		var ts: Vector2 = HdArt.size_of(_tex)
+		var tw: float = ts.x
+		var th: float = ts.y
+		HdArt.draw(self, _tex, Vector2(-tw / 2.0, -th))
 		if bool(cfg.get("sparkle", false)):
 			_draw_sparkles(tw, th)
 		_draw_live(tw, th)

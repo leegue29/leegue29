@@ -87,13 +87,13 @@ func _process(delta: float) -> void:
 	if _arg("mode", "battle") == "draw" and not _drawn and _time > float(_arg("draw_at", "3")):
 		_drawn = true
 		var f: int = int(_arg("floor", "20"))
-		var draw: Array = CardRewards.char_draw(f)
+		var draw: Array = _star_cards(f)
 		if _arg("draw_grades", "") != "":
 			draw = []
 			var ids: Array = ["elf", "paladin", "dwarf"]
 			for g: String in _arg("draw_grades", "").split(","):
 				draw.append({"type": "character", "id": ids[draw.size() % ids.size()], "grade": g, "count": 1})
-		_stage._card_screen.show_cards(draw, 1, {"first": true}, "", true)
+		_stage._card_screen.show_cards(draw, 1, {"first": true}, true)
 	if _arg("mode", "battle") == "draw" and _drawn and _arg("flip_at", "") != "" and _time > float(_arg("flip_at", "")) and not has_meta("flipped"):
 		set_meta("flipped", true)
 		_stage._card_screen._on_card(1)
@@ -147,3 +147,10 @@ func _flashing() -> bool:
 		if n is Monster and n.visible and (n as Monster)._flash > 0.0:
 			return true
 	return _stage.boss != null and _stage.boss.visible and _stage.boss._flash > 0.0
+
+
+## 특별 기계(직업 캐릭터)의 캡슐에서 카드 3장 (카드 뒤집기 촬영용)
+func _star_cards(floor_num: int) -> Array:
+	if GameState.has_profile():
+		GameState.profile["highest"] = floor_num
+	return Claw._star_cards().slice(0, 3)

@@ -8,6 +8,8 @@ extends RefCounted
 ## 범위를 알려 주는 예고·구슬·잔상 선은 크기를 바꾸지 않음 (판정 범위와 달라 보이지 않게). 수치는 tuning skill_grade_fx
 static func fx(m: Player, params: Dictionary) -> void:
 	var stage: FloorStage = m.stage
+	if String(params.get("kind", "")) == "none":   # 연속 그림이 대신 나오는 필살기
+		return
 	var g: Dictionary = DataDB.get_tuning().get("skill_grade_fx", {}).get(m.grade, {})
 	if g.is_empty() or GameSettings.get_value("grade_fx") == 0:
 		stage.spawn_fx(params)
@@ -15,7 +17,7 @@ static func fx(m: Player, params: Dictionary) -> void:
 	var kind: String = String(params.get("kind", "ring"))
 	params["width"] = float(g.get("width", 1.0))
 	stage.spawn_fx(params)
-	if not kind in ["ring", "slash", "impact", "burst", "pillar", "cross"]:
+	if not kind in ["ring", "slash", "impact", "burst", "pillar", "cross", "aura"]:
 		return
 	var gc: Color = Color.html(String(g["color"])) if g.has("color") else Grades.color(m.grade)
 	var r: float = float(params.get("radius", 30.0))
@@ -79,6 +81,10 @@ static func per_hit(row: Dictionary, c: Dictionary) -> Dictionary:
 ## 스킬을 쓰고 시전자가 묶여 있는 시간(초)을 돌려줌. 모양별 타격 뒤에 전직 스킬 덧붙임 효과(파티 버프 등)
 static func cast(m: Player, row: Dictionary) -> float:
 	var c: Dictionary = cfg(row["id"])
+	var pic: Dictionary = sheet_cfg(String(row["id"]))
+	if not pic.is_empty():   # 전용 연속 그림이 있으면 도형 연출은 끔
+		c = c.duplicate()
+		c["fx"] = "none"
 	var ph: Dictionary = per_hit(row, c)
 	ph["coef"] = float(ph["coef"]) * m.skill_coef_mult(row.get("slot", ""))
 	var element: String = row.get("element", "physical")
@@ -88,8 +94,38 @@ static func cast(m: Player, row: Dictionary) -> float:
 	ph["coef"] = float(ph["coef"]) * m.elem_chain_mult(element)   # 원소 지배
 	var t: float = _cast_body(m, row, c, ph, element)
 	_cast_extras(m, row, c, ph, element)
-	adv_fx(m, String(row["id"]))
+	if pic.is_empty():
+		adv_fx(m, String(row["id"]))
+	else:
+		_sheet_fx(m, pic)
 	return t
+
+
+## 필살기 전용 연속 그림 설정 (tuning fx_sheets.skills[스킬 id]). 그림 파일이 없으면 빈 칸 → 예전 도형 연출
+static func sheet_cfg(skill_id: String) -> Dictionary:
+	var e: Dictionary = DataDB.get_tuning().get("fx_sheets", {}).get("skills", {}).get(skill_id, {})
+	return e if not e.is_empty() and SkillFx.sheet_texture(String(e["sheet"])) != null else {}
+
+
+## 이 파티원이 쓸 그림을 층 시작 때 미리 불러 둠 (전투 중 끊김 방지)
+static func preload_sheets(m: Player) -> void:
+	for slot: String in m.skills:
+		var id: String = String((m.skills[slot] as Dictionary).get("id", ""))
+		if not sheet_cfg(id).is_empty():
+			continue
+		for e: Dictionary in DataDB.get_tuning().get("advance", {}).get("skill_fx", {}).get(id, []):
+			SkillFx.kind_cfg(String(e.get("kind", "")))
+
+
+## at·dx·dy는 adv_fx와 같음. w = 게임 칸으로 잰 그림 폭
+static func _sheet_fx(m: Player, e: Dictionary) -> void:
+	var stage: FloorStage = m.stage
+	if stage == null:
+		return
+	var off: Vector2 = Vector2(float(e.get("dx", 0.0)) * m.facing, float(e.get("dy", 0.0)))
+	var pos: Vector2 = (stage.screen_center() if String(e.get("at", "self")) == "screen" else m.position) + off
+	stage.spawn_fx({"kind": "sheet", "sheet": String(e["sheet"]), "pos": pos, "radius": float(e.get("w", 320.0)) * 0.5,
+			"life": float(e.get("life", 1.0)), "facing": m.facing, "ground": float(e.get("ground", 0.82))})
 
 
 ## 전직 갈래 연출 (2026-12-08, 전직기획 5-1 표): tuning advance.skill_fx[스킬 id] = 이펙트 목록.
@@ -267,7 +303,7 @@ static func _cast_body(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary
 			var targets: Array = [m] if c.get("self_only", false) else stage.allies()
 			for a: Player in targets:
 				a.add_buff(id, float(c["duration"]), c)
-				fx(m, {"kind": "ring", "pos": a.position, "radius": 24.0, "color": color, "life": 0.5})
+				fx(m, {"kind": "aura", "pos": a.position, "follow": a, "radius": 24.0, "color": color, "life": 0.5})
 			if c.has("cleanse_every"):
 				var every: float = float(c["cleanse_every"])
 				for k: int in int(float(c["duration"]) / every):
@@ -282,7 +318,7 @@ static func _cast_body(m: Player, row: Dictionary, c: Dictionary, ph: Dictionary
 					a.heal(roundi(a.max_hp * float(c["ratio"]) * m.heal_mult()))
 					if c.get("cleanse_all", false):   # 축복의 빛: 상태이상 모두 정화
 						a.status.clear_all()
-					fx(m, {"kind": "ring", "pos": a.position, "radius": 20.0, "color": color, "life": 0.5})
+					fx(m, {"kind": "aura", "pos": a.position, "follow": a, "radius": 20.0, "color": color, "life": 0.5})
 			return 0.4
 		"counter":
 			m.counter = {"until": m.clock + float(c["window"]), "coef": ph["coef"], "element": element,
@@ -392,7 +428,7 @@ static func _cast_extras(m: Player, row: Dictionary, c: Dictionary, ph: Dictiona
 		for a: Player in stage.allies():
 			if a.position.distance_to(m.position) <= float(sh.get("radius", 160)):
 				a.add_shield(roundi(a.max_hp * float(sh["ratio"]) * m.heal_mult()), float(sh["duration"]))
-				fx(m, {"kind": "ring", "pos": a.position, "follow": a, "radius": 20.0, "color": color, "life": 0.6})
+				fx(m, {"kind": "aura", "pos": a.position, "follow": a, "radius": 20.0, "color": color, "life": 0.6})
 	if c.has("party_negate"):   # 성역: 파티원 각자 피격 1회 무효
 		for a: Player in stage.allies():
 			a.set_negate(float(c["party_negate"]))

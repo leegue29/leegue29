@@ -5,6 +5,7 @@ shader_type canvas_item;
 
 const int MAX_PARTS = 6;
 uniform vec2 tex_size = vec2(160.0, 160.0);
+uniform bool smooth_art = false;     // 고해상도 그림: 칸에 맞추지 않고 부드럽게
 uniform int part_count = 0;
 uniform vec4 part_seg[MAX_PARTS];    // pivot.xy, tip.xy (그림 픽셀)
 uniform vec4 part_shape[MAX_PARTS];  // 반지름, 가장자리 부드러움, 돌리는 각(라디안), 물결 세기(라디안)
@@ -52,7 +53,7 @@ void fragment() {
 	vec2 src = p + disp;
 	vec4 col = vec4(0.0);
 	if (!(src.x < 0.0 || src.y < 0.0 || src.x >= tex_size.x || src.y >= tex_size.y)) {
-		vec2 uv = (floor(src) + 0.5) / tex_size;   // 픽셀 그림이라 가장 가까운 칸
+		vec2 uv = (smooth_art ? src : floor(src) + 0.5) / tex_size;   // 픽셀 그림은 가장 가까운 칸
 		col = texture(TEXTURE, uv) * tint;
 	}
 	if (rage > 0.0 && col.a < 0.5) {
@@ -63,7 +64,7 @@ void fragment() {
 				float a = float(k) * 0.785398;
 				vec2 o = vec2(cos(a), sin(a)) * float(r) * 2.0;
 				o.y = o.y > 0.0 ? o.y * 1.6 : o.y * 0.6;   // 아래쪽(+y) 그림을 찾으면 위로 뻗는 불꽃
-				vec2 q = floor(src + o) + 0.5;
+				vec2 q = smooth_art ? src + o : floor(src + o) + 0.5;
 				if (q.x > 0.0 && q.y > 0.0 && q.x < tex_size.x && q.y < tex_size.y && texture(TEXTURE, q / tex_size).a > 0.5) {
 					best = max(best, 1.0 - float(r - 1) / 5.0);
 				}

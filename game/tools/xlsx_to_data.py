@@ -182,7 +182,10 @@ CONSUMABLE_IDS = {"강화석": "enhance_stone", "축복의 강화석": "blessed_
                   "장인의 망치": "master_hammer", "성장의 두루마리": "exp_scroll", "합성 결정": "fusion_crystal",
                   "황금 부적": "gold_charm", "지혜의 부적": "wisdom_charm", "분노의 물약": "rage_potion",
                   "철벽의 물약": "iron_potion", "불사조 깃털": "phoenix_feather", "보물 지도": "treasure_map",
-                  "행운의 클로버": "lucky_clover"}
+                  "행운의 클로버": "lucky_clover",
+                  "강철 집게발": "claw_grip", "자석 집게": "claw_magnet", "느린 모래시계": "claw_hourglass",
+                  "감정 돋보기": "claw_lens", "별가루": "claw_stardust", "쌍둥이 집게": "claw_twin",
+                  "캡슐 섞기": "claw_shake"}
 
 TABLE_SCHEMAS: dict[str, dict] = {
     "class_advance": {
@@ -221,7 +224,7 @@ TABLE_SCHEMAS: dict[str, dict] = {
     "consumables": {
         "columns": {"아이템": "id", "분류": "category", "효과 값": "value", "상점 가격": "price",
                     "상점 가중치": "shop_weight", "사냥 가중치": "drop_weight", "효과": "note"},
-        "values": {"id": CONSUMABLE_IDS, "category": {"강화": "enhance", "성장": "growth", "사냥": "hunt"}},
+        "values": {"id": CONSUMABLE_IDS, "category": {"강화": "enhance", "성장": "growth", "사냥": "hunt", "뽑기": "claw"}},
         "keep_ko": ["id"],
     },
     "enhance_rates": {
@@ -289,7 +292,7 @@ TABLE_SCHEMAS: dict[str, dict] = {
     },
     "shop": {
         "columns": {"구매 방식": "method", "내용": "content", "가격": "price"},
-        "values": {"method": {"직접 구매": "direct", "랜덤 1회": "random1", "랜덤 10연": "random10"}},
+        "values": {"method": {"직접 구매": "direct", "뽑기코인 1개": "coin1", "뽑기코인 10개": "coin10"}},
     },
     "boss_common_rules": {
         "columns": {"항목": "item", "정예보스": "elite_boss", "중간보스": "midboss",

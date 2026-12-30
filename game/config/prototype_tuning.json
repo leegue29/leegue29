@@ -77,6 +77,8 @@
   "enemy_spawn_sides": [1],
   "battle_line": {"_설명": "전투 줄 (2026-12-06 사용자 요청): 몬스터는 오른쪽에서만 나와 왼쪽으로, 출진 인원은 왼쪽에서 오른쪽으로 가며 싸우는 것이 기본. party_side -1 = AI 동료·자동 리더는 늘 적의 왼쪽에 섬 (예전엔 서 있던 쪽). enemy_side 1 = 몬스터는 늘 아군의 오른쪽에 섬 (화면 끝에서도 반대편으로 돌아가지 않음), 마법사형 순간이동·보스 소환도 오른쪽에. 암살자 등 뒤 기습(stealth.backstab)만 예외. ranged_min_distance = 원거리 직업(ranged_classes)이 1열이어도 적과 두는 최소 거리, ranged_behind_melee = behind_bands(거리 띠) 캐릭터는 가장 앞 근접 아군보다 이만큼(px) 뒤에. 2026-12-14 사용자 요청 '원거리는 근접보다 항상 뒤에서, 근·원거리 둘 다 쓰는 캐릭터는 예외': 28 → 60, 원거리(ranged)만 (중거리 mid = 도적·윈드 댄서·섀도우 캐스터는 예외), 적 왼쪽에 설 자리가 화면 밖이면 적 오른쪽(근접 뒤)으로. fight_right_ratio = 싸움 중(구역 고정 화면) 아군이 갈 수 있는 오른쪽 끝 (화면 너비 비율, 0.8 = 오른쪽 1/5에 안 들어감, 같은 날 요청 '몹이 약해 오른쪽 구석에서 싸움'), enemy_right_extra = 화면에 들어온 몬스터는 그 선 + 이만큼(px, 근접 거리 26보다 조금 더)보다 더 오른쪽으로 가지 않음",
     "party_side": -1, "enemy_side": 1, "ranged_min_distance": 70, "ranged_behind_melee": 60, "behind_bands": ["ranged"],
+    "step_back": {"front_gap": 25, "enemy_gap": 50, "release": 10, "max_time": 1.6, "rest": 1.0},
+    "_step_back": "2026-12-30: 원거리(behind_bands)가 근접 앞줄보다 front_gap px도 뒤에 있지 않거나 적과 enemy_gap px 안이면(보스가 돌진해 지나간 뒤 등) 쏘기를 멈추고 뒷자리로 달려감. release = 이만큼(px) 더 벌어지면 그만둠. max_time초 안에 못 가면 rest초 동안은 그 자리에서 싸움 (화면 끝에 몰려 계속 도망만 다니지 않게)",
     "fight_right_ratio": 0.8, "enemy_right_extra": 30, "enemy_pull_in": 90,
     "_enemy_pull_in": "화면에 들어왔지만 아직 그 선 밖인 몬스터를 초당 이만큼(px) 선 쪽으로 당김 (원거리 아군 공격에 맞아 선 밖에 묶이면 근접 아군이 못 닿아서, 12-14 측정)"},
   "combat_range": {"_설명": "직업별 전투 거리 (2026-12-06 사용자 요청: 원거리 캐릭터가 보스 몸 아래에서 싸워서). class_band = 직업 → melee(근거리)·mid(중거리)·ranged(원거리). bands[띠].distance = AI가 적과 두는 거리(px, 줄 거리보다 길면 이 값). mid·ranged는 상대 몸 반폭(보스 hurtbox 너비의 반)을 더해서 큰 보스 몸 밖에 섬 (그린 드래곤 반폭 75px > 예전 원거리 최소 70px이라 몸 아래였음). 근거리는 보스 패턴 판정이 몸 가운데 기준이라 그대로. basic_shot = 중·원거리 직업의 기본 공격(콤보 1~4타)이 투사체: shape·speed·life·radius·color, coef_mult = 기본 공격 계수 배율(멀리서 안전하게 치는 대가), element = 속성(없으면 반지 속성·물리). 줄 배치 2·3열이어도 기본 공격을 쏨", "class_band": {"fighter": "melee", "paladin": "melee", "dwarf": "melee", "thief": "mid", "elf": "ranged", "mage": "ranged"}, "bands": {"melee": {"distance": 26}, "mid": {"distance": 85}, "ranged": {"distance": 150}}, "body_gap_bands": ["mid", "ranged"], "shot_attacks": ["attack_1", "attack_2", "attack_3", "attack_4"], "basic_shot": {"thief": {"shape": "knife", "speed": 340, "life": 0.4, "radius": 8, "color": "e0e0f0", "coef_mult": 0.85}, "elf": {"shape": "arrow", "speed": 400, "life": 0.62, "radius": 8, "color": "f0e0b0", "coef_mult": 0.8}, "mage": {"shape": "orb", "speed": 320, "life": 0.75, "radius": 8, "color": "c080ff", "coef_mult": 0.8, "element": "none"}}},
@@ -1657,7 +1659,7 @@
   },
   "menu": {"_설명": "메뉴 화면 배경 (2026-12-06, scripts/ui/menu_backdrop.gd). scroll = 하늘·먼 산·가까운 산·땅이 흐르는 빠르기(px/초), walker_* = 걸어가는 캐릭터 간격·가운데(화면 너비 비율)·발 높이(아래에서), title_party = 타이틀에서 걷는 캐릭터, dim = 어둡게(0~1)",
     "scroll": [3, 8, 16, 30], "max_walkers": 6, "walker_gap": 50, "walker_center": 0.5, "walker_foot_from_bottom": 12,
-    "title_party": ["fighter", "paladin", "elf", "dwarf", "thief", "mage"], "title_dim": 0.18, "lobby_dim": 0.62, "lobby_walker_center": 0.5},
+    "title_party": ["fighter", "paladin", "elf", "dwarf", "thief", "mage"], "title_dim": 0.18, "lobby_dim": 0.66, "lobby_stage_dim": 0.16, "lobby_stage_scale": 1.18, "lobby_walker_center": 0.5},
   "feel": {
     "ult_cutin_time": 1.0,
     "ult_cutin_slow": 0.18,
@@ -3013,20 +3015,12 @@
     "inventory_cap": 300
   },
   "cards": {
-    "_설명": "카드 보상 (기획서 3-1). 등급 확률·최고 등급은 data/card_grade_rates·card_grade_caps.",
-    "random_weights": {
-      "equip": 30,
-      "character": 15,
-      "gold": 25,
-      "char_pack": 15,
-      "equip_pack": 15
-    },
+    "_설명": "캡슐 내용물 (기획서 3-1, 2026-12-28부터 카드 대신 인형뽑기 claw). 등급 확률·최고 등급은 data/card_grade_rates·card_grade_caps.",
     "class_char_chance": 0.0,
     "_class_char_chance": "층 카드의 캐릭터가 직업 캐릭터일 확률. 기획서 3-1은 0.35였지만 2026-11-30 사용자 결정으로 0 — 층 카드는 하위 캐릭터만, 직업 캐릭터는 10층 단위 캐릭터 뽑기(char_draw)와 상점에서",
     "sub_copies": 2,
     "equip_copies": {"0": 3, "1": 3, "2": 2},
     "_equip_copies": "장비 카드 1장에 든 같은 장비 장 수 (난이도별 0 쉬움 · 1 보통 · 2 어려움, 층 카드만. 상점은 1장). 2026-12-01 1~40층 테스트: 1장씩이면 13종으로 흩어져 같은 종류 재료가 안 모여 40층 장비가 C·B, 등급 오름 0~5회 → 하위 캐릭터 카드처럼 여러 장. 측정(40층 명단 장비 평균 등급 C0·B1·A2): 1장 쉬움·보통 0.56 / 어려움 1.25, 2장 0.9 / 1.5, 3장 쉬움·보통 1.1 (B 83%·A 14%). 사용자 결정: 쉬움·보통 3, 어려움 2",
-    "repeat_first_char_chance": 0.4,
     "first_clear_pack": ["char_pack", "equip_pack"],
     "equip_roster_chance": 0.7,
     "_equip_roster_chance": "장비 카드·상점 장비가 출진 명단 직업 장비로 나올 확률. 그중 명단 캐릭터의 빈 칸(무기·방어구·반지)이 있으면 그 칸 장비를 먼저. 나머지는 13종 무작위. 2026-11-28 1~40층 테스트(사용자 결정): 무작위만이면 40층 매직 유저 14명 중 7명이 무기 없음",
@@ -3067,22 +3061,31 @@
     "SS": {"sweep": 0.4, "sweep_speed": 0.5, "glow": "#FF902080"},
     "SSS": {"sweep": 0.45, "sweep_speed": 0.55, "glow": "#FFD54FA0", "sparkle": 0.9}
   },
+  "claw": {
+    "_설명": "인형뽑기 (2026-12-28 사용자 요청 '카드 뽑기를 완전히 다르게'): 층 카드·10층 캐릭터 카드·상점 랜덤 뽑기를 대신함. 규칙은 scripts/meta/claw.gd, 화면은 scripts/ui/claw_screen.gd. 코인 값은 data/shop.csv, 도움 아이템은 data/consumables.csv(분류 claw), 직업 캐릭터 기계 등급은 char_draw",
+    "coins_first": 1, "coins_repeat": 1, "coins_dragon_first": 2, "start_coins": 2,
+    "_coins": "층을 처음 깨면 / 다시 깨면 / 드래곤을 처음 깨면 받는 뽑기코인, 새로 시작할 때 코인. 10층 단위 첫 클리어는 특별 코인 1개를 더 (char_draw.every)",
+    "capsules": {"character": 14, "equip": 14, "item": 4, "gold": 4, "char_pack": 2, "equip_pack": 2},
+    "bottom_share": 0.55, "cover": 1.3, "_layers": "캡슐을 두 층으로 쌓음 (2026-12-28 사용자 요청): bottom_share = 아래층 몫, 위층 캡슐과 거리가 cover × radius보다 가까우면 눌려서 못 집음 (위를 걷어내야 함)", "star_each": 3, "star_extra": 6, "_star_extra": "특별 기계: 6직업 star_each개씩 + 무작위 star_extra개",
+    "refill_at": {"normal": 8, "star": 4}, "_refill_at": "캡슐이 이 수 이하로 남으면 새로 채움",
+    "field": [240, 150], "radius": 14,
+    "slip_base": 0.05, "slip_edge": 0.6, "slip_neighbors": 3,
+    "_slip": "놓칠 확률 = slip_base + slip_edge × (집게와 캡슐 가운데 거리 ÷ radius, 최대 1). 놓치면 가까운 캡슐 slip_neighbors개 중 하나가 대신 나옴 (꽝 없음)",
+    "auto_error": 8, "_auto_error": "자동 뽑기가 빗나가는 정도 (표준편차 px)",
+    "time_limit": 15, "speed": 105, "accel": 330, "friction": 210, "swing": 5.0, "swing_calm": 1.5,
+    "_move": "집게 조종: 제한 시간(초), 최고 속도, 가속, 미끄러짐이 줄어드는 정도, 흔들림 크기(px), 느린 모래시계를 썼을 때 흔들림"
+  },
   "char_draw": {
-    "_설명": "캐릭터 뽑기 (2026-11-30 사용자 결정): 10층 단위 층을 처음 깨면 층 카드를 고른 뒤 서로 다른 직업 캐릭터 카드 choices장이 뒤집혀 나오고 1장 고름. 등급 = 섹터 카드 등급 + grade_rates([기준에서 몇 단계, 확률]), 최고는 드래곤 층 dragon_max·다른 층 card_max. 키는 난이도 0 쉬움 · 1 보통 · 2 어려움",
+    "_설명": "2026-12-28부터 10층 단위 첫 클리어는 특별 코인(인형뽑기 star 기계 — 직업 캐릭터만). every·grade_rates·level_ratio를 씀. 이전 기록: 캐릭터 뽑기 (2026-11-30 사용자 결정): 10층 단위 층을 처음 깨면 층 카드를 고른 뒤 서로 다른 직업 캐릭터 카드 choices장이 뒤집혀 나오고 1장 고름. 등급 = 섹터 카드 등급 + grade_rates([기준에서 몇 단계, 확률]), 최고는 드래곤 층 dragon_max·다른 층 card_max. 키는 난이도 0 쉬움 · 1 보통 · 2 어려움",
     "every": 10,
-    "choices": {"0": 4, "1": 3, "2": 3},
     "grade_rates": {
       "0": [[0, 0.55], [1, 0.45]],
       "1": [[0, 0.9], [1, 0.1]],
       "2": [[0, 0.55], [1, 0.45]]
     },
     "_grade_rates": "2026-11-30 측정 뒤 조정: 보통 +1 30%→10% (섹터 2 반복 0.3회로 너무 쉬움), 어려움 2장→3장·-1 없앰·+1 10%→30%→45% (섹터 1 반복 19.8회, 보장 뒤 15.7회로 너무 어려움)",
-    "guarantee_needed": {"0": false, "1": false, "2": true},
-    "_guarantee_needed": "2026-11-30 사용자 결정 '조건 직업 보장': 다음 드래곤의 도전 조건 직업 칸(예: 20·40층 화염 직업)을 아직 못 채웠으면 뽑기 카드 중 1장은 그 직업. 어려움 섹터 2 반복이 판마다 0~102회로 흔들려서. 보통은 보장하면 섹터 2 반복 0회로 너무 쉬워 어려움만 (2026-12-01)",
     "level_ratio": 0.8,
     "_level_ratio": "뽑은 캐릭터의 처음 레벨 = 가진 직업·하위 캐릭터 중 레벨 높은 5명 평균 × 이 값 (등급 레벨 상한까지). 1레벨로 들어와 파티를 약하게 만들던 것 막기",
-    "new_class_weight": 2.0,
-    "_new_class_weight": "아직 없는 직업 캐릭터가 뽑기 카드에 나올 가중치 (있는 직업 = 1)",
     "sub_copies": {"0": 3, "1": 2, "2": 2},
     "_sub_copies": "하위 캐릭터 카드 1장에 든 장 수 (층 카드·상점). 기획서 2-5는 2장, 쉬움만 3장"
   },
@@ -3624,32 +3627,31 @@
     }
   },
   "fonts": {
-    "_설명": "글꼴 (Fusion Pixel Font 10px, SIL OFL 1.1). primary = 언어별 주 글꼴(나머지는 대체 글꼴), size_steps = [요청 크기 이하, 실제 크기] — 픽셀 글꼴이라 10의 배수만 씀",
+    "_설명": "글꼴 (Noto Sans·Noto Serif, SIL OFL 1.1, tools/subset_fonts.py로 줄임). primary = 언어별 본문, heading = 언어별 제목, all = 대체 글꼴 순서(마지막 도트 글꼴은 ☑ 같은 기호용), weight = 굵기, min_size = 가장 작은 글씨",
     "primary": {
-      "ko": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
-      "zh_CN": "res://assets/fonts/fusion-pixel-10px-proportional-zh_hans.ttf.woff2",
-      "en": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
-      "default": "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2"
+      "ko": "res://assets/fonts/noto-sans-kr.ttf",
+      "zh_CN": "res://assets/fonts/noto-sans-sc.ttf",
+      "en": "res://assets/fonts/noto-sans-kr.ttf",
+      "default": "res://assets/fonts/noto-sans-kr.ttf"
+    },
+    "heading": {
+      "ko": "res://assets/fonts/noto-serif-kr.ttf",
+      "zh_CN": "res://assets/fonts/noto-sans-sc.ttf",
+      "en": "res://assets/fonts/noto-serif-kr.ttf",
+      "default": "res://assets/fonts/noto-serif-kr.ttf"
     },
     "all": [
+      "res://assets/fonts/noto-sans-kr.ttf",
+      "res://assets/fonts/noto-sans-sc.ttf",
       "res://assets/fonts/fusion-pixel-10px-proportional-ko.ttf.woff2",
       "res://assets/fonts/fusion-pixel-10px-proportional-zh_hans.ttf.woff2"
     ],
-    "base_size": 10,
-    "size_steps": [
-      [
-        12,
-        10
-      ],
-      [
-        24,
-        20
-      ],
-      [
-        99,
-        30
-      ]
-    ]
+    "weight": {
+      "primary": 550,
+      "heading": 800
+    },
+    "min_size": 7,
+    "base_size": 8
   },
   "input": {
     "_설명": "컨트롤러 (기획서 9-5). pad_labels = 기기별 버튼 이름 (b숫자 = 버튼 번호, a축+/- = 트리거·스틱). rumble = [약한 모터, 강한 모터, 초] 임시값",
@@ -3781,5 +3783,49 @@
       "equip",
       "gold"
     ]
+  },
+  "fx_sheets": {
+    "_note": "연속 그림 이펙트 (assets/hd/fx). skills: 필살기 전용. at screen=화면 가운데/self=시전자, dx·dy=옮김, w=그림 폭(게임 칸), life=초, ground=바닥 선 높이 비율 / kinds: 공용 연출 종류의 짝. k=그림 폭÷(반지름×2), w=고정 폭, cy=원점 높이 비율, min_life=그림이 보이는 최소 초, max_life=이보다 오래 뜨는 표시는 도형, tint=속성 색 입히기 / shots: 투사체 12칸, hues=[색상 끝값, 칸]",
+    "skills": {
+      "blade_storm": {"sheet": "fighter", "at": "self", "dx": 0, "dy": 4, "w": 320, "life": 1.0},
+      "divine_cross": {"sheet": "paladin", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "starfall_arrow": {"sheet": "elf", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "mountain_breaker": {"sheet": "dwarf", "at": "self", "dx": 40, "dy": 4, "w": 380, "life": 1.0},
+      "arcane_apocalypse": {"sheet": "mage", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "thousand_blades": {"sheet": "thief", "at": "self", "dx": 0, "dy": 4, "w": 340, "life": 1.0},
+      "myriad_swords": {"sheet": "blademaster", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "banner_spear": {"sheet": "warlord", "at": "self", "dx": 60, "dy": 4, "w": 340, "life": 1.2},
+      "wrath_cross": {"sheet": "crusader", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "sanctuary": {"sheet": "saint_guardian", "at": "screen", "dy": 24, "w": 460, "life": 1.4},
+      "sky_arrow_rain": {"sheet": "ranger", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "sky_blade_dance": {"sheet": "wind_dancer", "at": "screen", "dy": 24, "w": 420, "life": 1.1},
+      "earth_shatter": {"sheet": "rune_breaker", "at": "self", "dx": 40, "dy": 4, "w": 380, "life": 1.0},
+      "cannon_barrage": {"sheet": "bombardier", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "elemental_collapse": {"sheet": "archmage", "at": "screen", "dy": 24, "w": 460, "life": 1.1},
+      "time_rewind": {"sheet": "time_weaver", "at": "screen", "dy": 24, "w": 460, "life": 1.3},
+      "reaper_dance": {"sheet": "assassin", "at": "self", "dx": 0, "dy": 4, "w": 340, "life": 1.1},
+      "abyss_gate": {"sheet": "shadow_caster", "at": "screen", "dy": 24, "w": 460, "life": 1.4}
+    },
+    "kinds": {
+      "ring": {"sheet": "c_ring", "k": 1.05, "cy": 0.52, "dy": -2, "min_life": 0.35, "max_life": 0.7},
+      "shockwave": {"sheet": "c_ring", "k": 1.05, "cy": 0.52, "min_life": 0.4},
+      "slash": {"sheet": "c_slash", "k": 1.95, "dy": -28, "min_life": 0.28},
+      "burst": {"sheet": "c_burst", "k": 1.7, "dy": -20, "min_life": 0.35, "min_v": 0.8},
+      "flash": {"sheet": "c_impact", "k": 1.5, "min_life": 0.3, "min_v": 0.8},
+      "impact": {"sheet": "c_impact", "k": 2.2, "min_life": 0.3, "min_v": 0.8},
+      "x_slash": {"sheet": "c_xslash", "k": 1.7, "dy": -26, "min_life": 0.35},
+      "pillar": {"sheet": "c_pillar", "w": 330, "cy": 0.87, "min_life": 0.45},
+      "dust": {"sheet": "c_dust", "k": 1.7, "cy": 0.82, "min_life": 0.45},
+      "crack": {"sheet": "c_crack", "k": 1.2, "cy": 0.77, "min_life": 0.7},
+      "aura": {"sheet": "c_aura", "w": 200, "cy": 0.86, "min_life": 0.8},
+      "bolt": {"sheet": "c_bolt", "line": true, "vary": true, "max_h": 70, "min_life": 0.35},
+      "trail": {"sheet": "c_trail", "line": true, "max_h": 46, "min_life": 0.25, "max_life": 0.35},
+      "breath_stream": {"sheet": "c_breath", "line": true, "loop": [2, 8], "fps": 14, "k": 2.2},
+      "banner": {"sheet": "warlord", "tint": false, "k": 1.5, "cy": 0.9},
+      "dome": {"sheet": "saint_guardian", "tint": false, "k": 1.7, "cy": 0.85},
+      "clock": {"sheet": "time_weaver", "tint": false, "k": 2.9, "cy": 0.88},
+      "leaf_swirl": {"sheet": "wind_dancer", "tint": false, "k": 2.2, "cy": 0.88}
+    },
+    "shots": {"sheet": "c_shots", "shapes": {"arrow": 0, "knife": 1, "crescent": 2, "bomb": 7}, "plain": 3, "plain_below": 0.25, "hues": [[0.1, 4], [0.18, 6], [0.45, 10], [0.7, 5], [0.95, 9], [1.0, 4]], "bomb_blast": "ff9a40", "w": {"_": 60, "arrow": 48, "knife": 40, "crescent": 64, "bomb": 44}}
   }
 }

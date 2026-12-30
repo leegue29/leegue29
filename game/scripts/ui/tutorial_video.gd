@@ -59,7 +59,7 @@ func _ready() -> void:
 	_video.bus = "SFX"
 	_video.finished.connect(_finish)
 	add_child(_video)
-	# 2026-12-06 새 디자인: 제목은 빨간 리본, 자막은 전투 화면 띠와 같은 나무 테두리 상자, 진행 막대는 금색.
+	# 2026-12-06 새 디자인: 제목은 금 이름판, 자막은 남색 금테 상자, 진행 막대는 금색.
 	# 자리(y)는 설정 파일: 조작 튜토리얼은 녹화된 위·아래 띠(HUD)를 가리지 않게 그 사이에 둠.
 	# overlay_width: 자막을 덮을 너비 (가운데 정렬, 기본 640)
 	var w: float = float(_cfg.get("overlay_width", 640))
@@ -78,13 +78,8 @@ func _ready() -> void:
 	skip.size = Vector2(200, 14)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(skip)
-	_caption_box = NinePatchRect.new()
-	if ResourceLoader.exists(UiKit.FRAME_DIR + "bar.png"):
-		(_caption_box as NinePatchRect).texture = load(UiKit.FRAME_DIR + "bar.png")
-	for side: int in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		(_caption_box as NinePatchRect).set_patch_margin(side, UiKit.FRAME_MARGIN)
-	_caption_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_caption_box.modulate = Color(1, 1, 1, 0.94)
+	_caption_box = Panel.new()   # 2026-12-30: 남색 판 + 가는 금테
+	_caption_box.add_theme_stylebox_override("panel", UiKit.panel_box(0.0))
 	_caption_box.position = Vector2(ox + m, cap_y)
 	_caption_box.size = Vector2(w - m * 2.0, cap_h)
 	_caption_box.visible = false

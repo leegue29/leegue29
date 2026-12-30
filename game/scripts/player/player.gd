@@ -75,6 +75,7 @@ var _cfg: Dictionary = {}
 var _attacks: Dictionary = {}
 var _combo_coefs: Array[float] = []
 var _sprite: AnimatedSprite2D
+var _art_scale: float = 1.0   # 고해상도 그림을 게임 크기로 줄이는 값 (HdArt)
 var grade_fx: GradeFx   # 등급 필드 효과 (기획서 2-2)
 var _attack_name: String = ""
 var _attack_hit_done: bool = false
@@ -167,6 +168,9 @@ func setup(build: Dictionary, index: int, owner_stage: FloorStage) -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = Player.frames_for(art_id)
 	_sprite.offset = _foot_offset("characters/%s/base" % art_id)
+	_art_scale = art_scale(art_id)
+	_sprite.scale = Vector2(_art_scale, _art_scale)
+	_sprite.texture_filter = HdArt.filter_for("characters/%s/base" % art_id)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_sprite.frame_changed.connect(_on_frame_changed)
 	body.add_child(_sprite)
@@ -478,9 +482,16 @@ func ult_gain_mult() -> float:
 	return (1.15 if Grades.step(grade) >= Grades.step("S") else 1.0) * (1.0 + float(opts.get("ult_gain", 0)) / 100.0)
 
 
+## 고해상도 그림은 촘촘한 만큼 줄여 그림 (게임 안 크기는 같음)
+static func art_scale(id: String) -> float:
+	return 1.0 / HdArt.px("characters/%s/base" % id)
+
+
 static func _foot_offset(key: String) -> Vector2:
-	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprite_meta.json"))
-	var info: Dictionary = meta.get(key, {})
+	var info: Dictionary = HdArt.info(key)
+	if info.is_empty():
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/sprite_meta.json"))
+		info = meta.get(key, {})
 	var cell: float = info.get("cell", 96)
 	var foot: Array = info.get("foot", [cell / 2.0, cell])
 	return Vector2(cell / 2.0 - float(foot[0]), cell / 2.0 - float(foot[1]))
@@ -1207,7 +1218,7 @@ static var _frames_loading: Dictionary = {}   # 로비에서 뒤로 불러오는
 
 
 static func _frames_path(id: String) -> String:
-	return "res://assets/characters/%s/%s_frames.tres" % [id, id]
+	return HdArt.path("res://assets/characters/%s/%s_frames.tres" % [id, id])
 
 
 ## 로비에서 출진 명단의 동작 그림을 뒤에서(스레드) 미리 불러 둠
@@ -1263,7 +1274,7 @@ func _process(delta: float) -> void:
 	if _squash_t > 0.0:
 		_squash_t = maxf(0.0, _squash_t - delta)
 		var k: float = ease(_squash_t / _squash.z, 2.0)
-		_sprite.scale = Vector2(lerpf(1.0, _squash.x, k), lerpf(1.0, _squash.y, k))
+		_sprite.scale = Vector2(lerpf(1.0, _squash.x, k), lerpf(1.0, _squash.y, k)) * _art_scale
 	var c: Color = status.tint() if status else Color.WHITE
 	if _flash > 0.0:
 		var fl: float = 1.3 if GameSettings.get_bool("reduce_flash") else 2.2   # 접근성: 번쩍임 줄이기

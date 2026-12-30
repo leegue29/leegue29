@@ -20,6 +20,7 @@ var height: float = FLY_HEIGHT
 var _time: float = 0.0
 var _hit: Array[Node2D] = []
 var _done: bool = false
+var _wave: bool = false   # 흑백 베기 그림으로 그리는 검기
 
 
 func setup(params: Dictionary) -> void:
@@ -39,6 +40,9 @@ func setup(params: Dictionary) -> void:
 	_time = 0.0
 	_hit.clear()
 	_done = false
+	# 푸른 검기는 전용 그림, 다른 색 검기는 흑백 베기 그림을 속성 색으로 물들임
+	_wave = shape == "crescent" and not (color.h > 0.5 and color.h < 0.7 and color.s > 0.2) and SkillFx.sheet_texture("c_slash") != null
+	material = SkillFx.TINT if _wave else null
 	activate()
 
 
@@ -114,17 +118,54 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+## 폭탄은 쇠 색이 아니라 불꽃 색으로 터짐 (tuning fx_sheets.shots.bomb_blast)
+func _blast_color() -> Color:
+	var cfg: Dictionary = DataDB.get_tuning().get("fx_sheets", {}).get("shots", {})
+	return Color.html(String(cfg["bomb_blast"])) if shape == "bomb" and cfg.has("bomb_blast") else color
+
+
 func _explode(stage: Node) -> void:
 	for target: Node2D in stage.enemies_in_circle(position, explode):
 		stage.deal_hit(shooter, target, hit_params)
-	stage.spawn_fx({"kind": "burst", "pos": position + Vector2(0, -height + 20), "radius": explode, "color": color, "life": 0.25})
+	stage.spawn_fx({"kind": "burst", "pos": position + Vector2(0, -height + 20), "radius": explode, "color": _blast_color(), "life": 0.25})
 	_done = true
 
 
+## 손그림 투사체 (assets/hd/fx/c_shots, 2026-12-29). 모양 또는 속성 색으로 칸을 고름 (tuning fx_sheets.shots). 그림이 없으면 false
+static func draw_shot(item: CanvasItem, shape_id: String, c: Color, at: Vector2, dir: float, scale_by: float = 1.0) -> bool:
+	var cfg: Dictionary = DataDB.get_tuning().get("fx_sheets", {}).get("shots", {})
+	if cfg.is_empty() or SkillFx.sheet_texture(String(cfg["sheet"])) == null:
+		return false
+	var cell: int = int(cfg["shapes"].get(shape_id, -1))
+	if cell < 0:   # 구슬: 옅은 색이면 plain, 아니면 색상(0~1)이 속한 칸
+		cell = int(cfg["plain"])
+		if c.s >= float(cfg["plain_below"]):
+			for h: Array in cfg["hues"]:
+				if c.h <= float(h[0]):
+					cell = int(h[1])
+					break
+	var w: float = float(cfg["w"].get(shape_id, cfg["w"]["_"])) * scale_by
+	var s: Vector2 = Vector2(w, w * 9.0 / 16.0)
+	item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	item.draw_set_transform(at, 0.0, Vector2(dir, 1.0))
+	SkillFx.draw_cell(item, String(cfg["sheet"]), cell, Rect2(-s * 0.5, s), Color.WHITE)
+	item.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
 func _draw() -> void:
+	if _wave:
+		var h: float = radius * 2.0 / 0.92
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		draw_set_transform(Vector2(0, -height), 0.0, Vector2(-1.0 if velocity.x < 0.0 else 1.0, 1.0))
+		SkillFx.draw_cell(self, "c_slash", 4, Rect2(-h * 8.0 / 9.0, -h * 0.5, h * 16.0 / 9.0, h), color)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	draw_circle(Vector2.ZERO, 3.0, Color(0, 0, 0, 0.3))
 	var p: Vector2 = Vector2(0, -height)
 	var dir: float = signf(velocity.x) if velocity.x != 0.0 else 1.0
+	if draw_shot(self, shape, color, p, dir, maxf(1.0, radius / 10.0) if shape == "crescent" else 1.0):
+		return
 	match shape:
 		"arrow", "knife":
 			draw_line(p - Vector2(10 * dir, 0), p + Vector2(4 * dir, 0), color, 2.0)

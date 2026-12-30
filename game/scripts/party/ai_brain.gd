@@ -22,6 +22,8 @@ var _react: Dictionary = {}   # 반응한 적 -> true (한 번 예고에 한 번
 var _st: Dictionary = {}      # 성향 수치
 var _row: Dictionary = {}     # 줄 역할 수치 (formation.rows)
 var _form: Dictionary = {}
+var _back_time: float = 0.0    # 뒷자리로 달려가는 중인 시간 (battle_line.step_back)
+var _back_rest: float = 0.0    # 못 가서 쉬는 시간
 
 
 func _init(owner: Player) -> void:
@@ -76,7 +78,10 @@ func think(delta: float) -> Dictionary:
 	if _escape_hazard(out, stage):
 		return out
 	var target: Monster = _pick_target(stage)
-	if _seek_breakable(out, stage, target):
+	# 12-30: 원거리는 싸움 중·웨이브 사이엔 근접 앞줄보다 뒤에 있는 상자만 부숨 (앞줄을 앞질러 나가지 않게 — 앞쪽 상자는 근접이)
+	var has_front: bool = _band in (DataDB.get_tuning().get("battle_line", {}).get("behind_bands", []) as Array) and not is_nan(_melee_front(stage, -1.0))
+	var calm: bool = stage.enemies_on_screen().is_empty() and stage.phase != FloorStage.Phase.WAVE_BREAK
+	if _seek_breakable(out, stage, target, INF if calm or not has_front else _melee_front(stage, -1.0)):
 		return out
 	if target == null:
 		_follow_leader(out, stage)
@@ -109,6 +114,8 @@ func think(delta: float) -> Dictionary:
 			var behind: float = front + float(line["ranged_behind_melee"]) * side
 			goal.x = minf(goal.x, behind) if side < 0.0 else maxf(goal.x, behind)
 	var diff: Vector2 = goal - me.position
+	if has_front and _ranged and _step_back(out, stage, target, goal, side, line.get("step_back", {}), delta):
+		return out
 
 	# 적이 공격 예고 중이면 가드·회피 (가까울 때만)
 	if target.state == Monster.State.WINDUP and absf(dx) < 50.0 and not _react.has(target):
@@ -166,7 +173,30 @@ func think(delta: float) -> Dictionary:
 	return out
 
 
-## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
+## 12-30 원거리 뒷자리 지키기: 근접 앞줄보다 앞이거나 적이 바짝 붙었으면 쏘지 않고 뒷자리(goal)로 달려감
+func _step_back(out: Dictionary, stage: FloorStage, target: Monster, goal: Vector2, side: float, cfg: Dictionary, delta: float) -> bool:
+	if cfg.is_empty():
+		return false
+	_back_rest -= delta
+	if _back_rest > 0.0:
+		return false
+	var extra: float = float(cfg["release"]) if _back_time > 0.0 else 0.0
+	var gap: float = (me.position.x - _melee_front(stage, side)) * side
+	var near: float = (me.position.x - target.position.x) * side   # 적의 반대편에 있으면 음수
+	var goal_x: float = clampf(goal.x, me.move_bounds.position.x, me.move_bounds.end.x)
+	if (gap >= float(cfg["front_gap"]) + extra and near >= float(cfg["enemy_gap"]) + extra) or absf(goal_x - me.position.x) <= 6.0:
+		_back_time = 0.0
+		return false
+	_back_time += delta
+	if _back_time > float(cfg["max_time"]):
+		_back_time = 0.0
+		_back_rest = float(cfg["rest"])
+		return false
+	out["move"] = Vector2(signf(goal_x - me.position.x), 0.0)
+	out["run"] = true
+	return true
+
+
 ## 가장 앞(적 쪽)에 선 근접 아군의 x (없으면 NAN). side -1이면 적은 오른쪽이라 가장 큰 x
 func _melee_front(stage: FloorStage, side: float) -> float:
 	var front: float = NAN
@@ -178,6 +208,7 @@ func _melee_front(stage: FloorStage, side: float) -> float:
 	return front
 
 
+## 적 장판(독 웅덩이·얼음 장판 등) 위에 서 있으면 장판 가운데 반대쪽으로 걸어 나감 (tuning ai.hazard_escape)
 func _escape_hazard(out: Dictionary, stage: FloorStage) -> bool:
 	if not bool(_cfg.get("hazard_escape", false)):
 		return false
@@ -207,11 +238,11 @@ func _seek_campfire(out: Dictionary, stage: FloorStage) -> bool:
 
 
 ## 7-20 근처에 적이 없으면 화면 안의 감옥 우리·상자를 부숨 (tuning ai.break_*)
-func _seek_breakable(out: Dictionary, stage: FloorStage, target: Monster) -> bool:
+func _seek_breakable(out: Dictionary, stage: FloorStage, target: Monster, max_x: float = INF) -> bool:
 	if target != null and target.position.distance_to(me.position) < float(_cfg.get("break_enemy_clear", 160)):
 		return false
 	var b: Breakable = stage.nearest_breakable(me.position, float(_cfg.get("break_seek", 220)), _cfg.get("break_kinds", []))
-	if b == null:
+	if b == null or b.position.x > max_x:
 		return false
 	var dx: float = b.position.x - me.position.x
 	var dy: float = b.position.y - me.position.y
@@ -255,7 +286,10 @@ func _follow_leader(out: Dictionary, stage: FloorStage) -> void:
 	var gap: float = float(_row["follow_x"]) - lead_x
 	if is_zero_approx(gap):
 		gap = float(_form["same_row_gap"])
-	var goal: Vector2 = leader.position + Vector2(gap * leader.facing, float(off[1]))
+	# 12-30: 앞은 리더가 보는 쪽이 아니라 적이 오는 쪽(party_side 반대). 리더가 뒤돌아 상자를 치면 원거리가 적 쪽에 서던 것
+	var party_side: int = int(DataDB.get_tuning().get("battle_line", {}).get("party_side", 0))
+	var ahead: float = float(-party_side) if party_side != 0 else float(leader.facing)
+	var goal: Vector2 = leader.position + Vector2(gap * ahead, float(off[1]))
 	var diff: Vector2 = goal - me.position
 	out["move"] = Vector2(
 		signf(diff.x) if absf(diff.x) > 10.0 else 0.0,

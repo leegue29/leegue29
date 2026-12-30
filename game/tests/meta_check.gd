@@ -144,20 +144,12 @@ func _cards() -> void:
 	for i: int in 300:
 		max_step = maxi(max_step, Grades.step(CardRewards.roll_grade("dragon_1", "S", "A")))
 	_ok(max_step <= Grades.step("A"), "드래곤 +1 카드도 섹터 최고 등급(A)을 못 넘음")
-	var r: Dictionary = CardRewards.roll(5, "elite_boss", true)
-	var types: Array = r["cards"].map(func(c: Dictionary) -> String: return c["type"])
-	_ok(types.size() == 3 and types[0] == "equip" and types[1] == "character" and int(r["picks"]) == 1, "첫 클리어 카드: 장비·캐릭터·랜덤 중 1장 %s" % str(types))
-	var rd: Dictionary = CardRewards.roll(20, "dragon", true)
-	_ok(int(rd["picks"]) == 2, "드래곤 첫 클리어는 2장 고름")
-	var rr: Dictionary = CardRewards.roll(3, "event", false)
-	_ok(rr["cards"][1]["type"] in ["gold", "char_pack", "equip_pack"], "다시 클리어: 2·3번째는 금화 또는 경험치팩")
 	var gold_card: Dictionary = CardRewards._make("gold", 10, "C")
 	_ok(int(gold_card["amount"]) == (50 + 10 * 10) * 3, "10층(보스) 금화 카드 %d (기대 450)" % int(gold_card["amount"]))
 	var before: int = GameState.profile["chars"].size()
 	CardRewards.grant({"type": "character", "id": "pickpocket", "grade": "C", "count": 2})
 	_ok(GameState.profile["chars"].size() == before + 2, "하위 캐릭터 카드는 2장")
-	_ok(CardRewards.auto_pick([{"type": "gold", "grade": "C"}, {"type": "equip", "grade": "B"}, {"type": "character", "grade": "C"}], "equip") == 1,
-			"자동 카드 선택: 장비 우선")
+
 
 
 func _shop() -> void:
@@ -172,15 +164,15 @@ func _shop() -> void:
 	_ok(grades_ok, "1섹터 진열은 C·일반 이하만")
 	var sub_price: int = Shop.direct_price("C", true)
 	_ok(Shop.direct_price("C", false) == 200 and sub_price == 100, "가격: C 200, 하위 캐릭터 절반 %d" % sub_price)
-	_ok(Shop.random1_price() == 300 and Shop.random10_price() == 2700, "랜덤 1회 %d, 10연 %d" % [Shop.random1_price(), Shop.random10_price()])
+	_ok(Shop.coin_price(1) == 500 and Shop.coin_price(10) == 4500, "뽑기코인 1개 %d, 10개 %d" % [Shop.coin_price(1), Shop.coin_price(10)])
 	p["gold"] = 10000
 	var n: int = Collection.inventory_count()
 	_ok(Shop.buy(0) == "" and Collection.inventory_count() == n + 1, "직접 구매")
 	_ok(Shop.buy(0) == "SHOP_SOLD_OUT", "같은 칸은 다시 못 삼")
-	var d: Dictionary = Shop.draw(10)
-	_ok(d["error"] == "" and d["cards"].size() == 10, "랜덤 10연")
+	var c0: int = Claw.coins(Claw.NORMAL)
+	_ok(Shop.buy_coins(10) == "" and Claw.coins(Claw.NORMAL) == c0 + 10, "금화로 뽑기코인 10개")
 	p["gold"] = 0
-	_ok(Shop.draw(1)["error"] == "SHOP_NO_GOLD", "금화가 없으면 못 뽑음")
+	_ok(Shop.buy_coins(1) == "SHOP_NO_GOLD", "금화가 없으면 코인을 못 삼")
 
 
 func _save_load() -> void:

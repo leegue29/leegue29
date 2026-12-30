@@ -39,7 +39,7 @@ func attach(sprite: Sprite2D, key: String) -> void:
 	if not active:
 		sprite.material = null
 		return
-	tex_size = sprite.texture.get_size()
+	tex_size = HdArt.size_of(sprite.texture)   # 부위 좌표는 옛 그림 칸 기준. 새 그림은 같은 자리에 촘촘하게 그린 것
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
@@ -63,6 +63,7 @@ func attach(sprite: Sprite2D, key: String) -> void:
 		segs.append(Vector4(pt["pivot"].x, pt["pivot"].y, pt["tip"].x, pt["tip"].y))
 	_pad(segs)
 	_mat.set_shader_parameter("tex_size", tex_size)
+	_mat.set_shader_parameter("smooth_art", sprite.texture.resource_path.begins_with(HdArt.HD_ROOT))
 	_mat.set_shader_parameter("part_count", _parts.size())
 	_mat.set_shader_parameter("part_seg", segs)
 	update(0.0, "idle", "", 0.0, 0.0)

@@ -48,6 +48,7 @@ var _advance: String = "rand"  # 전직 갈래 고르기 (rand·A·B·off)
 var _start_advance: String = ""   # 체험판 전직 시작 갈래
 var _advanced: Array[String] = []   # 전직한 기록 "층:전직 id"
 var _items: String = "off"     # 소모품 쓰기 (off·use)
+var _claw_stat: Dictionary = {}   # 인형뽑기 {pull, slip, 종류별 개수}
 var _item_stat: Dictionary = {}   # 아이템 기록: 드롭 수, 강화 결과, 쓴 수
 
 
@@ -73,6 +74,8 @@ func _ready() -> void:
 			_items = arg.trim_prefix("--items=")
 		elif arg.begins_with("--save_tag="):
 			_save_dir = "user://test_saves_%s/" % arg.trim_prefix("--save_tag=")
+		elif arg.begins_with("--claw_error="):
+			DataDB.get_tuning()["claw"]["auto_error"] = float(arg.trim_prefix("--claw_error="))
 		elif arg.begins_with("--start_advance="):
 			_start_advance = arg.trim_prefix("--start_advance=")
 		elif arg == "--demo_strip":
@@ -87,7 +90,7 @@ func _ready() -> void:
 		_start_advance = String(DataDB.get_advances_for_class(_class)[0 if _start_advance == "A" else 1]["id"])
 	GameState.new_profile(_difficulty as GameState.Difficulty, _class, _start_advance)
 	CardRewards.open_starter_pack()   # 실제 게임은 튜토리얼 영상 뒤 첫 로비에서 엶
-	GameState.run ={"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 1, "pick": "character", "results": []}
+	GameState.run ={"speed": 1.0, "auto": false, "repeat": 1, "repeat_left": 1, "results": []}
 	_start_floor()
 
 
@@ -110,7 +113,6 @@ func _start_floor() -> void:
 	_pot_start = _stage.potions_left
 	for m: Node in _stage._monster_pool._free:
 		(m as Monster).died.connect(func(_a: BeltActor) -> void: _kills += 1)
-	_stage._card_screen.finished.connect(func(_p: Array) -> void: _waiting = "" if _stage._card_screen.drawing else "menu")   # 뽑기 화면이 이어지면 다시 고르기
 
 
 func _physics_process(_delta: float) -> void:
@@ -121,13 +123,11 @@ func _physics_process(_delta: float) -> void:
 	match _stage.phase:
 		FloorStage.Phase.CLEAR:
 			_release()
-			if _waiting == "" and _stage._card_screen._root.visible and not _stage._card_screen._buttons.is_empty() and not _stage._card_screen._locked:
-				_waiting = "picking"
-				var cards: Array = _stage._card_screen._cards
-				for k: int in _stage._card_screen._picks:
-					_stage._card_screen._on_card(_pick_card(cards, _stage._card_screen._buttons))
-			elif _waiting == "" and _stage._card_screen._root.visible and _stage._card_screen._buttons.is_empty():
-				# 카드 전 선택지 (33층 분기·23층 용병): 첫 번째를 고름
+			if _waiting == "" and _stage.rewards_done:
+				_waiting = "menu"
+				_play_claw()
+			elif _waiting == "" and _stage._card_screen._root.visible:
+				# 보상 전 선택지 (33층 분기·23층 용병): 첫 번째를 고름
 				var b: Button = _first_button(_stage._card_screen._root)
 				if b != null:
 					print("[Campaign] %d층 선택지: %s" % [_floor, b.text])
@@ -506,45 +506,52 @@ func _tidy_bag() -> void:
 		Fusion.dismantle(s["e"], bool(s["char"]))
 
 
-## 카드 고르기: 도전 조건 직업 > 금화가 모자라면 금화 > 명단 캐릭터와 같은 캐릭터(합성 재료) > 지금보다 좋은 장비 > 나머지
-func _pick_card(cards: Array, buttons: Array) -> int:
+## 인형뽑기: 가진 코인을 다 씀. 겨누는 캡슐 = 가장 쓸모 있는 것, 손 떨림은 자동 뽑기와 같게 (--claw_error=로 바꿈)
+func _play_claw() -> void:
+	for kind: String in [Claw.STAR, Claw.NORMAL]:
+		while Claw.reason(kind) == "":
+			var caps: Array = Claw.capsules(kind)
+			var best: Dictionary = {}
+			var best_v: float = -1.0
+			for i: int in caps.size():   # 깔린 것은 걷어낼 개수만큼 덜 끌림
+				var over: Array = Claw.covers(caps, i)
+				var v: float = _capsule_value(caps[i]["card"]) / float(1 + over.size())
+				if v > best_v:
+					best_v = v
+					best = caps[i] if over.is_empty() else caps[over[0]]
+			var helpers: Array = []
+			if _items == "use":
+				for h: String in [Claw.STARDUST, Claw.TWIN, Claw.GRIP]:
+					if Consumables.count(h) > 0:
+						helpers.append(h)
+			var r: Dictionary = Claw.pull(kind, Claw.blur(Vector2(float(best["x"]), float(best["y"]))), helpers)
+			_claw_stat["pull"] = int(_claw_stat.get("pull", 0)) + 1
+			if bool(r["slipped"]):
+				_claw_stat["slip"] = int(_claw_stat.get("slip", 0)) + 1
+			for cap: Dictionary in r["got"]:
+				var t: String = String(cap["card"]["type"])
+				_claw_stat[t] = int(_claw_stat.get(t, 0)) + 1
+
+
+## 캡슐 겉만 보고 매기는 쓸모 (등급은 안 보임): 도전 조건 직업 > 빈 명단 > 금화가 모자라면 금화 > 합성 재료 > 장비 > 나머지
+func _capsule_value(card: Dictionary) -> float:
 	var p: Dictionary = GameState.profile
-	var need: Array = _needed_classes()
-	var roster_ids: Dictionary = {}
-	for uid: Variant in p["roster"]:
-		var c: Dictionary = Collection.char_by_uid(int(uid))
-		if not c.is_empty():
-			roster_ids[c["id"]] = true
-	var low_gold: bool = int(p["gold"]) < 300 + 100 * _floor
-	var best: int = -1
-	var best_v: float = -1.0
-	for i: int in cards.size():
-		if (buttons[i] as Button).disabled:
-			continue
-		var c: Dictionary = cards[i]
-		var g: float = float(Grades.step(String(c.get("grade", "C"))))
-		var v: float = 10.0 + g
-		match String(c["type"]):
-			"character":
-				var cls: String = Collection.class_of(String(c["id"]))
-				if need.has(cls) and not Collection.is_sub(String(c["id"])):
-					v = 100.0 + g
-				elif p["chars"].size() < int(DataDB.get_tuning()["party"].get("max_members", 5)):
-					v = 80.0 + g   # 출진 명단을 아직 못 채움 (2026-12-01: 어려움 5·10층에서 3명 파티로 전멸) — 사람도 먼저 채움
-				elif roster_ids.has(String(c["id"])):
-					v = 50.0 + g
-				else:
-					v = 30.0 + g
-			"equip":
-				v = 40.0 + g
-			"gold":
-				v = 70.0 if low_gold else 15.0
-			"char_pack", "equip_pack":
-				v = 25.0
-		if v > best_v:
-			best_v = v
-			best = i
-	return maxi(best, 0)
+	match String(card["type"]):
+		"character":
+			var id: String = String(card["id"])
+			if _needed_classes().has(Collection.class_of(id)) and not Collection.is_sub(id):
+				return 100.0
+			if p["chars"].size() < int(DataDB.get_tuning()["party"].get("max_members", 5)):
+				return 80.0
+			for uid: Variant in p["roster"]:
+				if String(Collection.char_by_uid(int(uid)).get("id", "")) == id:
+					return 50.0
+			return 30.0
+		"equip":
+			return 40.0
+		"gold":
+			return 70.0 if int(p["gold"]) < 300 + 100 * _floor else 15.0
+	return 25.0
 
 
 func _release() -> void:
@@ -588,6 +595,7 @@ func _drive(p: Player) -> void:
 
 
 func _finish(why: String) -> void:
+	print("[Campaign] 인형뽑기: %s" % str(_claw_stat))
 	if _farm > 0:
 		var parts: Array[String] = []
 		for sec: Variant in _repeats:

@@ -52,20 +52,20 @@ func _rescue_check() -> void:
 	var cs: CardScreen = _stage._card_screen
 	var gift: Dictionary = _stage._event_gift
 	var cls: String = _stage.leader.class_id
-	_ok(cs._root.visible and cs._cards.is_empty() and gift.get("kind", "") == DataDB.get_tuning()["class_weapon"][cls],
-			"3층 클리어 → 카드 전에 대장장이 선물 (리더 %s 무기 %s %s)" % [cls, gift.get("kind", "?"), gift.get("grade", "?")])
+	_ok(cs._root.visible and not _stage.rewards_done and gift.get("kind", "") == DataDB.get_tuning()["class_weapon"][cls],
+			"3층 클리어 → 보상 전에 대장장이 선물 (리더 %s 무기 %s %s)" % [cls, gift.get("kind", "?"), gift.get("grade", "?")])
 	_ok(String(gift["grade"]) == CardRewards.sector_grade(3), "선물 등급 = 섹터 카드 등급 %s" % gift["grade"])
 	_stage._on_menu_chosen("event_ok")
 	var got: Dictionary = GameState.profile["items"][-1]
 	_ok(GameState.profile["items"].size() == items_before + 1 and got["kind"] == gift["kind"], "선물 무기가 보유 장비에 들어옴")
-	_ok(not cs._cards.is_empty() and GameState.get_flag("rescue_f3") == "done", "그다음 카드 보상 (플래그 저장)")
+	_ok(_stage.rewards_done and GameState.get_flag("rescue_f3") == "done", "그다음 뽑기코인 보상 (플래그 저장)")
 	_ok(GameState.get_flag("tutorial_fusion") == "pending", "로비 합성 안내 예약")
 	var again: FloorStage = _stage
 	_stage = null
 	again.queue_free()
 	_stage = _make_stage(3)
 	_stage._show_rewards()
-	_ok(not _stage._card_screen._cards.is_empty(), "두 번째 클리어는 바로 카드")
+	_ok(_stage.rewards_done, "두 번째 클리어는 바로 코인 보상")
 	_next()
 
 
@@ -99,11 +99,11 @@ func _clue_check() -> void:
 	var gold: int = int(GameState.profile["gold"])
 	_stage = _make_stage(13)
 	_stage._show_rewards()
-	_ok(_stage._card_screen._cards.is_empty(), "13층 클리어 → 카드 전에 성배 단서")
+	_ok(not _stage.rewards_done, "13층 클리어 → 보상 전에 성배 단서")
 	_stage._on_menu_chosen("event_ok")
 	var want: int = int(DataDB.get_tuning()["floors"]["events"]["13"]["gold"])
 	_ok(int(GameState.profile["gold"]) == gold + want and GameState.get_flag("clue_f13") == "done", "단서 + 금화 %d" % want)
-	_ok(not _stage._card_screen._cards.is_empty(), "그다음 카드 보상")
+	_ok(_stage.rewards_done, "그다음 뽑기코인 보상")
 	_next()
 
 
@@ -131,7 +131,7 @@ func _cage_check() -> void:
 	_stage._show_rewards()
 	_ok(int(GameState.profile["gold"]) == gold + int(ev["gold_per"]) and GameState.get_flag("prisoners_f34") == "1",
 			"처음 클리어: 푼 포로 1명 × 금화 %d" % int(ev["gold_per"]))
-	_ok(not _stage._card_screen._cards.is_empty(), "사례금 뒤 바로 카드 보상")
+	_ok(_stage.rewards_done, "사례금 뒤 바로 뽑기코인 보상")
 	var again: FloorStage = _stage
 	_stage = null
 	again.queue_free()
@@ -176,6 +176,9 @@ func _ai_cage_check() -> void:
 			continue
 		_solo(_stage, who)
 		who.position = cage.position + Vector2(-150, 20)
+		for p: Player in _stage.party:   # 12-30: 원거리는 근접 앞줄보다 뒤의 우리만 부숨 → 멈춘 근접 동료를 우리 앞쪽에 세움
+			if p != who and p.band() == "melee":
+				p.position = cage.position + Vector2(60, 0)
 		var t: int = 0
 		while not cage.is_dead and t < 600:
 			await get_tree().physics_frame

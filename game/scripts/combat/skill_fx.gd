@@ -1,6 +1,8 @@
 class_name SkillFx
 extends Node2D
-## 스킬 연출 (풀에서 재사용). 아직 이펙트 그림이 없어서 도형으로 그림.
+## 스킬 연출 (풀에서 재사용). 2026-12-29부터 손그림 연속 그림(assets/hd/fx)이 있는 종류는 그림으로, 없으면 도형으로 그림.
+## sheet = 필살기 전용 그림. 나머지 종류와 그림의 짝·크기는 tuning fx_sheets.kinds, 흑백 그림은 fx_tint.gdshader가 color로 물들임.
+## 보스 공격 예고(telegraph·tele_rect)는 판정 범위를 보여 주는 것이라 그림으로 바꾸지 않음.
 ## kind: ring(퍼지는 원), slash(초승달 베기), pillar(빛기둥), cross(십자), bolt(번개 선),
 ##       trail(잔상 선), telegraph(낙하 예고 원), orb(따라다니는 구슬), burst(작은 터짐),
 ##       tele_rect(보스 공격 예고 사각형, solid=true면 실제 공격 범위 표시),
@@ -28,6 +30,11 @@ var text: String = ""      # label: 머리 위 글
 var _time: float = 0.0
 var _angle: float = 0.0
 var tex: Texture2D = null
+var sheet: String = ""      # 연속 그림 이름 (assets/hd/fx)
+var ground: float = 0.82     # 그 그림에서 바닥 선 높이 (칸 위에서부터 비율)
+var _pic: Dictionary = {}   # 이 종류에 짝지은 그림 설정 (tuning fx_sheets.kinds). 비면 도형
+
+const TINT: ShaderMaterial = preload("res://scripts/combat/fx_tint.tres")
 
 
 func setup(params: Dictionary) -> void:
@@ -48,7 +55,66 @@ func setup(params: Dictionary) -> void:
 	_time = 0.0
 	_angle = randf() * TAU
 	tex = params.get("texture", null)
+	sheet = String(params.get("sheet", ""))
+	ground = float(params.get("ground", 0.82))
+	material = null
+	_pic = {} if sheet != "" else kind_cfg(kind, life)
+	if not _pic.is_empty():
+		sheet = String(_pic["sheet"])
+		life = maxf(life, float(_pic.get("min_life", 0.0)))
+		if bool(_pic.get("tint", true)):
+			material = TINT
+			color.v = maxf(color.v, float(_pic.get("min_v", 0.0)))   # 어두운 색은 밝혀서 (심지만 하얗게 뜨지 않게)
+		else:
+			color = Color.WHITE
+	texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	if sheet != "":
+		tex = sheet_texture(sheet)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	activate()
+
+
+## 종류에 짝지은 그림 설정. 그림이 없거나 오래 떠 있는 표시(max_life 넘음)면 빈 칸 → 도형
+static func kind_cfg(k: String, life_sec: float = 0.0) -> Dictionary:
+	var e: Dictionary = DataDB.get_tuning().get("fx_sheets", {}).get("kinds", {}).get(k, {})
+	if e.is_empty() or life_sec > float(e.get("max_life", 99.0)) or sheet_texture(String(e["sheet"])) == null:
+		return {}
+	return e
+
+
+## 연속 그림의 i번째 칸을 rect에 그림
+static func draw_cell(item: CanvasItem, id: String, i: int, r: Rect2, c: Color) -> void:
+	var t: Texture2D = sheet_texture(id)
+	var m: Dictionary = HdArt.info("fx/" + id)
+	var cols: int = int(m.get("cols", 3))
+	var cell: Vector2 = t.get_size() / Vector2(cols, int(m.get("rows", 4)))
+	item.draw_texture_rect_region(t, r, Rect2(Vector2(i % cols, i / cols) * cell, cell), c)
+
+
+static var _sheets: Dictionary = {}
+
+
+## 층을 나갈 때 비움 (그래픽 메모리)
+static func clear_sheets() -> void:
+	_sheets.clear()
+
+
+## 연속 그림 불러오기 (한 번 부른 것은 들고 있음 — 전투 중 끊김 방지로 층 시작 때 미리 부름)
+static func sheet_texture(id: String) -> Texture2D:
+	if not _sheets.has(id):
+		var p: String = "res://assets/hd/fx/%s.png" % id
+		_sheets[id] = load(p) if ResourceLoader.exists(p) else null
+	return _sheets[id]
+
+
+## 여러 스킬이 함께 쓰는 흑백 그림과 투사체 그림
+static func preload_common() -> void:
+	var cfg: Dictionary = DataDB.get_tuning().get("fx_sheets", {})
+	for k: String in cfg.get("kinds", {}):
+		if bool(cfg["kinds"][k].get("tint", true)):
+			sheet_texture(String(cfg["kinds"][k]["sheet"]))
+	if cfg.has("shots"):
+		sheet_texture(String(cfg["shots"]["sheet"]))
 
 
 ## 0~1 사이 고정 난수 (같은 i면 같은 값, 이펙트마다 _angle로 달라짐)
@@ -201,12 +267,64 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## 짝지은 그림으로 그림. 설정: k = 그림 폭 / (radius×2), w = 고정 폭, cy = 원점이 놓이는 높이 비율, dy = 옮김,
+## line = 두 점을 잇는 종류 (max_h = 굵기 상한, loop = [처음, 끝] 칸을 되풀이)
+func _draw_pic(t: float) -> void:
+	var n: int = 12
+	var i: int = mini(int(t * n), n - 1)
+	var c: Color = Color(color, color.a * (1.0 - clampf((t - 0.85) / 0.15, 0.0, 1.0)))
+	if bool(_pic.get("line", false)):
+		if points.size() < 2:
+			return
+		if _pic.has("loop"):   # 브레스: 뿜기 시작 → 가운데 칸 되풀이 → 끊김
+			var a: int = int(_pic["loop"][0])
+			var b: int = int(_pic["loop"][1])
+			var sec: float = _time * float(_pic.get("fps", 14.0))
+			var left: float = (life - _time) * float(_pic.get("fps", 14.0))
+			i = int(sec) if sec < a else a + int(sec - a) % (b - a + 1)
+			if left < n - 1 - b:
+				i = clampi(n - 1 - int(left), b + 1, n - 1)
+		for s: int in points.size() - 1:
+			var d: Vector2 = points[s + 1] - points[s]
+			var len: float = d.length() / 0.94
+			var h: float = minf(len * 9.0 / 16.0, float(_pic.get("max_h", 999.0)))
+			if _pic.has("loop"):
+				h = maxf(radius * 2.0 * float(_pic.get("k", 1.0)), 40.0)
+			# 왼쪽을 향하면 위아래를 뒤집어 그림이 거꾸로 서지 않게
+			draw_set_transform(points[s], d.angle(), Vector2(1.0, -1.0 if d.x < 0.0 else 1.0))
+			draw_cell(self, sheet, (i + s) % n if _pic.get("vary", false) and i < 8 else i, Rect2(-len * 0.03, -h * 0.5, len, h), c)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var w: float = float(_pic.get("w", radius * 2.0 * float(_pic.get("k", 1.0))))
+	var h2: float = w * 9.0 / 16.0
+	if facing < 0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+	draw_cell(self, sheet, i, Rect2(-w / 2.0, float(_pic.get("dy", 0.0)) - h2 * float(_pic.get("cy", 0.5)), w, h2), c)
+
+
+## 연속 그림(assets/hd/fx/<이름>.png) 한 칸을 지금 시각에 맞춰 그림. 발밑(바닥 선)이 원점, radius = 가로 절반
+func _draw_sheet(t: float) -> void:
+	if tex == null:
+		return
+	var w: float = radius * 2.0
+	var h: float = w * 9.0 / 16.0
+	var a: float = 1.0 - clampf((t - 0.85) / 0.15, 0.0, 1.0)
+	if facing < 0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+	draw_cell(self, sheet, mini(int(t * 12.0), 11), Rect2(-w / 2.0, -h * ground, w, h), Color(color, a))
+
+
 func _draw() -> void:
 	var t: float = clampf(_time / maxf(life, 0.001), 0.0, 1.0)
 	var c: Color = color
 	c.a = 1.0 - t * t
+	if not _pic.is_empty():
+		_draw_pic(t)
+		return
 	match kind:
-		"ring":
+		"sheet":
+			_draw_sheet(t)
+		"ring", "aura":
 			var r: float = radius * (0.3 + 0.7 * t)
 			draw_arc(Vector2(0, -6), r, 0, TAU, 32, c, 2.0 * width)
 			draw_arc(Vector2(0, -6), r * 0.7, 0, TAU, 24, Color(c, c.a * 0.5), 1.0 * width)
@@ -233,6 +351,8 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, radius, 0, TAU, 32, Color(c, blink), 1.5 * _tele_width())
 			draw_arc(Vector2.ZERO, radius * t, 0, TAU, 32, Color(c, 0.5), 1.0)
 		"orb":
+			if Projectile.draw_shot(self, "orb", color, Vector2(0, -40 + sin(_time * 4.0) * 3.0), 1.0, 0.8):
+				return
 			draw_circle(Vector2(0, -40 + sin(_time * 4.0) * 3.0), 4.0, color)
 			draw_arc(Vector2(0, -40 + sin(_time * 4.0) * 3.0), 6.0, 0, TAU, 16, Color(color, 0.5), 1.0)
 		"tele_rect":
@@ -251,7 +371,8 @@ func _draw() -> void:
 		"sprite":   # 그림 한 장이 잠깐 보였다 흐려짐 (열린 상자). 발밑 가운데가 원점
 			if tex != null:
 				var a: float = 1.0 if t < 0.6 else 1.0 - (t - 0.6) / 0.4
-				draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()), Color(1, 1, 1, a))
+				var ts: Vector2 = HdArt.size_of(tex)
+				HdArt.draw(self, tex, Vector2(-ts.x / 2.0, -ts.y), Color(1, 1, 1, a))
 		"impact":
 			var w: float = (3.0 if solid else 2.0) * width
 			if t < 0.5:   # 속성 색 번짐 + 가운데 흰 섬광 (빠르게 작아짐)
